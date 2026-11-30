@@ -44,5 +44,11 @@ if ($LASTEXITCODE -eq 0) {
     Write-Output "Release $tag already exists."
     return
 }
-& gh release create $tag $archive $checksum --repo $repository --title "ProjectEye(Continued) $tag" @releaseFlags --generate-notes
+$notesPath = Join-Path $PSScriptRoot "../.github/release-notes/$version.md"
+$notesFlags = @('--generate-notes')
+if ($tag -eq $version -and (Test-Path -LiteralPath $notesPath -PathType Leaf)) {
+    $notesFlags = @('--notes-file', $notesPath)
+}
+
+& gh release create $tag $archive $checksum --repo $repository --title "ProjectEye(Continued) $tag" @releaseFlags @notesFlags
 if ($LASTEXITCODE -ne 0) { throw "Could not publish release $tag." }
