@@ -1,8 +1,10 @@
 ﻿using Project1.UI.Controls;
+using ProjectEye.Core.Models.Options;
 using ProjectEye.Models;
 using System;
 using System.Linq;
 using System.Text.RegularExpressions;
+using System.Windows;
 using System.Windows.Threading;
 
 namespace ProjectEye.Core.Service
@@ -151,7 +153,7 @@ namespace ProjectEye.Core.Service
         private void preAlertTimer_Tick(object sender, EventArgs e)
         {
             preAlertTimer.Stop();
-            if (!main.IsWorkTimerRun() || main.HasPreAlertDecision) return;
+            if (!main.CanShowPreAlert() || main.HasPreAlertDecision) return;
 
             if (main.IsBreakReset())
             {
@@ -177,20 +179,13 @@ namespace ProjectEye.Core.Service
                     toast.SetIcon(config.options.Style.PreAlertIcon);
                 }
                 toast.OnAutoHide += Toast_OnAutoHide;
-                toast.OnButtonClick += Toast_OnButtonClick;
-
-                //处理禁用时
-                var btns = new string[] {
-                    "好的",
-                    "跳过本次"
-                    };
-                if (config.options.Behavior.IsDisabledSkip)
-                {
-                    btns = new string[] {
-                    "好的",
-                    };
-                }
-                toast.Alert(toastModel, duration, btns);
+                var resources = Application.Current.Resources;
+                var accept = (string)resources["Lang_Yes"];
+                toast.OnButtonClick += (name, senderToast) => HandleToastChoice(senderToast, name == accept);
+                var buttons = config.options.Behavior.IsDisabledSkip
+                    ? new[] { accept }
+                    : new[] { accept, (string)resources["Lang_Skipthebreak"] };
+                toast.Alert(toastModel, duration, buttons);
 
                 //播放通知提示音
                 if (config.options.Style.IsPreAlertSound)
@@ -217,13 +212,11 @@ namespace ProjectEye.Core.Service
         /// <summary>
         /// 通知按钮被点击
         /// </summary>
-        /// <param name="name"></param>
-        /// <param name="sender"></param>
-        private void Toast_OnButtonClick(string name, Project1UIToast sender)
+        private void HandleToastChoice(Project1UIToast sender, bool accepted)
         {
             if (sender != alertToast) return;
             StopPreAlert();
-            if (name == "好的")
+            if (accepted)
             {
                 SetPreAlertAction(PreAlertAction.Goto);
             }
@@ -270,8 +263,10 @@ namespace ProjectEye.Core.Service
         private void ParseModel(PreAlertModel model)
         {
             model.Title = ParseContent(config.options.Style.PreAlertTitle);
-            model.Subtitle = ParseContent(config.options.Style.PreAlertSubtitle);
-            model.Message = ParseContent(config.options.Style.PreAlertMessage);
+            model.Subtitle = ParseContent(SystemResourcesService.LocalizeDefaultText(
+                config.options.Style.PreAlertSubtitle, StyleModel.DefaultPreAlertSubtitle, "Lang_DefaultPreAlertSubtitle"));
+            model.Message = ParseContent(SystemResourcesService.LocalizeDefaultText(
+                config.options.Style.PreAlertMessage, StyleModel.DefaultPreAlertMessage, "Lang_DefaultPreAlertMessage"));
         }
         /// <summary>
         /// 解析文本中的变量
@@ -281,7 +276,7 @@ namespace ProjectEye.Core.Service
         private string ParseContent(string tipContent)
         {
             string pattern = @"\{(?<value>[a-zA-Z]*?)\}";
-            var variableArray = Regex.Matches(tipContent, pattern)
+            var variableArray = Regex.Matches(tipContent ?? string.Empty, pattern)
                  .OfType<Match>()
                  .Select(m => m.Value)
                  .Distinct();

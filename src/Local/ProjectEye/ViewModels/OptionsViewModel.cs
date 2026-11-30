@@ -27,10 +27,13 @@ namespace ProjectEye.ViewModels
         public Command previewCommand { get; }
         public ReminderPreview ReminderPreview { get; }
 
+        public WorkScheduleSetting WorkSchedule { get; }
         public DurationSetting ReminderInterval { get; }
         public DurationSetting RestDuration { get; }
         public DurationSetting ReminderWait { get; }
         public DurationSetting PreAlertLead { get; }
+        public DurationSetting DarkStart { get; }
+        public DurationSetting DarkEnd { get; }
         public DurationSetting WorkDuration { get; }
         public DurationSetting ShortBreakDuration { get; }
         public DurationSetting LongBreakDuration { get; }
@@ -139,14 +142,29 @@ namespace ProjectEye.ViewModels
             var tomato = Model.Data.Tomato;
             var behavior = Model.Data.Behavior;
             var style = Model.Data.Style;
-            ReminderInterval = new DurationSetting(general.WarnTime, 1, 420, value => general.WarnTime = value, QueueSettingsChange);
-            RestDuration = new DurationSetting(general.RestTime, 1, 300, value => general.RestTime = value, QueueSettingsChange);
+            WorkSchedule = new WorkScheduleSetting(behavior.WorkSchedule, QueueSettingsChange);
+            ReminderInterval = new DurationSetting(general.WarnTime, 1, 420, value => general.WarnTime = value,
+                QueueSettingsChange, presets: new[] { 20, 30, 60 });
+            RestDuration = new DurationSetting(general.RestTime, 1, 300, value => general.RestTime = value, QueueSettingsChange, usesSeconds: true);
             ReminderWait = new DurationSetting(behavior.ReminderWaitSeconds, 0, Core.Models.Options.BehaviorModel.MaximumReminderWaitSeconds,
-                value => behavior.ReminderWaitSeconds = value, QueueSettingsChange);
-            PreAlertLead = new DurationSetting(style.PreAlertTime, 3, 60, value => style.PreAlertTime = value, QueueSettingsChange);
-            WorkDuration = new DurationSetting(tomato.WorkMinutes, 1, 420, value => tomato.WorkMinutes = value, QueueSettingsChange);
-            ShortBreakDuration = new DurationSetting(tomato.ShortRestMinutes, 1, 420, value => tomato.ShortRestMinutes = value, QueueSettingsChange);
-            LongBreakDuration = new DurationSetting(tomato.LongRestMinutes, 1, 420, value => tomato.LongRestMinutes = value, QueueSettingsChange);
+                value => behavior.ReminderWaitSeconds = value, QueueSettingsChange, usesSeconds: true, allowsUnlimited: true);
+            PreAlertLead = new DurationSetting(style.PreAlertTime, 3, 60, value => style.PreAlertTime = value, QueueSettingsChange, usesSeconds: true);
+            DarkStart = new DurationSetting(style.AutoDarkStartH * 60 + style.AutoDarkStartM, 0, 1439, value =>
+            {
+                style.AutoDarkStartH = value / 60;
+                style.AutoDarkStartM = value % 60;
+            }, QueueSettingsChange);
+            DarkEnd = new DurationSetting(style.AutoDarkEndH * 60 + style.AutoDarkEndM, 0, 1439, value =>
+            {
+                style.AutoDarkEndH = value / 60;
+                style.AutoDarkEndM = value % 60;
+            }, QueueSettingsChange);
+            WorkDuration = new DurationSetting(tomato.WorkMinutes, 1, 420, value => tomato.WorkMinutes = value,
+                QueueSettingsChange, presets: new[] { 25, 45, 60 });
+            ShortBreakDuration = new DurationSetting(tomato.ShortRestMinutes, 1, 420, value => tomato.ShortRestMinutes = value,
+                QueueSettingsChange, presets: new[] { 5, 10, 15 });
+            LongBreakDuration = new DurationSetting(tomato.LongRestMinutes, 1, 420, value => tomato.LongRestMinutes = value,
+                QueueSettingsChange, presets: new[] { 15, 20, 30 });
             BreakEndSound = new FileSetting(general.SoundPath, value => { general.SoundPath = value; QueueSettingsChange(); });
             WorkStartSound = new FileSetting(tomato.WorkStartSoundPath, value => { tomato.WorkStartSoundPath = value; QueueSettingsChange(); });
             WorkEndSound = new FileSetting(tomato.WorkEndSoundPath, value => { tomato.WorkEndSoundPath = value; QueueSettingsChange(); });
@@ -214,7 +232,7 @@ namespace ProjectEye.ViewModels
             }
             else if (Model.Data.Behavior.BreakProgressList.Contains(process))
             {
-                Modal("进程已存在，请勿重复添加");
+                Modal((string)Application.Current.Resources["Lang_SettingsProcessExists"]);
             }
             else
             {
@@ -334,6 +352,8 @@ namespace ProjectEye.ViewModels
             RestDuration.Commit();
             ReminderWait.Commit();
             PreAlertLead.Commit();
+            DarkStart.Commit();
+            DarkEnd.Commit();
             WorkDuration.Commit();
             ShortBreakDuration.Commit();
             LongBreakDuration.Commit();
@@ -355,8 +375,11 @@ namespace ProjectEye.ViewModels
             }
 
             theme.HandleDarkMode();
+            var previousSchedule = current.Behavior.WorkSchedule;
+            current.Behavior.WorkSchedule = WorkSchedule.GetSchedule(previousSchedule);
             if (!config.Save())
             {
+                current.Behavior.WorkSchedule = previousSchedule;
                 SaveError = (string)Application.Current.Resources["Lang_SettingsSaveFailed"];
                 return false;
             }
@@ -378,7 +401,7 @@ namespace ProjectEye.ViewModels
                 }
             }
 
-            if (previous.Style.Language.Value != current.Style.Language.Value)
+            if (previous.Style.Language?.Value != current.Style.Language?.Value)
             {
                 Model.RefreshChoices(systemResources);
                 ReminderPreview.RefreshThemes();

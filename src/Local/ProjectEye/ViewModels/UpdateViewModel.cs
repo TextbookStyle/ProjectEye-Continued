@@ -82,7 +82,7 @@ namespace ProjectEye.ViewModels
                 //检查升级程序文件
                 if (!File.Exists(updateExe) && !File.Exists(upexePath))
                 {
-                    Modal("升级程序已被删除，请前往/Update/目录手动解压更新。");
+                    Modal((string)Application.Current.Resources["Lang_UpdateProgramMissing"]);
                     UpVisibility = Visibility.Visible;
                 }
 
@@ -111,13 +111,13 @@ namespace ProjectEye.ViewModels
                 bool runResult = ProcessHelper.Run(upexePath, runArgs);
                 if (!runResult)
                 {
-                    Modal("无法启动解压程序，请手动覆盖更新。");
+                    Modal((string)Application.Current.Resources["Lang_UpdateProgramFailed"]);
                     UpVisibility = Visibility.Visible;
                 }
             }
             else
             {
-                Modal("更新包似乎被外部删除，请尝试恢复或重试。");
+                Modal((string)Application.Current.Resources["Lang_UpdatePackageMissing"]);
 
                 UpVisibility = Visibility.Visible;
 

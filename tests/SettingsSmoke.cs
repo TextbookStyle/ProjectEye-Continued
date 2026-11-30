@@ -2,6 +2,7 @@ using Project1.UI.Controls;
 using ProjectEye;
 using ProjectEye.Core;
 using ProjectEye.Core.Net;
+using ProjectEye.Core.Models.Options;
 using ProjectEye.Core.Service;
 using ProjectEye.ViewModels;
 using ProjectEye.Views;
@@ -16,6 +17,7 @@ using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Xml.Linq;
 
@@ -32,6 +34,7 @@ internal static class SettingsSmoke
             try
             {
                 await VerifySettings(args.Single());
+                await VerifyWorkSchedule();
                 await VerifyReminderFeatures();
                 result = 0;
             }
@@ -81,29 +84,58 @@ internal static class SettingsSmoke
             configDefaults.ReminderWaitSeconds == 30, "existing reminder settings have compatible defaults");
         Named<CheckBox>(window, "Lang_SettingsResumeTimer").SetCurrentValue(ToggleButton.IsCheckedProperty, true);
         Named<CheckBox>(window, "Lang_SettingsCompactReminder").SetCurrentValue(ToggleButton.IsCheckedProperty, true);
-        Named<TextBox>(window, "Lang_SettingsReminderWait").SetCurrentValue(TextBox.TextProperty, "0");
+        var wait = Named<TimeWheel>(window, "Lang_SettingsReminderWait");
+        Check(wait.IsDuration && wait.UsesSeconds && ((FrameworkElement)wait.FindName("MajorColumn")).Visibility == Visibility.Collapsed,
+            "timeouts use a single seconds wheel");
+        wait.SetCurrentValue(TimeWheel.ValueProperty, 1);
+        TurnWheel(wait, "MinorPrevious");
+        Check(wait.Value == 300, "seconds wheel wraps across the full allowed range");
+        TurnWheel(wait, "MinorNext");
+        Check(wait.Value == 1, "seconds wheel wraps back to the first finite value");
+        wait.SetCurrentValue(TimeWheel.ValueProperty, 47);
+        Check(((TextBlock)wait.FindName("SelectedTime")).Text == "47" &&
+            ((TextBlock)wait.FindName("SelectedUnit")).Text == (string)Application.Current.Resources["Lang_WheelSeconds"],
+            "seconds display includes the unit without a clock format");
+        TurnWheel(wait, "UnlimitedChoice");
+        Check(wait.Value == 0 && ((TextBlock)wait.FindName("SelectedTime")).Text == (string)Application.Current.Resources["Lang_WheelUnlimited"],
+            "unlimited wait is a separate named choice");
+        TurnWheel(wait, "FiniteChoice");
+        Check(wait.Value == 47, "selecting the finite value restores the last timeout");
+        TurnWheel(wait, "UnlimitedChoice");
         await Settle();
         Check(Stored(configFile, "Behavior", "ResumeTimerAfterUnlock") == "true" &&
             Stored(configFile, "Behavior", "UseCompactReminder") == "true" &&
             Stored(configFile, "Behavior", "ReminderWaitSeconds") == "0", "lock policy, reminder mode and unlimited wait save automatically");
 
-        var reminder = Named<TextBox>(window, "Lang_Notificationinterval");
-        reminder.SetCurrentValue(TextBox.TextProperty, "31");
+        var reminder = Named<TimeWheel>(window, "Lang_Notificationinterval");
+        reminder.SetCurrentValue(TimeWheel.ValueProperty, 31);
         await Settle();
         Check(Stored(configFile, "General", "WarnTime") == "31", "valid interval saves automatically");
 
-        reminder.SetCurrentValue(TextBox.TextProperty, "9");
-        reminder.SetCurrentValue(TextBox.TextProperty, "99999");
+        reminder.SetCurrentValue(TimeWheel.ValueProperty, 420);
+        TurnWheel(reminder, "MinorNext");
+        Check(reminder.IsDuration && !reminder.UsesSeconds && reminder.Value == 1,
+            "single minutes wheel wraps within the allowed reminder range");
+        Check(((TextBlock)reminder.FindName("SelectedTime")).Text == "1" &&
+            ((TextBlock)reminder.FindName("SelectedUnit")).Text == (string)Application.Current.Resources["Lang_WheelMinute"],
+            "minute values display their unit");
+        ((ToggleButton)reminder.FindName("PickerToggle")).SetCurrentValue(ToggleButton.IsCheckedProperty, true);
+        await Task.Delay(150);
+        var presetPopup = (Popup)reminder.FindName("Picker");
+        var preset = Visuals<Button>(presetPopup.Child).Single(button => Equals(button.Content, 60));
+        preset.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, preset));
+        Check(reminder.Value == 60 && !presetPopup.IsOpen, "a minute preset selects and closes the wheel");
+        reminder.SetCurrentValue(TimeWheel.ValueProperty, 31);
         var sound = Visuals<CheckBox>(window).Single(check => check.Name == "BreakEndSoundEnabled");
         sound.SetCurrentValue(ToggleButton.IsCheckedProperty, false);
         await Settle();
         Check(Stored(configFile, "General", "WarnTime") == "31" &&
-            Stored(configFile, "General", "Sound") == "false", "invalid input leaves the prior value and other controls still save");
+            Stored(configFile, "General", "Sound") == "false", "other controls save independently of the duration wheel");
 
         var locked = Stored(configFile, "General", "WarnTime");
         using (File.Open(configFile, FileMode.Open, FileAccess.Read, FileShare.Read))
         {
-            reminder.SetCurrentValue(TextBox.TextProperty, "32");
+            reminder.SetCurrentValue(TimeWheel.ValueProperty, 32);
             await Settle();
             Check(model.HasSaveError && Stored(configFile, "General", "WarnTime") == locked,
                 "failed write keeps the previous XML and exposes a retry");
@@ -116,6 +148,8 @@ internal static class SettingsSmoke
         window.UpdateLayout();
         Check(tabs.SelectedIndex == 2 && model.SelectedAppearanceIndex == 1 &&
             model.ReminderPreview.CanEditText, "preview is reachable from reminder settings");
+        var reminderText = Named<TextBox>(window, "Lang_SettingsReminderText");
+        Check(reminderText.TextAlignment == TextAlignment.Center, "ordinary text fields center their content");
         const string text = "CI reminder text {t}";
         model.ReminderPreview.Text = text;
         await Settle();
@@ -126,6 +160,16 @@ internal static class SettingsSmoke
         model.SelectedAppearanceIndex = 0;
         window.UpdateLayout();
         var theme = Named<ComboBox>(window, "Lang_Theme");
+        var autoDark = Named<CheckBox>(window, "Lang_Switchtodarkthemeautomatically");
+        autoDark.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
+        window.UpdateLayout();
+        var darkStart = Named<TimeWheel>(window, "Lang_SettingsDarkStart");
+        darkStart.SetCurrentValue(TimeWheel.ValueProperty, 19 * 60 + 45);
+        await Settle();
+        Check(!darkStart.IsDuration && ((TextBlock)darkStart.FindName("SelectedTime")).Text == "19:45" &&
+            Stored(configFile, "Style", "AutoDarkStartH") == "19" &&
+            Stored(configFile, "Style", "AutoDarkStartM") == "45", "dark theme time wheel saves the hour and minute");
+        autoDark.SetCurrentValue(ToggleButton.IsCheckedProperty, false);
         theme.SetCurrentValue(Selector.SelectedValueProperty, "Dark");
         await Settle();
         Check(Equals(Application.Current.Resources["ThemeName"], "Dark") &&
@@ -135,11 +179,36 @@ internal static class SettingsSmoke
         tabs.SelectedIndex = 4;
         window.UpdateLayout();
         var language = Named<ComboBox>(window, "Lang_Language");
-        language.SetCurrentValue(Selector.SelectedItemProperty, model.Model.Languages.Single(item => item.Value == "en"));
-        await Settle();
-        Check(window.Language.IetfLanguageTag == "en-us" &&
-            XElement.Load(configFile).Element("Style").Element("Language").Element("Value").Value == "en",
-            "language selection applies and saves automatically");
+        var locales = new[]
+        {
+            new { Id = "zh-TW", Tag = "zh-tw", Name = "繁體中文（台灣）", Display = "外觀與熒幕" },
+            new { Id = "ja", Tag = "ja-jp", Name = "日本語", Display = "外観とディスプレイ" },
+            new { Id = "ko", Tag = "ko-kr", Name = "한국어", Display = "모양 및 디스플레이" },
+            new { Id = "en", Tag = "en-us", Name = "English", Display = "Appearance & displays" },
+        };
+        model.ReminderPreview.SelectedThemeName = "Dark";
+        var languageResources = Application.Current.Resources.MergedDictionaries;
+        var baselineKeys = new HashSet<object>(languageResources.Single(dictionary =>
+            dictionary.Source?.OriginalString.EndsWith("/Language/zh.xaml") == true).Keys.Cast<object>());
+        foreach (var locale in locales)
+        {
+            var choice = model.Model.Languages.Single(item => item.Value == locale.Id);
+            language.SetCurrentValue(Selector.SelectedItemProperty, choice);
+            await Settle();
+            Check(choice.DisplayName == locale.Name && window.Language.IetfLanguageTag == locale.Tag &&
+                XElement.Load(configFile).Element("Style").Element("Language").Element("Value").Value == locale.Id,
+                "language selection applies and saves automatically: " + locale.Id);
+            var dictionary = languageResources.Single(item =>
+                item.Source?.OriginalString.EndsWith("/Language/" + locale.Id + ".xaml") == true);
+            Check(baselineKeys.SetEquals(dictionary.Keys.Cast<object>()) &&
+                Equals(((TabItem)tabs.Items[2]).Header, locale.Display),
+                "language resources cover and update the interface: " + locale.Id);
+            Check(model.ReminderPreview.Text == (string)dictionary["Lang_DefaultBreakMessage"] &&
+                model.Model.PreAlertSubtitle == (string)dictionary["Lang_DefaultPreAlertSubtitle"] &&
+                File.ReadAllText(path).Contains(text), "shipped reminder text is localized and custom text is preserved: " + locale.Id);
+        }
+        model.ReminderPreview.SelectedThemeName = "Blue";
+        Check(model.ReminderPreview.Text == text, "switching languages preserves the displayed custom reminder text");
 
         tabs.SelectedIndex = 5;
         window.UpdateLayout();
@@ -156,12 +225,159 @@ internal static class SettingsSmoke
 
         tabs.SelectedIndex = 0;
         window.UpdateLayout();
-        var closingInterval = Named<TextBox>(window, "Lang_Notificationinterval");
-        closingInterval.SetCurrentValue(TextBox.TextProperty, "33");
+        var closingInterval = Named<TimeWheel>(window, "Lang_Notificationinterval");
+        closingInterval.SetCurrentValue(TimeWheel.ValueProperty, 33);
         window.Close();
         Check(Stored(configFile, "General", "WarnTime") == "33" && config.options.General.WarnTime == 33,
             "closing flushes a pending edit");
     }
+
+    private static async Task VerifyWorkSchedule()
+    {
+        var main = Service<MainService>();
+        var config = Service<ConfigService>();
+        var configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "config.xml");
+        var window = WindowManager.CreateWindowInScreen("OptionsWindow");
+        window.Show();
+        window.UpdateLayout();
+        var model = (OptionsViewModel)window.DataContext;
+        var toggle = Named<CheckBox>(window, "Lang_WorkScheduleEnabled");
+        Check(toggle.IsChecked == false && model.WorkSchedule.Monday && !model.WorkSchedule.Sunday,
+            "work hours are opt-in with weekdays preselected");
+        toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
+        window.UpdateLayout();
+        var start = Named<TimeWheel>(window, "Lang_WorkScheduleStart");
+        var end = Named<TimeWheel>(window, "Lang_WorkScheduleEnd");
+        var anchor = (ToggleButton)start.FindName("PickerToggle");
+        anchor.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
+        await Task.Delay(170);
+        Check(((Popup)start.FindName("Picker")).IsOpen, "work-hour selector opens the two-column wheel");
+        start.SetCurrentValue(TimeWheel.ValueProperty, 23 * 60 + 59);
+        TurnWheel(start, "MajorNext");
+        Check(start.Value == 59, "hours wheel wraps from 23 to 00");
+        TurnWheel(start, "MinorNext");
+        Check(start.Value == 0, "minutes wheel wraps independently from 59 to 00");
+        ScrollWheel(start, "MinorColumn", Mouse.MouseWheelDeltaForOneLine);
+        Check(start.Value == 59, "mouse wheel scroll wraps through the minutes column");
+        TurnWheel(start, "MajorPrevious");
+        Check(start.Value == 23 * 60 + 59, "both clock wheels wrap in reverse");
+        anchor.SetCurrentValue(ToggleButton.IsCheckedProperty, false);
+        start.SetCurrentValue(TimeWheel.ValueProperty, 510);
+        end.SetCurrentValue(TimeWheel.ValueProperty, 1055);
+        var sunday = Named<ToggleButton>(window, "Lang_SettingsSunday");
+        Check(!(sunday is CheckBox), "weekday selection uses a themed toggle button");
+        sunday.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
+        await Settle();
+        var left = start.TransformToAncestor(window).Transform(new Point());
+        var right = end.TransformToAncestor(window).Transform(new Point());
+        Check(Math.Abs(left.Y - right.Y) < 2 && right.X > left.X && right.X - left.X < 210,
+            "work-hour inputs are paired on one line");
+        var saved = XElement.Load(configPath).Element("Behavior").Element("WorkSchedule");
+        Check((string)saved.Element("Enabled") == "true" && (string)saved.Element("StartMinute") == "510" &&
+            (string)saved.Element("EndMinute") == "1055" && ((string)saved.Element("Days")).Contains("Sunday"),
+            "work hours and selected days save automatically");
+
+        start.SetCurrentValue(TimeWheel.ValueProperty, 22 * 60);
+        window.UpdateLayout();
+        Check(model.WorkSchedule.IsOvernight && Visuals<TextBlock>(window).Any(text => text.IsVisible &&
+            Equals(text.Text, Application.Current.Resources["Lang_SettingsNextDay"])), "overnight range identifies the next day");
+        start.SetCurrentValue(TimeWheel.ValueProperty, end.Value);
+        await Settle();
+        Check(model.WorkSchedule.HasError &&
+            XElement.DeepEquals(saved, XElement.Load(configPath).Element("Behavior").Element("WorkSchedule")),
+            "equal start and end values leave the previous schedule intact");
+        toggle.SetCurrentValue(ToggleButton.IsCheckedProperty, false);
+        window.Close();
+        Check(!config.options.Behavior.WorkSchedule.Enabled && config.options.Behavior.WorkSchedule.StartMinute == 510,
+            "disabling with an invalid draft retains the last valid times");
+
+        var friday = new DateTime(2026, 12, 4);
+        var schedule = new WorkSchedule { Enabled = true, Days = WorkDays.Friday,
+            StartMinute = 22 * 60, EndMinute = 2 * 60 };
+        Check(ActiveStart(schedule, friday.AddHours(21).AddMinutes(59)) == null &&
+            ActiveStart(schedule, friday.AddHours(22)) == friday.AddHours(22) &&
+            ActiveStart(schedule, friday.AddDays(1).AddHours(1)) == friday.AddHours(22) &&
+            ActiveStart(schedule, friday.AddDays(1).AddHours(2)) == null &&
+            ActiveStart(schedule, friday.AddDays(1).AddHours(22)) == null,
+            "overnight windows include the start, exclude the end, and use the start day");
+        schedule.StartMinute = 9 * 60;
+        schedule.EndMinute = 18 * 60;
+        Check(ActiveStart(schedule, friday.AddHours(9)) == friday.AddHours(9) &&
+            ActiveStart(schedule, friday.AddHours(18)) == null &&
+            ActiveStart(schedule, friday.AddDays(7).AddHours(10)) == friday.AddDays(7).AddHours(9),
+            "a later work window has a distinct start even when both readings are inside work hours");
+
+        config.options.General.LeaveListener = false;
+        config.options.General.Sound = false;
+        config.options.General.RestTime = 1;
+        config.options.Style.IsTipAsk = true;
+        config.options.Style.IsAnimation = false;
+        config.options.Behavior.UseCompactReminder = true;
+        config.options.Behavior.ResumeTimerAfterUnlock = true;
+        main.SetWarnTime(1);
+        main.Start();
+        var tip = (TipViewModel)WindowManager.GetWindows("TipWindow")[0].DataContext;
+        var outside = RelativeSchedule(60, 120);
+        var inside = RelativeSchedule(-40, 40);
+
+        SetSchedule(config, outside);
+        FireWorkTimer(main);
+        Check(!main.IsWorkTimerRun() && !tip.IsAwaitingChoice, "outside work hours neither a timer nor a new reminder can start");
+
+        SessionChange(main, SessionSwitchReason.SessionLock);
+        SetSchedule(config, inside);
+        Check(!main.IsWorkTimerRun(), "entering work hours while locked keeps timing stopped");
+        SessionChange(main, SessionSwitchReason.SessionUnlock);
+        Check(main.IsWorkTimerRun() && main.GetRestCountdownMinutes() > 0.99,
+            "unlock within a new work window starts a full interval even with resume enabled");
+
+        FireWorkTimer(main);
+        Check(tip.IsAwaitingChoice, "automatic reminders can appear within work hours");
+        SetSchedule(config, outside);
+        Check(!main.IsWorkTimerRun() && !tip.IsAwaitingChoice && tip.WaitingSeconds == null,
+            "closing the work window dismisses an unanswered reminder");
+
+        SetSchedule(config, inside);
+        FireWorkTimer(main);
+        tip.resetCommand.Execute(null);
+        SetSchedule(config, outside);
+        Check(tip.CountDownVisibility == Visibility.Visible, "an ongoing break can finish after work hours end");
+        await Task.Delay(1250);
+        Check(tip.CountDownVisibility == Visibility.Hidden && !main.IsWorkTimerRun(),
+            "ending a break outside work hours leaves timing paused");
+
+        config.options.General.Noreset = true;
+        main.Pause(false);
+        SetSchedule(config, inside);
+        Check(!main.IsWorkTimerRun(), "a new work window does not override a manual pause");
+        config.options.General.Noreset = false;
+        SetSchedule(config, new WorkSchedule());
+        main.Start();
+        Check(main.IsWorkTimerRun(), "disabling work hours restores unrestricted timing when resumed");
+    }
+
+    private static WorkSchedule RelativeSchedule(int startOffset, int endOffset)
+    {
+        var now = DateTime.Now;
+        return new WorkSchedule
+        {
+            Enabled = true,
+            Days = WorkDays.Monday | WorkDays.Tuesday | WorkDays.Wednesday | WorkDays.Thursday |
+                WorkDays.Friday | WorkDays.Saturday | WorkDays.Sunday,
+            StartMinute = (int)now.AddMinutes(startOffset).TimeOfDay.TotalMinutes,
+            EndMinute = (int)now.AddMinutes(endOffset).TimeOfDay.TotalMinutes
+        };
+    }
+
+    private static void SetSchedule(ConfigService config, WorkSchedule schedule)
+    {
+        config.options.Behavior.WorkSchedule = schedule;
+        if (!config.Save()) throw new InvalidOperationException("Could not save work hours.");
+    }
+
+    private static DateTime? ActiveStart(WorkSchedule schedule, DateTime timestamp) =>
+        (DateTime?)typeof(WorkSchedule).GetMethod("GetActiveStart", BindingFlags.Instance | BindingFlags.NonPublic)
+            .Invoke(schedule, new object[] { timestamp });
 
     private static async Task VerifyReminderFeatures()
     {
@@ -170,6 +386,7 @@ internal static class SettingsSmoke
         var behavior = config.options.Behavior;
         config.options.General.LeaveListener = false;
         config.options.General.RestTime = 2;
+        behavior.ReminderWaitSeconds = 0;
         config.options.Style.IsTipAsk = true;
         config.options.Style.IsAnimation = false;
         main.SetWarnTime(1);
@@ -278,6 +495,8 @@ internal static class SettingsSmoke
         var tomatoWork = (System.Windows.Threading.DispatcherTimer)typeof(TomatoService)
             .GetField("workTimer", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(tomato);
         Check(tomatoWork.IsEnabled && !main.IsWorkTimerRun(), "starting Pomodoro stops eye-use reminders");
+        SetSchedule(config, RelativeSchedule(60, 120));
+        Check(tomatoWork.IsEnabled && !main.IsWorkTimerRun(), "work hours do not stop a running Pomodoro");
         PowerChange(main, PowerModes.Suspend);
         Check(!tomatoWork.IsEnabled, "suspend stops Pomodoro phase timing");
         PowerChange(main, PowerModes.Resume);
@@ -295,6 +514,22 @@ internal static class SettingsSmoke
     private static void CallMain(MainService main, string name, EventArgs args) =>
         typeof(MainService).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)
             .Invoke(main, new object[] { null, args });
+
+    private static void TurnWheel(TimeWheel wheel, string buttonName)
+    {
+        var button = (ButtonBase)wheel.FindName(buttonName);
+        button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, button));
+    }
+
+    private static void ScrollWheel(TimeWheel wheel, string columnName, int delta)
+    {
+        var column = (FrameworkElement)wheel.FindName(columnName);
+        column.RaiseEvent(new MouseWheelEventArgs(Mouse.PrimaryDevice, Environment.TickCount, delta)
+        {
+            RoutedEvent = UIElement.PreviewMouseWheelEvent,
+            Source = column
+        });
+    }
 
     private static Task Settle() => Task.Delay(850);
 

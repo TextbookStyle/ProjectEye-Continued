@@ -1,6 +1,7 @@
 ﻿<ui:Project1UIWindow x:Class="ProjectEye.Views.OptionsWindow"
                      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                     xmlns:views="clr-namespace:ProjectEye.Views"
                      xmlns:ui="clr-namespace:Project1.UI.Controls;assembly=Project1.UI"
                      xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
                      xmlns:cmd="clr-namespace:Project1.UI.Controls.Commands;assembly=Project1.UI"
@@ -200,6 +201,7 @@
             <Setter Property="BorderBrush" Value="{DynamicResource SettingsToggleOutlineBrush}"/>
             <Setter Property="Padding" Value="8,4"/>
             <Setter Property="MinHeight" Value="32"/>
+            <Setter Property="TextAlignment" Value="Center"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
             <Style.Triggers>
                 <Trigger Property="IsKeyboardFocused" Value="True">
@@ -207,52 +209,42 @@
                 </Trigger>
             </Style.Triggers>
         </Style>
-        <Style x:Key="DurationBox" TargetType="TextBox">
-            <Setter Property="TextAlignment" Value="Right"/>
-            <Setter Property="VerticalContentAlignment" Value="Center"/>
-            <Setter Property="MinHeight" Value="32"/>
-            <Setter Property="Padding" Value="8,3"/>
-            <Setter Property="Background" Value="{DynamicResource SettingsBackgroundBrush}"/>
+        <Style x:Key="SettingsDayChoice" TargetType="ToggleButton">
             <Setter Property="Foreground" Value="{DynamicResource FontBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource SettingsBackgroundBrush}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource SettingsToggleOutlineBrush}"/>
-            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="MinWidth" Value="46"/>
+            <Setter Property="MinHeight" Value="34"/>
+            <Setter Property="Margin" Value="0,0,7,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
-                    <ControlTemplate TargetType="TextBox">
-                        <Border x:Name="Field" CornerRadius="5" Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
-                                Padding="{TemplateBinding Padding}">
-                            <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center"/>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="DaySurface" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1" CornerRadius="6" Padding="7,3">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
-                            <Trigger Property="IsKeyboardFocused" Value="True">
-                                <Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource ThemeBrush}"/>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="DaySurface" Property="BorderBrush" Value="{DynamicResource ThemeBrush}"/>
                             </Trigger>
-                            <DataTrigger Binding="{Binding HasError}" Value="True">
-                                <Setter TargetName="Field" Property="BorderBrush" Value="{DynamicResource SettingsErrorBrush}"/>
-                            </DataTrigger>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="DaySurface" Property="Background" Value="{DynamicResource SettingsSelectedBrush}"/>
+                                <Setter TargetName="DaySurface" Property="BorderBrush" Value="{DynamicResource ThemeBrush}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="DaySurface" Property="BorderBrush" Value="{DynamicResource FontBrush}"/>
+                            </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
         </Style>
         <DataTemplate x:Key="DurationInput">
-            <StackPanel>
-                <Grid HorizontalAlignment="Right" Width="144">
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="91"/>
-                        <ColumnDefinition Width="*"/>
-                    </Grid.ColumnDefinitions>
-                    <TextBox Style="{StaticResource DurationBox}" Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}"
-                             ToolTip="{Binding RangeMessage}"
+            <views:TimeWheel IsDuration="True" Value="{Binding Value, Mode=TwoWay}" Minimum="{Binding Minimum}" Maximum="{Binding Maximum}"
+                             UsesSeconds="{Binding UsesSeconds}" AllowsUnlimited="{Binding AllowsUnlimited}" Presets="{Binding Presets}"
                              AutomationProperties.Name="{Binding Path=(AutomationProperties.Name), RelativeSource={RelativeSource AncestorType=ContentControl}}"/>
-                    <TextBlock Grid.Column="1" Margin="9,0,0,0" VerticalAlignment="Center"
-                               Text="{Binding Tag, RelativeSource={RelativeSource AncestorType=ContentControl}}"/>
-                </Grid>
-                <TextBlock Text="{Binding RangeMessage}" FontSize="12" Margin="0,5,0,0" HorizontalAlignment="Right"
-                           Foreground="{DynamicResource SettingsErrorBrush}"
-                           Visibility="{Binding HasError, Converter={StaticResource BooleanVisibility}}"/>
-            </StackPanel>
         </DataTemplate>
         <Style x:Key="SoundExpander" TargetType="Expander">
             <Setter Property="Foreground" Value="{DynamicResource FontBrush}"/>
@@ -514,11 +506,11 @@
                         <StackPanel>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Notificationinterval}">
                                 <ContentControl Content="{Binding ReminderInterval}" ContentTemplate="{StaticResource DurationInput}"
-                                                Tag="{DynamicResource Lang_Minutes}" AutomationProperties.Name="{DynamicResource Lang_Notificationinterval}"/>
+                                                AutomationProperties.Name="{DynamicResource Lang_Notificationinterval}"/>
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Breaktimelength}">
                                 <ContentControl Content="{Binding RestDuration}" ContentTemplate="{StaticResource DurationInput}"
-                                                Tag="{DynamicResource Lang_Seconds}" AutomationProperties.Name="{DynamicResource Lang_Breaktimelength}"/>
+                                                AutomationProperties.Name="{DynamicResource Lang_Breaktimelength}"/>
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsResumeTimer}" Tag="{DynamicResource Lang_SettingsResumeTimerHint}">
                                 <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_SettingsResumeTimer}"
@@ -527,6 +519,78 @@
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsPreviewShortcut}" Tag="{DynamicResource Lang_SettingsPreviewShortcutHint}">
                                 <ui:Project1UIButton Content="{DynamicResource Lang_SettingsOpenPreview}" Command="{Binding previewCommand}" Style="{StaticResource SettingsButton}" Padding="12,6"/>
                             </HeaderedContentControl>
+                        </StackPanel>
+                    </Border>
+                    <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Lang_WorkSchedule}"/>
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_WorkScheduleEnabled}"
+                                                    Tag="{DynamicResource Lang_WorkScheduleHint}">
+                                <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_WorkScheduleEnabled}"
+                                          IsChecked="{Binding WorkSchedule.Enabled, Mode=TwoWay}"/>
+                            </HeaderedContentControl>
+                            <StackPanel Visibility="{Binding WorkSchedule.Enabled, Converter={StaticResource BooleanVisibility}}">
+                                <HeaderedContentControl Style="{StaticResource WideRow}" Header="{DynamicResource Lang_WorkScheduleDays}">
+                                    <StackPanel>
+                                        <WrapPanel>
+                                            <ToggleButton Style="{StaticResource SettingsDayChoice}" Content="{DynamicResource Lang_SettingsMonday}"
+                                                          AutomationProperties.Name="{DynamicResource Lang_SettingsMonday}"
+                                                          IsChecked="{Binding WorkSchedule.Monday, Mode=TwoWay}"/>
+                                            <ToggleButton Style="{StaticResource SettingsDayChoice}" Content="{DynamicResource Lang_SettingsTuesday}"
+                                                          AutomationProperties.Name="{DynamicResource Lang_SettingsTuesday}"
+                                                          IsChecked="{Binding WorkSchedule.Tuesday, Mode=TwoWay}"/>
+                                            <ToggleButton Style="{StaticResource SettingsDayChoice}" Content="{DynamicResource Lang_SettingsWednesday}"
+                                                          AutomationProperties.Name="{DynamicResource Lang_SettingsWednesday}"
+                                                          IsChecked="{Binding WorkSchedule.Wednesday, Mode=TwoWay}"/>
+                                            <ToggleButton Style="{StaticResource SettingsDayChoice}" Content="{DynamicResource Lang_SettingsThursday}"
+                                                          AutomationProperties.Name="{DynamicResource Lang_SettingsThursday}"
+                                                          IsChecked="{Binding WorkSchedule.Thursday, Mode=TwoWay}"/>
+                                            <ToggleButton Style="{StaticResource SettingsDayChoice}" Content="{DynamicResource Lang_SettingsFriday}"
+                                                          AutomationProperties.Name="{DynamicResource Lang_SettingsFriday}"
+                                                          IsChecked="{Binding WorkSchedule.Friday, Mode=TwoWay}"/>
+                                            <ToggleButton Style="{StaticResource SettingsDayChoice}" Content="{DynamicResource Lang_SettingsSaturday}"
+                                                          AutomationProperties.Name="{DynamicResource Lang_SettingsSaturday}"
+                                                          IsChecked="{Binding WorkSchedule.Saturday, Mode=TwoWay}"/>
+                                            <ToggleButton Style="{StaticResource SettingsDayChoice}" Content="{DynamicResource Lang_SettingsSunday}"
+                                                          AutomationProperties.Name="{DynamicResource Lang_SettingsSunday}"
+                                                          IsChecked="{Binding WorkSchedule.Sunday, Mode=TwoWay}"/>
+                                        </WrapPanel>
+                                        <TextBlock Style="{StaticResource Hint}" Foreground="{DynamicResource SettingsErrorBrush}"
+                                                   Text="{DynamicResource Lang_SettingsWorkDaysError}"
+                                                   Visibility="{Binding WorkSchedule.HasDayError, Converter={StaticResource BooleanVisibility}}"/>
+                                    </StackPanel>
+                                </HeaderedContentControl>
+                                <StackPanel Margin="15,10,15,12">
+                                    <Grid HorizontalAlignment="Left">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="116"/>
+                                            <ColumnDefinition Width="28"/>
+                                            <ColumnDefinition Width="116"/>
+                                        </Grid.ColumnDefinitions>
+                                        <StackPanel Margin="0,0,0,2">
+                                            <TextBlock Text="{DynamicResource Lang_WorkScheduleStart}" Margin="0,0,0,6"/>
+                                            <views:TimeWheel Value="{Binding WorkSchedule.StartMinute, Mode=TwoWay}"
+                                                             AutomationProperties.Name="{DynamicResource Lang_WorkScheduleStart}"/>
+                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" Text="—" HorizontalAlignment="Center"
+                                                   VerticalAlignment="Bottom" Margin="0,0,0,11" Foreground="{DynamicResource SettingsMutedBrush}"/>
+                                        <StackPanel Grid.Column="2" Margin="0,0,0,2">
+                                            <DockPanel Margin="0,0,0,6">
+                                                <TextBlock DockPanel.Dock="Right" Text="{DynamicResource Lang_SettingsNextDay}"
+                                                           Foreground="{DynamicResource SettingsMutedBrush}" FontSize="11" VerticalAlignment="Center"
+                                                           Visibility="{Binding WorkSchedule.IsOvernight, Converter={StaticResource BooleanVisibility}}"/>
+                                                <TextBlock Text="{DynamicResource Lang_WorkScheduleEnd}"/>
+                                            </DockPanel>
+                                            <views:TimeWheel Value="{Binding WorkSchedule.EndMinute, Mode=TwoWay}"
+                                                             AutomationProperties.Name="{DynamicResource Lang_WorkScheduleEnd}"/>
+                                        </StackPanel>
+                                    </Grid>
+                                    <TextBlock Text="{DynamicResource Lang_WorkScheduleTimeHint}" Style="{StaticResource Hint}" Margin="0,6,0,0"/>
+                                    <TextBlock Text="{DynamicResource Lang_SettingsWorkTimesError}" Style="{StaticResource Hint}"
+                                               Margin="0,4,0,0" Foreground="{DynamicResource SettingsErrorBrush}"
+                                               Visibility="{Binding WorkSchedule.HasTimeError, Converter={StaticResource BooleanVisibility}}"/>
+                                </StackPanel>
+                            </StackPanel>
                         </StackPanel>
                     </Border>
                     <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Lang_SettingsBreakBehavior}"/>
@@ -546,7 +610,7 @@
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsReminderWait}" Tag="{DynamicResource Lang_SettingsReminderWaitHint}">
                                 <ContentControl Content="{Binding ReminderWait}" ContentTemplate="{StaticResource DurationInput}"
-                                                Tag="{DynamicResource Lang_Seconds}" AutomationProperties.Name="{DynamicResource Lang_SettingsReminderWait}"/>
+                                                AutomationProperties.Name="{DynamicResource Lang_SettingsReminderWait}"/>
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_HandleTimeoutAutoRest}" Tag="{DynamicResource Lang_SettingsTimeoutBehaviorHint}">
                                 <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_HandleTimeoutAutoRest}"
@@ -580,7 +644,7 @@
                                 </HeaderedContentControl>
                                 <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsPreAlertLead}">
                                     <ContentControl Content="{Binding PreAlertLead}" ContentTemplate="{StaticResource DurationInput}"
-                                                    Tag="{DynamicResource Lang_Seconds}" AutomationProperties.Name="{DynamicResource Lang_SettingsPreAlertLead}"/>
+                                                    AutomationProperties.Name="{DynamicResource Lang_SettingsPreAlertLead}"/>
                                 </HeaderedContentControl>
                                 <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Defaultactionafterthepopup}">
                                     <ComboBox Width="200" ItemsSource="{Binding Model.PreAlertActions}" DisplayMemberPath="DisplayName"
@@ -597,12 +661,12 @@
                                 </HeaderedContentControl>
                                 <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsPopupSubtitle}">
                                     <TextBox Style="{StaticResource SettingsTextField}" Width="256"
-                                             Text="{Binding Model.Data.Style.PreAlertSubtitle, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}"
+                                             Text="{Binding Model.PreAlertSubtitle, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}"
                                              AutomationProperties.Name="{DynamicResource Lang_SettingsPopupSubtitle}"/>
                                 </HeaderedContentControl>
                                 <HeaderedContentControl Style="{StaticResource WideRow}" Header="{DynamicResource Lang_SettingsPopupMessage}">
                                     <TextBox Style="{StaticResource SettingsTextField}"
-                                             Text="{Binding Model.Data.Style.PreAlertMessage, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}"
+                                             Text="{Binding Model.PreAlertMessage, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}"
                                              AutomationProperties.Name="{DynamicResource Lang_SettingsPopupMessage}"
                                              TextWrapping="Wrap" AcceptsReturn="True" MinHeight="68" MaxHeight="128"
                                              VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"/>
@@ -628,7 +692,24 @@
                                         <ui:Project1UIButton DockPanel.Dock="Right" Margin="8,0,0,0"
                                                              Content="{DynamicResource Lang_SettingsAddProcess}" Style="{StaticResource SettingsButton}"
                                                              Command="{Binding addBreackProcessCommand}" CommandParameter="{Binding Text, ElementName=ProcessName}"/>
-                                        <ui:Project1UIInput x:Name="ProcessName" Placeholder="{DynamicResource Lang_Pleaseentertheprocessname}"/>
+                                        <Grid>
+                                            <TextBox x:Name="ProcessName" Style="{StaticResource SettingsTextField}"
+                                                     AutomationProperties.Name="{DynamicResource Lang_Pleaseentertheprocessname}"/>
+                                            <TextBlock Text="{DynamicResource Lang_Pleaseentertheprocessname}"
+                                                       Foreground="{DynamicResource SettingsMutedBrush}" IsHitTestVisible="False"
+                                                       VerticalAlignment="Center" HorizontalAlignment="Center">
+                                                <TextBlock.Style>
+                                                    <Style TargetType="TextBlock">
+                                                        <Setter Property="Visibility" Value="Collapsed"/>
+                                                        <Style.Triggers>
+                                                            <DataTrigger Binding="{Binding Text, ElementName=ProcessName}" Value="">
+                                                                <Setter Property="Visibility" Value="Visible"/>
+                                                            </DataTrigger>
+                                                        </Style.Triggers>
+                                                    </Style>
+                                                </TextBlock.Style>
+                                            </TextBlock>
+                                        </Grid>
                                     </DockPanel>
                                     <ListBox x:Name="Processes" Margin="0,8" MaxHeight="125" MinHeight="42"
                                              ItemsSource="{Binding Model.Data.Behavior.BreakProgressList}"
@@ -653,22 +734,22 @@
                         <StackPanel>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Work}">
                                 <ContentControl Content="{Binding WorkDuration}" ContentTemplate="{StaticResource DurationInput}"
-                                                Tag="{DynamicResource Lang_Minutes}" AutomationProperties.Name="{DynamicResource Lang_Work}"/>
+                                                AutomationProperties.Name="{DynamicResource Lang_Work}"/>
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsShortBreak}">
                                 <ContentControl Content="{Binding ShortBreakDuration}" ContentTemplate="{StaticResource DurationInput}"
-                                                Tag="{DynamicResource Lang_Minutes}" AutomationProperties.Name="{DynamicResource Lang_SettingsShortBreak}"/>
+                                                AutomationProperties.Name="{DynamicResource Lang_SettingsShortBreak}"/>
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsLongBreak}">
                                 <ContentControl Content="{Binding LongBreakDuration}" ContentTemplate="{StaticResource DurationInput}"
-                                                Tag="{DynamicResource Lang_Minutes}" AutomationProperties.Name="{DynamicResource Lang_SettingsLongBreak}"/>
+                                                AutomationProperties.Name="{DynamicResource Lang_SettingsLongBreak}"/>
                             </HeaderedContentControl>
                         </StackPanel>
                     </Border>
                     <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Lang_SettingsPomodoroBehavior}"/>
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
-                            <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Tomato_IsEnabledInteractiveModel}">
+                            <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Tomato_IsEnabledInteractiveModel}" Tag="{DynamicResource Lang_SettingsInteractionHint}">
                                 <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_Tomato_IsEnabledInteractiveModel}"
                                           IsChecked="{Binding Model.Data.Tomato.IsEnabledInteractiveModel, Mode=TwoWay, NotifyOnSourceUpdated=True}"/>
                             </HeaderedContentControl>
@@ -731,15 +812,15 @@
                                         </HeaderedContentControl>
                                         <StackPanel Visibility="{Binding Model.AutoDarkConfigVisibility}">
                                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsDarkStart}">
-                                                <ui:TimeBox Hour="{Binding Model.Data.Style.AutoDarkStartH, Mode=TwoWay, NotifyOnSourceUpdated=True}"
-                                                            Minutes="{Binding Model.Data.Style.AutoDarkStartM, Mode=TwoWay, NotifyOnSourceUpdated=True}"/>
+                                                <views:TimeWheel Value="{Binding DarkStart.Value, Mode=TwoWay}"
+                                                                 AutomationProperties.Name="{DynamicResource Lang_SettingsDarkStart}"/>
                                             </HeaderedContentControl>
                                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsDarkEnd}">
-                                                <ui:TimeBox Hour="{Binding Model.Data.Style.AutoDarkEndH, Mode=TwoWay, NotifyOnSourceUpdated=True}"
-                                                            Minutes="{Binding Model.Data.Style.AutoDarkEndM, Mode=TwoWay, NotifyOnSourceUpdated=True}"/>
+                                                <views:TimeWheel Value="{Binding DarkEnd.Value, Mode=TwoWay}"
+                                                                 AutomationProperties.Name="{DynamicResource Lang_SettingsDarkEnd}"/>
                                             </HeaderedContentControl>
                                         </StackPanel>
-                                        <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Enableanimation}">
+                                        <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Enableanimation}" Tag="{DynamicResource Lang_SettingsAnimationHint}">
                                             <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_Enableanimation}"
                                                       x:Name="AnimationsEnabled" IsChecked="{Binding Model.Data.Style.IsAnimation, Mode=TwoWay, NotifyOnSourceUpdated=True}"/>
                                         </HeaderedContentControl>

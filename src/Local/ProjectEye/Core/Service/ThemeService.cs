@@ -1,6 +1,7 @@
 ﻿using Project1.UI.Controls.Models;
 using Project1.UI.Cores;
 using Newtonsoft.Json;
+using ProjectEye.Core.Models.Options;
 using ProjectEye.Models.UI;
 using System;
 using System.Collections.Generic;
@@ -13,6 +14,9 @@ namespace ProjectEye.Core.Service
 {
     public class ThemeService : IService
     {
+        internal const string DefaultBreakStart = "好的";
+        internal const string DefaultBreakSkip = "暂时不";
+
         private readonly ConfigService config;
         private readonly SystemResourcesService systemResources;
         private readonly Theme theme;
@@ -248,21 +252,21 @@ namespace ProjectEye.Core.Service
 
             var tipText = new ElementModel();
             tipText.Type = Project1.UI.Controls.Enums.DesignItemType.Text;
-            tipText.Text = "您已持续用眼{t}分钟，休息一会吧！请将注意力集中在至少6米远的地方20秒！";
+            tipText.Text = StyleModel.DefaultBreakMessage;
             tipText.Opacity = 1;
             tipText.TextColor = Project1UIColor.Get("#45435b");
-            tipText.Width = 400;
-            tipText.Height = 50;
+            tipText.Width = 500;
+            tipText.Height = 66;
             tipText.X = screenSize.Width / 2 - tipText.Width / 2;
             tipText.Y = tipimage.Y + tipimage.Height + tipText.Height + 10;
-            tipText.FontSize = 20;
+            tipText.FontSize = 18;
 
             var restBtn = new ElementModel();
             restBtn.Type = Project1.UI.Controls.Enums.DesignItemType.Button;
             restBtn.Width = 110;
             restBtn.Height = 45;
             restBtn.FontSize = 14;
-            restBtn.Text = "好的";
+            restBtn.Text = DefaultBreakStart;
             restBtn.Opacity = 1;
             restBtn.Command = "rest";
 
@@ -274,7 +278,7 @@ namespace ProjectEye.Core.Service
             breakBtn.Width = 110;
             breakBtn.Height = 45;
             breakBtn.FontSize = 14;
-            breakBtn.Text = "暂时不";
+            breakBtn.Text = DefaultBreakSkip;
             breakBtn.Style = "basic";
             breakBtn.Command = "break";
             breakBtn.Opacity = 1;

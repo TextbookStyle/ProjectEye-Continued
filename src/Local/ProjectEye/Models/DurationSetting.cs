@@ -1,53 +1,47 @@
 ﻿using System;
-using System.Globalization;
-using System.Windows;
 
 namespace ProjectEye.Models
 {
     public sealed class DurationSetting : UINotifyPropertyChanged
     {
-        private readonly int minimum;
-        private readonly int maximum;
         private readonly Action<int> update;
         private readonly Action changed;
-        private string text;
+        private int value;
 
-        internal DurationSetting(int value, int minimum, int maximum, Action<int> update, Action changed)
+        internal DurationSetting(int value, int minimum, int maximum, Action<int> update, Action changed,
+            bool usesSeconds = false, bool allowsUnlimited = false, int[] presets = null)
         {
-            this.minimum = minimum;
-            this.maximum = maximum;
+            this.value = value;
+            Minimum = minimum;
+            Maximum = maximum;
+            UsesSeconds = usesSeconds;
+            AllowsUnlimited = allowsUnlimited;
+            Presets = presets;
             this.update = update;
             this.changed = changed;
-            text = value.ToString(CultureInfo.InvariantCulture);
         }
 
-        public string Text
+        public int Minimum { get; }
+        public int Maximum { get; }
+        public bool UsesSeconds { get; }
+        public bool AllowsUnlimited { get; }
+        public int[] Presets { get; }
+
+        public int Value
         {
-            get { return text; }
+            get => value;
             set
             {
-                if (text == value) return;
-                text = value;
+                if (this.value == value || value < Minimum || value > Maximum) return;
+                this.value = value;
                 changed();
-                OnPropertyChanged(nameof(Text));
-                OnPropertyChanged(nameof(HasError));
-                OnPropertyChanged(nameof(RangeMessage));
+                OnPropertyChanged(nameof(Value));
             }
         }
 
         internal void Commit()
         {
-            if (TryGetValue(out int duration)) update(duration);
-        }
-
-        public bool HasError => !TryGetValue(out _);
-
-        public string RangeMessage => string.Format((string)Application.Current.Resources["Lang_SettingsDurationRange"], minimum, maximum);
-
-        private bool TryGetValue(out int value)
-        {
-            return int.TryParse(text?.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out value)
-                && value >= minimum && value <= maximum;
+            if (Value >= Minimum && Value <= Maximum) update(Value);
         }
     }
 }

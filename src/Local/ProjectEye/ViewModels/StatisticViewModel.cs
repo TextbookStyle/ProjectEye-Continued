@@ -69,13 +69,18 @@ namespace ProjectEye.ViewModels
             Data.IsAnimation = config.options.Style.IsAnimation;
 
             MigrateCheck();
-            HandleMonthData();
-            HandleWeekData();
-            Analysis();
+            RefreshLanguage();
             LoadImages();
         }
 
 
+
+        internal void RefreshLanguage()
+        {
+            HandleMonthData();
+            HandleWeekData();
+            Analysis();
+        }
 
         internal void LoadImages()
         {
@@ -481,7 +486,7 @@ namespace ProjectEye.ViewModels
             catch (Exception e)
             {
                 LogHelper.Error(e.Message);
-                MessageBox.Show("导出数据失败，了解详情请查看错误日志");
+                MessageBox.Show((string)Application.Current.Resources["Lang_StatisticsExportFailed"]);
             }
         }
 

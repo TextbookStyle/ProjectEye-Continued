@@ -182,7 +182,7 @@ namespace ProjectEye.Core.Service
             }
             else
             {
-                tray.BalloonTipIcon($"Tomato：{workCount}/4", tip);
+                tray.BalloonTipIcon($"{Application.Current.Resources["Lang_Tomato"]} · {workCount}/4", tip);
             }
         }
         private void RestTimer_Tick(object sender, EventArgs e)
@@ -198,13 +198,13 @@ namespace ProjectEye.Core.Service
                 {
                     //工作中
                     string timestr = string.Format("{0:F}", Math.Max(0, (phaseDuration - timerWatcher.Elapsed).TotalMinutes));
-                    tray.SetText($"Tomato：[{(workCount + 1)}/4] {Application.Current.Resources["Lang_Workingtime"]}\r\n{Application.Current.Resources["Lang_Remainingtime"]}: {timestr} {Application.Current.Resources["Lang_Minutes"]}");
+                    tray.SetText($"{Application.Current.Resources["Lang_Tomato"]} · [{(workCount + 1)}/4] {Application.Current.Resources["Lang_Workingtime"]}\r\n{Application.Current.Resources["Lang_Remainingtime"]}: {timestr} {Application.Current.Resources["Lang_Minutes"]}");
                 }
                 if (restTimer.IsEnabled)
                 {
                     //休息中
                     string timestr = string.Format("{0:F}", Math.Max(0, (phaseDuration - timerWatcher.Elapsed).TotalMinutes));
-                    tray.SetText($"Tomato：[{(workCount + 1)}/4] {Application.Current.Resources["Lang_Breakingtime"]}\r\n{Application.Current.Resources["Lang_Remainingtime"]}: {timestr} {Application.Current.Resources["Lang_Minutes"]}");
+                    tray.SetText($"{Application.Current.Resources["Lang_Tomato"]} · [{(workCount + 1)}/4] {Application.Current.Resources["Lang_Breakingtime"]}\r\n{Application.Current.Resources["Lang_Remainingtime"]}: {timestr} {Application.Current.Resources["Lang_Minutes"]}");
                 }
             }
         }
@@ -439,11 +439,12 @@ namespace ProjectEye.Core.Service
             //通知弹窗
             worktoast = new Project1UIToast();
             worktoast.SetIcon("pack://application:,,,/ProjectEye;component/Resources/tomato.ico");
-            worktoast.OnButtonClick += Worktoast_OnButtonClick;
+            var start = (string)Application.Current.Resources["Lang_TomatoStart"];
+            worktoast.OnButtonClick += (name, toast) => HandleWorkChoice(toast, name == start);
             worktoast.OnAutoHide += Worktoast_OnAutoHide;
             worktoast.Alert($"{Application.Current.Resources["Lang_TomatoTimer"]}", $"{Application.Current.Resources["Lang_TomatoWorkfinishTip3"]}", $"{config.options.Tomato.WorkMinutes} {Application.Current.Resources["Lang_Minutes"]}", 60,
                 new string[] {
-                    $"{Application.Current.Resources["Lang_TomatoStart"]}",
+                    start,
                     $"{Application.Current.Resources["Lang_TomatoEnd"]}"
                 });
         }
@@ -455,11 +456,11 @@ namespace ProjectEye.Core.Service
             Close();
         }
 
-        private void Worktoast_OnButtonClick(string name, Project1UIToast sender)
+        private void HandleWorkChoice(Project1UIToast sender, bool start)
         {
             if (sender != worktoast) return;
             worktoast = null;
-            if (name == $"{Application.Current.Resources["Lang_TomatoStart"]}")
+            if (start)
             {
                 refreshTick = 1;
                 phaseDuration = workTimer.Interval;

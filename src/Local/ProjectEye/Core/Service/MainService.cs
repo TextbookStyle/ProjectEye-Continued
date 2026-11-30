@@ -1,6 +1,7 @@
 ﻿using Project1.UI.Cores;
 using Microsoft.Win32;
 using ProjectEye.Core.Models.Options;
+using ProjectEye.ViewModels;
 using System;
 using System.Diagnostics;
 using System.Linq;
@@ -22,15 +23,20 @@ namespace ProjectEye.Core.Service
         private readonly Stopwatch waitingStopwatch = new Stopwatch();
         private readonly Dispatcher dispatcher;
         private TimeSpan workInterval;
+        private DispatcherTimer scheduleTimer;
+        private WorkSchedule workSchedule;
+        private DateTime? activeWorkWindow;
+        private bool workTimerRequested;
         private int waitingSeconds;
         private bool reminderActive;
+        private bool restInProgress;
         private bool sessionLocked;
         private bool systemSleeping;
-        private bool resumeWork;
         private bool resumeLeaveDetection;
         private bool resumeReturnDetection;
         private bool resumeStatistics;
 
+        internal bool IsOutsideWorkSchedule => workSchedule?.GetActiveStart(DateTime.Now) == null;
         internal bool IsSystemUnavailable => sessionLocked || systemSleeping;
         internal event Action<bool> SystemAvailabilityChanged;
         internal event Action ShowReminder;
@@ -144,6 +150,9 @@ namespace ProjectEye.Core.Service
             work_timer = new DispatcherTimer();
             work_timer.Tick += new EventHandler(timer_Tick);
             workInterval = TimeSpan.FromMinutes(config.options.General.WarnTime);
+            workSchedule = config.options.Behavior.WorkSchedule;
+            scheduleTimer = new DispatcherTimer();
+            scheduleTimer.Tick += (sender, args) => UpdateWorkScheduleClock();
             //初始化离开检测计时器
             leave_timer = new DispatcherTimer();
             leave_timer.Tick += new EventHandler(leave_timer_Tick);
@@ -186,16 +195,24 @@ namespace ProjectEye.Core.Service
             config.Changed += Config_Changed;
             SystemEvents.SessionSwitch += OnSessionSwitch;
             SystemEvents.PowerModeChanged += OnPowerModeChanged;
+            SystemEvents.TimeChanged += OnTimeChanged;
 
-
-            //加载语言
             HandleLanguageChanged();
         }
         #endregion
 
         private void HandleLanguageChanged()
         {
-            string languageId = config.options.Style.Language.Value;
+            string languageId = config.options.Style.Language?.Value;
+            string culture;
+            switch (languageId)
+            {
+                case "en": culture = "en-US"; break;
+                case "zh-TW": culture = "zh-TW"; break;
+                case "ja": culture = "ja-JP"; break;
+                case "ko": culture = "ko-KR"; break;
+                default: languageId = "zh"; culture = "zh-CN"; break;
+            }
             string source = $"/ProjectEye;component/Resources/Language/{languageId}.xaml";
             var resources = Application.Current.Resources;
             var mds = resources.MergedDictionaries;
@@ -209,14 +226,23 @@ namespace ProjectEye.Core.Service
             }
             mds.Add(language);
             resources[UIDefaultSetting.LanguageResourceKey] =
-                System.Windows.Markup.XmlLanguage.GetLanguage(languageId == "zh" ? "zh-CN" : "en-US");
+                System.Windows.Markup.XmlLanguage.GetLanguage(culture);
             systemResources.Init();
             OnLoadedLanguage?.Invoke(this, 0);
+            foreach (var window in WindowManager.GetWindows("StatisticWindow") ?? Enumerable.Empty<Window>())
+            {
+                (window.DataContext as StatisticViewModel)?.RefreshLanguage();
+            }
         }
 
         private void Config_Changed(object sender, EventArgs e)
         {
             var oldOptions = sender as OptionsModel;
+            if (!ReferenceEquals(workSchedule, config.options.Behavior.WorkSchedule))
+            {
+                workSchedule = config.options.Behavior.WorkSchedule;
+                RefreshWorkSchedule();
+            }
             if (oldOptions.General.IsTomatoMode != config.options.General.IsTomatoMode)
             {
                 if (config.options.General.IsTomatoMode)
@@ -225,7 +251,7 @@ namespace ProjectEye.Core.Service
                     DoStop(false);
                     Debug.WriteLine("番茄模式已启动，关闭计时休息提醒模式");
                 }
-                else
+                else if (workTimerRequested)
                 {
                     DoStart();
                     Debug.WriteLine("番茄模式已关闭，恢复计时休息提醒模式");
@@ -247,6 +273,49 @@ namespace ProjectEye.Core.Service
             {
                 DispatchSystemChange(() => SetSystemState(sleeping: e.Mode == PowerModes.Suspend));
             }
+        }
+
+        private void OnTimeChanged(object sender, EventArgs e)
+        {
+            DispatchSystemChange(UpdateWorkScheduleClock);
+        }
+
+        private void UpdateWorkScheduleClock()
+        {
+            scheduleTimer.Stop();
+            RefreshWorkSchedule();
+        }
+
+        private bool RefreshWorkSchedule(bool startIfAllowed = true)
+        {
+            var now = DateTime.Now;
+            if (!workSchedule.Enabled)
+            {
+                scheduleTimer.Stop();
+            }
+            else if (!scheduleTimer.IsEnabled)
+            {
+                long ticksToNextMinute = TimeSpan.TicksPerMinute - now.TimeOfDay.Ticks % TimeSpan.TicksPerMinute;
+                scheduleTimer.Interval = TimeSpan.FromTicks(Math.Max(TimeSpan.TicksPerMillisecond, ticksToNextMinute));
+                scheduleTimer.Start();
+            }
+
+            var currentWindow = workSchedule.GetActiveStart(now);
+            if (activeWorkWindow == currentWindow) return false;
+
+            activeWorkWindow = currentWindow;
+            work_timer.Stop();
+            workTimerStopwatch.Reset();
+            ResetPreAlertDecision();
+            if (!restInProgress) DismissReminder(true);
+            OnPause?.Invoke(this, 0);
+
+            if (startIfAllowed && CanRunWorkTimer && !IsSystemUnavailable && !reminderActive)
+            {
+                StartWorkTimer(false);
+                OnStart?.Invoke(this, 0);
+            }
+            return true;
         }
 
         private void DispatchSystemChange(Action update)
@@ -271,9 +340,10 @@ namespace ProjectEye.Core.Service
             systemSleeping = sleeping ?? systemSleeping;
             if (wasUnavailable == IsSystemUnavailable) return;
 
+            scheduleTimer.Stop();
+            RefreshWorkSchedule(startIfAllowed: false);
             if (IsSystemUnavailable)
             {
-                resumeWork = work_timer.IsEnabled || reminderActive;
                 resumeReturnDetection = back_timer.IsEnabled;
                 resumeLeaveDetection = leave_timer.IsEnabled;
                 resumeStatistics = useeye_timer.IsEnabled;
@@ -291,7 +361,7 @@ namespace ProjectEye.Core.Service
                 if (resumeReturnDetection) back_timer.Start();
                 if (resumeLeaveDetection) leave_timer.Start();
                 if (resumeStatistics) StartStatistics();
-                if (resumeWork && CanRunWorkTimer)
+                if (CanRunWorkTimer)
                 {
                     StartWorkTimer(config.options.Behavior.ResumeTimerAfterUnlock);
                     OnStart?.Invoke(this, 0);
@@ -303,6 +373,7 @@ namespace ProjectEye.Core.Service
 
         private void busy_timer_Tick(object sender, EventArgs e)
         {
+            if (!CanHandleReminder()) return;
             int remaining = Math.Max(0, waitingSeconds - (int)waitingStopwatch.Elapsed.TotalSeconds);
             if (remaining > 0)
             {
@@ -363,7 +434,14 @@ namespace ProjectEye.Core.Service
         #region 获取提醒计时是否在运行
         public bool IsWorkTimerRun()
         {
-            return work_timer?.IsEnabled == true && CanRunWorkTimer && !IsSystemUnavailable;
+            return work_timer?.IsEnabled == true && CanRunWorkTimer && !IsSystemUnavailable &&
+                activeWorkWindow == workSchedule.GetActiveStart(DateTime.Now);
+        }
+
+        internal bool CanShowPreAlert()
+        {
+            return IsWorkTimerRun() &&
+                activeWorkWindow == workSchedule.GetActiveStart(DateTime.Now.AddMinutes(GetRestCountdownMinutes()));
         }
         #endregion
 
@@ -407,6 +485,7 @@ namespace ProjectEye.Core.Service
         public void OnLeave()
         {
             Debug.WriteLine("用户离开了");
+            workTimerRequested = false;
             DoStop();
             //启动back timer监听鼠标状态
             SaveCursorPos();
@@ -424,6 +503,8 @@ namespace ProjectEye.Core.Service
         {
             SystemEvents.SessionSwitch -= OnSessionSwitch;
             SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+            SystemEvents.TimeChanged -= OnTimeChanged;
+            scheduleTimer?.Stop();
             OnPause?.Invoke(this, 0);
             screen.DisplaysChanged -= Screen_DisplaysChanged;
             if (date_timer != null)
@@ -451,13 +532,10 @@ namespace ProjectEye.Core.Service
         /// <param name="isStopStatistic">是否停止用眼统计，默认true</param>
         public void Pause(bool isStopStatistic = true)
         {
-            if (IsSystemUnavailable)
+            workTimerRequested = false;
+            if (IsSystemUnavailable && isStopStatistic)
             {
-                resumeWork = false;
-                if (isStopStatistic)
-                {
-                    resumeReturnDetection = resumeLeaveDetection = resumeStatistics = false;
-                }
+                resumeReturnDetection = resumeLeaveDetection = resumeStatistics = false;
             }
             DoStop(isStopStatistic);
             OnPause?.Invoke(this, 0);
@@ -481,6 +559,7 @@ namespace ProjectEye.Core.Service
 
         public bool ReStart()
         {
+            RefreshWorkSchedule(startIfAllowed: false);
             if (!CanRunWorkTimer) return false;
             if (IsSystemUnavailable)
             {
@@ -492,13 +571,15 @@ namespace ProjectEye.Core.Service
             return true;
         }
 
-        private bool CanRunWorkTimer => !config.options.General.Noreset && !config.options.General.IsTomatoMode;
+        private bool CanRunWorkTimer => workTimerRequested && activeWorkWindow.HasValue &&
+            !config.options.General.Noreset && !config.options.General.IsTomatoMode;
 
         private void DoStart()
         {
+            workTimerRequested = true;
+            RefreshWorkSchedule(startIfAllowed: false);
             if (IsSystemUnavailable)
             {
-                resumeWork = CanRunWorkTimer;
                 resumeReturnDetection = false;
                 resumeLeaveDetection = true;
                 resumeStatistics = config.options.General.Data;
@@ -551,6 +632,19 @@ namespace ProjectEye.Core.Service
             DismissReminder(true);
         }
 
+        internal bool CanHandleReminder()
+        {
+            RefreshWorkSchedule();
+            return reminderActive && CanRunWorkTimer && !IsSystemUnavailable;
+        }
+
+        internal bool TryBeginRest()
+        {
+            if (!CanHandleReminder()) return false;
+            restInProgress = true;
+            return true;
+        }
+
         internal void FinishReminder()
         {
             if (!reminderActive) return;
@@ -562,12 +656,14 @@ namespace ProjectEye.Core.Service
         {
             if (!reminderActive) return;
             reminderActive = false;
+            restInProgress = false;
             StopBusyListener();
             HideReminder?.Invoke(immediately);
         }
 
         private void timer_Tick(object sender, EventArgs e)
         {
+            if (RefreshWorkSchedule()) return;
             work_timer.Stop();
             workTimerStopwatch.Stop();
 

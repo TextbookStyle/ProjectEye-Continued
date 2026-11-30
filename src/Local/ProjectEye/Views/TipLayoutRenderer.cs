@@ -2,6 +2,8 @@ using Project1.UI.Controls;
 using Project1.UI.Controls.Enums;
 using Project1.UI.Controls.Models;
 using Project1.UI.Cores;
+using ProjectEye.Core.Models.Options;
+using ProjectEye.Core.Service;
 using ProjectEye.Models;
 using ProjectEye.Models.UI;
 using System;
@@ -45,7 +47,16 @@ namespace ProjectEye.Views
                         visual = CreateText(element, state);
                         break;
                     case DesignItemType.Button:
-                        var button = new Project1UIButton { Content = element.Text, FontSize = element.FontSize };
+                        var caption = element.Text;
+                        if (element.Command == "rest")
+                        {
+                            caption = SystemResourcesService.LocalizeDefaultText(caption, ThemeService.DefaultBreakStart, "Lang_DefaultBreakStart");
+                        }
+                        if (element.Command == "break")
+                        {
+                            caption = SystemResourcesService.LocalizeDefaultText(caption, ThemeService.DefaultBreakSkip, "Lang_DefaultBreakSkip");
+                        }
+                        var button = new Project1UIButton { Content = caption, FontSize = element.FontSize };
                         button.FontWeight = element.IsTextBold ? FontWeights.Bold : FontWeights.Normal;
                         if (element.Style != null)
                         {
@@ -83,6 +94,11 @@ namespace ProjectEye.Views
             return (text ?? string.Empty).IndexOf("{countdown}", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
+        internal static string LocalizeReminderText(string text)
+        {
+            return SystemResourcesService.LocalizeDefaultText(text, StyleModel.DefaultBreakMessage, "Lang_DefaultBreakMessage");
+        }
+
         private static TextBlock CreateText(ElementModel element, TipModel state)
         {
             var text = new TextBlock
@@ -99,7 +115,7 @@ namespace ProjectEye.Views
                 text.SetBinding(UIElement.VisibilityProperty, StateBinding(state, nameof(TipModel.CountDownVisibility)));
             }
 
-            var content = element.Text ?? string.Empty;
+            var content = LocalizeReminderText(element.Text) ?? string.Empty;
             var offset = 0;
             foreach (Match match in Variables.Matches(content))
             {

@@ -69,8 +69,22 @@ namespace ProjectEye.Models
 
         public ComboxModel SelectedLanguage
         {
-            get { return Languages.FirstOrDefault(item => item.Value == Data.Style.Language.Value); }
+            get { return Languages.FirstOrDefault(item => item.Value == Data.Style.Language?.Value) ?? Languages[0]; }
             set { if (value != null) Data.Style.Language = value; }
+        }
+
+        public string PreAlertSubtitle
+        {
+            get { return SystemResourcesService.LocalizeDefaultText(Data.Style.PreAlertSubtitle,
+                StyleModel.DefaultPreAlertSubtitle, "Lang_DefaultPreAlertSubtitle"); }
+            set { if (value != PreAlertSubtitle) Data.Style.PreAlertSubtitle = value; }
+        }
+
+        public string PreAlertMessage
+        {
+            get { return SystemResourcesService.LocalizeDefaultText(Data.Style.PreAlertMessage,
+                StyleModel.DefaultPreAlertMessage, "Lang_DefaultPreAlertMessage"); }
+            set { if (value != PreAlertMessage) Data.Style.PreAlertMessage = value; }
         }
 
         public AnimationModel SelectedAnimation
@@ -100,6 +114,8 @@ namespace ProjectEye.Models
             OnPropertyChanged(nameof(SelectedLanguage));
             OnPropertyChanged(nameof(SelectedAnimation));
             OnPropertyChanged(nameof(SelectedPreAlertAction));
+            OnPropertyChanged(nameof(PreAlertSubtitle));
+            OnPropertyChanged(nameof(PreAlertMessage));
         }
 
         public bool IsPreAlert

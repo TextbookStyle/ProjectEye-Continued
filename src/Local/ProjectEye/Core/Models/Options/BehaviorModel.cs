@@ -14,6 +14,7 @@ namespace ProjectEye.Core.Models.Options
 
         public bool ResumeTimerAfterUnlock { get; set; }
         public bool UseCompactReminder { get; set; }
+        public WorkSchedule WorkSchedule { get; set; } = new WorkSchedule();
 
         public int ReminderWaitSeconds
         {

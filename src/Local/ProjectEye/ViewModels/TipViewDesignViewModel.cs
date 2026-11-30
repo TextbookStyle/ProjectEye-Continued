@@ -63,7 +63,7 @@ namespace ProjectEye.ViewModels
                     {
                         LogHelper.Warning(ex.ToString());
 
-                        Modal("无法加载现有UI配置文件，系统尝试创建默认UI失败！请尝试重程序。");
+                        Modal((string)Application.Current.Resources["Lang_LayoutLoadFailed"]);
                     }
 
                 }
@@ -82,7 +82,7 @@ namespace ProjectEye.ViewModels
             FileHelper.Write(UIConfigPath, json);
 
             main.CreateTipWindows();
-            Modal("布局已更新");
+            Modal((string)Application.Current.Resources["Lang_LayoutSaved"]);
         }
 
         private void commonCommand_action(object obj)

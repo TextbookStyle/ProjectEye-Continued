@@ -108,7 +108,7 @@ namespace ProjectEye.Core
 
             //图表标题
             var chartTitleText = new TextBlock();
-            chartTitleText.Text = "工作";
+            chartTitleText.Text = (string)Application.Current.Resources["Lang_StatisticsScreenTime"];
             chartTitleText.FontSize = 20;
             chartTitleText.FontWeight = FontWeights.Bold;
             chartTitleText.Margin = new Thickness(5, 0, 0, 0);
@@ -132,7 +132,7 @@ namespace ProjectEye.Core
             //图表
             //var chart = new Project1.UI.Controls.ChartControl.Chart();
             chart.Data = chartData;
-            chart.TickText = "{value} 小时";
+            chart.TickText = (string)Application.Current.Resources["Lang_StatisticsXhours"];
             chart.IsAnimation = false;
             chart.Background = Brushes.Transparent;
             chart.ItemColor = Project1.UI.Cores.Project1UIColor.Get("#4f6bed");

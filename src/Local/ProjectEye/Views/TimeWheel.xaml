@@ -1,0 +1,144 @@
+<UserControl x:Class="ProjectEye.Views.TimeWheel" x:Name="Wheel"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <Style x:Key="WheelButton" TargetType="ButtonBase">
+            <Setter Property="Foreground" Value="{DynamicResource FontBrush}"/>
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="MinHeight" Value="30"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ButtonBase">
+                        <Border x:Name="Surface" CornerRadius="6" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SettingsSelectedBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource ThemeBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Surface" Property="Opacity" Value=".7"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="Surface" Property="Opacity" Value=".38"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="WheelSelection" TargetType="Border">
+            <Setter Property="MinHeight" Value="32"/>
+            <Setter Property="Background" Value="{DynamicResource SettingsSelectedBrush}"/>
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Style.Triggers>
+                <DataTrigger Binding="{Binding IsKeyboardFocusWithin, RelativeSource={RelativeSource AncestorType=StackPanel}}" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource ThemeBrush}"/>
+                </DataTrigger>
+            </Style.Triggers>
+        </Style>
+        <Style x:Key="WheelUnits" TargetType="TextBlock">
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="Foreground" Value="{DynamicResource SettingsMutedBrush}"/>
+            <Setter Property="Margin" Value="0,0,0,5"/>
+            <Setter Property="FontSize" Value="11"/>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid>
+        <ToggleButton x:Name="PickerToggle" Style="{StaticResource WheelButton}" MinWidth="104" MinHeight="34" Padding="9,3"
+                      Background="{DynamicResource SettingsBackgroundBrush}" BorderBrush="{DynamicResource SettingsToggleOutlineBrush}"
+                      AutomationProperties.Name="{Binding Path=(AutomationProperties.Name), ElementName=Wheel}">
+            <AutomationProperties.HelpText>
+                <MultiBinding StringFormat="{}{0} {1}">
+                    <Binding ElementName="SelectedTime" Path="Text"/>
+                    <Binding ElementName="SelectedUnit" Path="Text"/>
+                </MultiBinding>
+            </AutomationProperties.HelpText>
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" MinWidth="47">
+                    <TextBlock x:Name="SelectedTime" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="SelectedUnit" Margin="4,0,0,0"/>
+                </StackPanel>
+                <TextBlock Grid.Column="1" Text="&#xE70D;" FontFamily="Segoe MDL2 Assets" FontSize="9"
+                           VerticalAlignment="Center" Margin="8,0,0,0" Foreground="{DynamicResource SettingsMutedBrush}"/>
+            </Grid>
+        </ToggleButton>
+        <Popup x:Name="Picker" PlacementTarget="{Binding ElementName=PickerToggle}" Placement="Bottom" VerticalOffset="4"
+               IsOpen="{Binding IsChecked, ElementName=PickerToggle, Mode=TwoWay}" StaysOpen="False"
+               AllowsTransparency="True" Opened="Picker_Opened">
+            <Border Padding="9" CornerRadius="8" BorderThickness="1"
+                    Background="{DynamicResource SettingsCardBrush}" BorderBrush="{DynamicResource SettingsLineBrush}"
+                    PreviewKeyDown="Picker_PreviewKeyDown" KeyboardNavigation.TabNavigation="Cycle">
+                <StackPanel>
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                        <StackPanel x:Name="MajorColumn" Width="60" Background="Transparent" Focusable="True"
+                                    PreviewMouseWheel="Column_PreviewMouseWheel" AutomationProperties.Name="{Binding Text, ElementName=MajorUnits}">
+                            <TextBlock x:Name="MajorUnits" Style="{StaticResource WheelUnits}" Text="{DynamicResource Lang_Hours}"/>
+                            <RepeatButton x:Name="MajorPrevious" Style="{StaticResource WheelButton}" Focusable="False"
+                                          Tag="-1" Click="WheelStep_Click" Delay="420" Interval="90"/>
+                            <Border Style="{StaticResource WheelSelection}">
+                                <TextBlock x:Name="MajorCurrent" TextAlignment="Center" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                            </Border>
+                            <RepeatButton x:Name="MajorNext" Style="{StaticResource WheelButton}" Focusable="False"
+                                          Tag="1" Click="WheelStep_Click" Delay="420" Interval="90"/>
+                        </StackPanel>
+                        <TextBlock x:Name="ClockSeparator" Text=":" FontWeight="SemiBold" FontSize="16" Margin="6,56,6,0"
+                                   HorizontalAlignment="Center" VerticalAlignment="Top"/>
+                        <StackPanel x:Name="MinorColumn" Width="60" Background="Transparent" Focusable="True"
+                                    PreviewMouseWheel="Column_PreviewMouseWheel" AutomationProperties.Name="{Binding Text, ElementName=MinorUnits}">
+                            <TextBlock x:Name="MinorUnits" Style="{StaticResource WheelUnits}"/>
+                            <RepeatButton x:Name="MinorPrevious" Style="{StaticResource WheelButton}" Focusable="False"
+                                          Tag="-1" Click="WheelStep_Click" Delay="420" Interval="90"/>
+                            <Border x:Name="MinorSelection" Style="{StaticResource WheelSelection}">
+                                <Grid>
+                                    <TextBlock x:Name="MinorCurrent" TextAlignment="Center" FontSize="16" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                    <Button x:Name="FiniteChoice" Style="{StaticResource WheelButton}" Visibility="Collapsed"
+                                            Content="{Binding Text, ElementName=MinorCurrent}" FontSize="16" Focusable="False"
+                                            Click="FiniteChoice_Click" AutomationProperties.HelpText="{Binding Text, ElementName=MinorUnits}"/>
+                                </Grid>
+                            </Border>
+                            <RepeatButton x:Name="MinorNext" Style="{StaticResource WheelButton}" Focusable="False"
+                                          Tag="1" Click="WheelStep_Click" Delay="420" Interval="90"/>
+                        </StackPanel>
+                    </StackPanel>
+                    <StackPanel x:Name="PresetGroup" Margin="0,7,0,0" Visibility="Collapsed">
+                        <TextBlock Style="{StaticResource WheelUnits}" Text="{DynamicResource Lang_WheelPresets}"/>
+                        <ItemsControl ItemsSource="{Binding Presets, ElementName=Wheel}">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <WrapPanel HorizontalAlignment="Center"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Button Content="{Binding}" Style="{StaticResource WheelButton}" MinWidth="39" Margin="3,0"
+                                            Padding="5,0" Background="{DynamicResource SettingsBackgroundBrush}"
+                                            BorderBrush="{DynamicResource SettingsLineBrush}" Click="Preset_Click"/>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                    <Button x:Name="UnlimitedChoice" Style="{StaticResource WheelButton}" MinWidth="112" Padding="7,1" Margin="0,8,0,0"
+                            BorderBrush="{DynamicResource SettingsLineBrush}" Content="{DynamicResource Lang_WheelUnlimited}"
+                            Click="UnlimitedChoice_Click" Visibility="Collapsed"/>
+
+                </StackPanel>
+            </Border>
+        </Popup>
+    </Grid>
+</UserControl>

@@ -11,6 +11,11 @@ namespace ProjectEye.Core.Service
         public List<AnimationModel> Animations { get; set; }
         public List<ComboxModel> Languages { get; set; }
 
+        internal static string LocalizeDefaultText(string text, string defaultText, string resourceKey)
+        {
+            return text == defaultText ? Application.Current.TryFindResource(resourceKey) as string ?? text : text;
+        }
+
         public void Init()
         {
             Themes = new List<ThemeModel>();
@@ -64,12 +69,12 @@ namespace ProjectEye.Core.Service
             {
                 ID = 3,
                 AnimationType = Project1.UI.Controls.Project1UIWindow.AnimationType.Cool,
-                DisplayName = $"Cool"
+                DisplayName = $"{Application.Current.Resources["Lang_SettingsAnimationCool"]}"
             });
             //语言
             Languages.Add(new ComboxModel()
             {
-                DisplayName = "中文",
+                DisplayName = "简体中文",
                 Value = "zh"
             });
             Languages.Add(new ComboxModel()
@@ -77,6 +82,9 @@ namespace ProjectEye.Core.Service
                 DisplayName = "English",
                 Value = "en"
             });
+            Languages.Add(new ComboxModel { DisplayName = "繁體中文（台灣）", Value = "zh-TW" });
+            Languages.Add(new ComboxModel { DisplayName = "日本語", Value = "ja" });
+            Languages.Add(new ComboxModel { DisplayName = "한국어", Value = "ko" });
         }
     }
 }

@@ -80,7 +80,7 @@
                                                
                                                 <!--关闭-->
                                                 <Button
-                                                    ToolTip="关闭"
+                                                    ToolTip="{DynamicResource Lang_Close}"
                                                     Width="34"
                                                     Height="26"
                                                     Style="{DynamicResource WindowSystemButton}"

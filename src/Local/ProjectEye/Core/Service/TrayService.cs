@@ -162,6 +162,10 @@ namespace ProjectEye.Core.Service
             {
                 SetText($"Project Eye: {Application.Current.Resources["Lang_Reminderisoff"]}");
             }
+            else if (!config.options.General.IsTomatoMode && mainService.IsOutsideWorkSchedule && !backgroundWorker.IsBusy)
+            {
+                SetText($"Project Eye: {Application.Current.Resources["Lang_WorkScheduleOutside"]}");
+            }
             else if (!backgroundWorker.IsBusy)
             {
                 SetText("Project Eye");

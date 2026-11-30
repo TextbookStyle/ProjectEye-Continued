@@ -109,18 +109,19 @@ namespace ProjectEye.ViewModels
 
         public string Text
         {
-            get { return layout?.FindReminderText()?.Text; }
+            get { return TipLayoutRenderer.LocalizeReminderText(layout?.FindReminderText()?.Text); }
             set
             {
                 var element = layout?.FindReminderText();
-                if (element == null || element.Text == value) return;
+                if (element == null || Text == value) return;
                 if (TipLayoutRenderer.HasCountdown(value))
                 {
                     throw new ArgumentException((string)Application.Current.Resources["Lang_SettingsCountdownReserved"]);
                 }
                 element.Text = value;
-                if (value == originalText)
+                if (value == TipLayoutRenderer.LocalizeReminderText(originalText))
                 {
+                    element.Text = originalText;
                     drafts.Remove(Selection);
                 }
                 else

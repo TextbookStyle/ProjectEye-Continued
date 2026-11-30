@@ -71,7 +71,7 @@
                 <ui:Project1UIButton 
                     Style="{DynamicResource tip_yes}"
                 Command="{Binding resetCommand}"
-                Content="好的"
+                Content="{DynamicResource Lang_DefaultBreakStart}"
                 Visibility="{Binding TakeButtonVisibility}"
                     Width="110"
                     Height="45"
@@ -81,7 +81,7 @@
                 <ui:Project1UIButton
                 Style="{DynamicResource tip_no}"
                 Command="{Binding busyCommand}"
-                Content="暂时不"
+                Content="{DynamicResource Lang_DefaultBreakSkip}"
                 Visibility="{Binding TakeButtonVisibility}"
                     Margin="10,0,0,0"
                     Width="110"

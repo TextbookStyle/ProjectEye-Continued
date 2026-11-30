@@ -95,6 +95,7 @@
     <Compile Include="Core\Models\Options\AnimationModel.cs" />
     <Compile Include="Core\Models\Options\ComboxModel.cs" />
     <Compile Include="Core\Models\Options\BehaviorModel.cs" />
+    <Compile Include="Core\Models\Options\WorkSchedule.cs" />
     <Compile Include="Core\Models\Options\GeneralModel.cs" />
     <Compile Include="Core\Models\Options\OptionsModel.cs" />
     <Compile Include="Core\Models\Options\KeyboardShortcutModel.cs" />
@@ -143,6 +144,7 @@
     <Compile Include="Models\UI\UIDesignModel.cs" />
     <Compile Include="Models\UpdateModel.cs" />
     <Compile Include="Models\DurationSetting.cs" />
+    <Compile Include="Models\WorkScheduleSetting.cs" />
     <Compile Include="Models\FileSetting.cs" />
     <Compile Include="Models\OptionsModel.cs" />
     <Compile Include="Models\StatisticModel.cs" />
@@ -174,6 +176,9 @@
     <Compile Include="Views\CompactTipWindow.xaml.cs">
       <DependentUpon>CompactTipWindow.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Views\TimeWheel.xaml.cs">
+      <DependentUpon>TimeWheel.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Views\TipLayoutRenderer.cs" />
     <Compile Include="Views\StatisticWindow.xaml.cs">
       <DependentUpon>StatisticWindow.xaml</DependentUpon>
@@ -200,6 +205,18 @@
       <SubType>Designer</SubType>
     </Resource>
     <Resource Include="Resources\Language\zh.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Resource>
+    <Resource Include="Resources\Language\zh-TW.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Resource>
+    <Resource Include="Resources\Language\ja.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Resource>
+    <Resource Include="Resources\Language\ko.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Resource>
@@ -388,6 +405,10 @@
       <Generator>MSBuild:Compile</Generator>
     </Page>
     <Page Include="Views\CompactTipWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
+    </Page>
+    <Page Include="Views\TimeWheel.xaml">
       <Generator>MSBuild:Compile</Generator>
       <SubType>Designer</SubType>
     </Page>

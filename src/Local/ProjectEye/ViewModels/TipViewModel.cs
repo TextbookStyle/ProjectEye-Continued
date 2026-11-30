@@ -81,7 +81,14 @@ namespace ProjectEye.ViewModels
             main.ShowReminder += ShowReminder;
             main.HideReminder += HideReminder;
             main.WaitingTimeChanged += SetWaitingTime;
-            main.OnLoadedLanguage += (sender, args) => OnPropertyChanged(nameof(WaitingText));
+            main.OnLoadedLanguage += (sender, args) =>
+            {
+                OnPropertyChanged(nameof(WaitingText));
+                foreach (var window in windows)
+                {
+                    RefreshLayout(window.Key, window.Value);
+                }
+            };
             LoadConfig();
 
         }
@@ -272,7 +279,7 @@ namespace ProjectEye.ViewModels
 
         private void resetCommand_action(object obj)
         {
-            if (!awaitingChoice)
+            if (!awaitingChoice || !main.TryBeginRest())
             {
                 return;
             }
@@ -285,7 +292,7 @@ namespace ProjectEye.ViewModels
         }
         private void busyCommand_action(object obj)
         {
-            if (!awaitingChoice || config.options.Behavior.IsDisabledSkip)
+            if (!awaitingChoice || config.options.Behavior.IsDisabledSkip || !main.CanHandleReminder())
             {
                 return;
             }

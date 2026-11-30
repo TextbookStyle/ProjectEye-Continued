@@ -5,6 +5,10 @@ namespace ProjectEye.Core.Models.Options
     [XmlRootAttribute("Style")]
     public class StyleModel
     {
+        internal const string DefaultBreakMessage = "您已持续用眼{t}分钟，休息一会吧！请将注意力集中在至少6米远的地方20秒！";
+        internal const string DefaultPreAlertSubtitle = "提醒剩余 {t} 秒";
+        internal const string DefaultPreAlertMessage = "您已持续用眼20分钟，休息一会吧！请将注意力集中在至少6米远的地方20秒！";
+
         /// <summary>
         /// 主题
         /// </summary>
@@ -37,11 +41,11 @@ namespace ProjectEye.Core.Models.Options
         /// <summary>
         /// 预提醒副标题
         /// </summary>
-        public string PreAlertSubtitle { get; set; } = "提醒剩余 {t} 秒";
+        public string PreAlertSubtitle { get; set; } = DefaultPreAlertSubtitle;
         /// <summary>
         /// 预提醒内容
         /// </summary>
-        public string PreAlertMessage { get; set; } = "您已持续用眼20分钟，休息一会吧！请将注意力集中在至少6米远的地方20秒！";
+        public string PreAlertMessage { get; set; } = DefaultPreAlertMessage;
         /// <summary>
         /// 预提醒图标
         /// </summary>
@@ -93,7 +97,7 @@ namespace ProjectEye.Core.Models.Options
         /// <summary>
         /// 语言
         /// </summary>
-        public ComboxModel Language { get; set; } = new ComboxModel() { DisplayName = "中文", Value = "zh" };
+        public ComboxModel Language { get; set; } = new ComboxModel() { DisplayName = "简体中文", Value = "zh" };
         /// <summary>
         /// 数据统计窗口工作时间占位图路径
         /// </summary>
