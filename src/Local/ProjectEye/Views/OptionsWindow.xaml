@@ -786,7 +786,7 @@
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsSourceLabel}">
                                 <ui:Project1UIButton Content="{DynamicResource Lang_SettingsOpen}" Command="{Binding openurlCommand}"
-                                                     CommandParameter="https://github.com/Planshit/ProjectEye" Style="{StaticResource SettingsButton}" Padding="12,6"/>
+                                                     CommandParameter="https://github.com/TextbookStyle/ProjectEye-Continued" Style="{StaticResource SettingsButton}" Padding="12,6"/>
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsFeedbackLabel}">
                                 <ui:Project1UIButton Content="{DynamicResource Lang_SettingsOpen}" Command="{Binding openurlCommand}"

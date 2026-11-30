@@ -61,7 +61,10 @@ namespace ProjectEye.Core.Net
         }
         public bool IsCanUpdate()
         {
-            return !(nowVersion == Info.Version);
+            return !string.IsNullOrEmpty(Info.DownloadUrl) &&
+                Version.TryParse(nowVersion, out var current) &&
+                Version.TryParse(Info.Version?.TrimStart('v', 'V'), out var latest) &&
+                latest > current;
         }
         public void GetRequest()
         {
@@ -70,7 +73,6 @@ namespace ProjectEye.Core.Net
 
         private void requestThread()
         {
-            HttpWebResponse httpWebRespones = null;
             try
             {
                 System.Net.ServicePointManager.SecurityProtocol = SecurityProtocolType.Tls12;
@@ -79,27 +81,24 @@ namespace ProjectEye.Core.Net
                 httpWebRequest.ReadWriteTimeout = 60000;
                 httpWebRequest.AllowAutoRedirect = true;
                 httpWebRequest.UserAgent = "Mozilla/5.0 (Windows NT 10.0; WOW64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/68.0.3440.106 Safari/537.36";
-                httpWebRespones = (HttpWebResponse)httpWebRequest.GetResponse();
-
-
-                using (Stream stream = httpWebRespones.GetResponseStream())
+                using (var response = (HttpWebResponse)httpWebRequest.GetResponse())
+                using (var reader = new StreamReader(response.GetResponseStream(), Encoding.UTF8))
                 {
-                    List<byte> lst = new List<byte>();
-                    int nRead = 0;
-                    while ((nRead = stream.ReadByte()) != -1) lst.Add((byte)nRead);
-                    byte[] bodyBytes = lst.ToArray();
-
-                    string body = Encoding.UTF8.GetString(bodyBytes, 0, bodyBytes.Length);
-
-                    var data = JsonConvert.DeserializeObject<GithubModel>(body);
+                    var data = JsonConvert.DeserializeObject<GithubModel>(reader.ReadToEnd());
                     Info.IsPre = data.prerelease;
                     Info.Title = data.name;
                     Info.Version = data.tag_name;
-                    Info.DownloadUrl = data.assets[0].browser_download_url;
+                    Info.DownloadUrl = data.assets?.Find(asset =>
+                        asset?.browser_download_url?.EndsWith(".zip", StringComparison.OrdinalIgnoreCase) == true)?.browser_download_url;
                     Info.HtmlUrl = data.html_url;
                     RequestCompleteEvent?.Invoke(this, Info);
                 }
 
+            }
+            catch (WebException error) when ((error.Response as HttpWebResponse)?.StatusCode == HttpStatusCode.NotFound)
+            {
+                error.Response.Close();
+                RequestCompleteEvent?.Invoke(this, Info);
             }
             catch (Exception ec)
             {

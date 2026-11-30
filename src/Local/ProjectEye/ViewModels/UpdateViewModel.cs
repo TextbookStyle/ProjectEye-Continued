@@ -57,10 +57,7 @@ namespace ProjectEye.ViewModels
                 "ProjectEyeUp.exe");
             string[] versionArray = Assembly.GetExecutingAssembly().GetName().Version.ToString().Split('.');
             version = versionArray[0] + "." + versionArray[1] + "." + versionArray[2];
-#if DEBUG
-            version = "1.0.3";
-#endif
-            githubUrl = "https://api.github.com/repos/planshit/projecteye/releases/latest";
+            githubUrl = "https://api.github.com/repos/TextbookStyle/ProjectEye-Continued/releases/latest";
             outPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory);
 
             openurlCommand = new Command(new Action<object>(openurlCommand_action));
