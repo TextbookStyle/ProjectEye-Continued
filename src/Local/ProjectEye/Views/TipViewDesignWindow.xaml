@@ -10,7 +10,6 @@
         mc:Ignorable="d"
         Title="TipWindow" ResizeMode="NoResize" ShowInTaskbar="False" Topmost="False" WindowStyle="None" Visibility="Visible" AllowsTransparency="True"
                      Background="Transparent"
-        InputMethod.IsInputMethodEnabled="False"
         >
     <ui:Project1UIWindow.ExtElement>
         <ui:Project1UIModal Show="{Binding ShowModal,Mode=TwoWay}">

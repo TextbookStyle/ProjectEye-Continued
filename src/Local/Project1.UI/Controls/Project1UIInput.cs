@@ -292,7 +292,7 @@ namespace Project1.UI.Controls
 
         private void OnClearTextCommand(object sender, ExecutedRoutedEventArgs e)
         {
-            Text = string.Empty;
+            SetCurrentValue(TextProperty, string.Empty);
         }
     }
 }

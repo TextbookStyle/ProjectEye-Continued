@@ -1,5 +1,7 @@
 ﻿using ProjectEye.Core.Models.Options;
+using ProjectEye.Core.Service;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows;
 
 namespace ProjectEye.Models
@@ -48,6 +50,46 @@ namespace ProjectEye.Models
         public List<AnimationModel> Animations { get; set; }
         public List<ComboxModel> Languages { get; set; }
 
+        public ThemeModel SelectedTheme
+        {
+            get { return Themes.FirstOrDefault(item => item.ThemeName == Data.Style.Theme.ThemeName); }
+            set { if (value != null) Data.Style.Theme = value; }
+        }
+
+        public ComboxModel SelectedLanguage
+        {
+            get { return Languages.FirstOrDefault(item => item.Value == Data.Style.Language.Value); }
+            set { if (value != null) Data.Style.Language = value; }
+        }
+
+        public AnimationModel SelectedAnimation
+        {
+            get { return Animations.FirstOrDefault(item => item.ID == Data.Style.TipWindowAnimation.ID); }
+            set { if (value != null) Data.Style.TipWindowAnimation = value; }
+        }
+
+        public ComboxModel SelectedPreAlertAction
+        {
+            get { return PreAlertActions.FirstOrDefault(item => item.Value == Data.Style.PreAlertAction.Value); }
+            set { if (value != null) Data.Style.PreAlertAction = value; }
+        }
+
+        internal void RefreshChoices(SystemResourcesService resources)
+        {
+            Themes = resources.Themes;
+            Languages = resources.Languages;
+            Animations = resources.Animations;
+            PreAlertActions = resources.PreAlertActions;
+            OnPropertyChanged(nameof(Themes));
+            OnPropertyChanged(nameof(Languages));
+            OnPropertyChanged(nameof(Animations));
+            OnPropertyChanged(nameof(PreAlertActions));
+            OnPropertyChanged(nameof(SelectedTheme));
+            OnPropertyChanged(nameof(SelectedLanguage));
+            OnPropertyChanged(nameof(SelectedAnimation));
+            OnPropertyChanged(nameof(SelectedPreAlertAction));
+        }
+
         public bool IsPreAlert
         {
             get
@@ -57,8 +99,8 @@ namespace ProjectEye.Models
             set
             {
                 Data.Style.IsPreAlert = value;
-                OnPropertyChanged();
-                OnPropertyChanged("PreAlertConfigVisibility");
+                OnPropertyChanged(nameof(IsPreAlert));
+                OnPropertyChanged(nameof(PreAlertConfigVisibility));
             }
         }
         public Visibility PreAlertConfigVisibility
@@ -78,8 +120,8 @@ namespace ProjectEye.Models
             set
             {
                 Data.Behavior.IsBreakProgressList = value;
-                OnPropertyChanged();
-                OnPropertyChanged("PreAlertConfigVisibility");
+                OnPropertyChanged(nameof(IsBreakProgressList));
+                OnPropertyChanged(nameof(BreakProgressListVisibility));
             }
         }
         public Visibility BreakProgressListVisibility
@@ -137,8 +179,8 @@ namespace ProjectEye.Models
             set
             {
                 Data.Style.IsAutoDarkMode = value;
-                OnPropertyChanged();
-                OnPropertyChanged("AutoDarkConfigVisibility");
+                OnPropertyChanged(nameof(IsAutoDark));
+                OnPropertyChanged(nameof(AutoDarkConfigVisibility));
             }
         }
 
@@ -177,10 +219,21 @@ namespace ProjectEye.Models
                 //}
                 if (value && Data.Style.IsThruTipWindow)
                 {
-                    Data.Style.IsThruTipWindow = !value;
+                    IsThruTipWindow = false;
                 }
-                OnPropertyChanged();
+                OnPropertyChanged(nameof(IsTipAsk));
+                OnPropertyChanged(nameof(IsThruTipWindowEnabled));
 
+            }
+        }
+
+        public bool IsThruTipWindow
+        {
+            get { return Data.Style.IsThruTipWindow; }
+            set
+            {
+                Data.Style.IsThruTipWindow = value;
+                OnPropertyChanged(nameof(IsThruTipWindow));
             }
         }
     }

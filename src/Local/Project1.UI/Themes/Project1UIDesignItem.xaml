@@ -157,7 +157,7 @@
                                                     AcceptsReturn="True"
                                                     TextWrapping="Wrap"
                                                     Margin="0,10,0,0"
-                                                    Text="{Binding Text,Mode=TwoWay}"
+                                                    Text="{Binding Text,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                                                     Visibility="{TemplateBinding TextInputVisibility}"
                                                     />
                                                 <!--透明度-->
@@ -204,7 +204,7 @@
                                                     VerticalAlignment="Top"
                                                     Margin="0,10,0,0"
                                                     Visibility="{TemplateBinding ButtonVisibility}"
-                                                    Text="{Binding ButtonText,Mode=TwoWay}"
+                                                    Text="{Binding ButtonText,Mode=TwoWay,UpdateSourceTrigger=PropertyChanged}"
                                                     />
                                                 <!--文字大小-->
                                                 <TextBlock Text="{DynamicResource Lang_FontSize}" Grid.Row="9" VerticalAlignment="Top" Margin="0,10,0,0"

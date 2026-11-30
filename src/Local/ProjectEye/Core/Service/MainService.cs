@@ -114,6 +114,7 @@ namespace ProjectEye.Core.Service
 
             app.Exit += new ExitEventHandler(app_Exit);
             SystemEvents.PowerModeChanged += new PowerModeChangedEventHandler(OnPowerModeChanged);
+            screen.DisplaysChanged += Screen_DisplaysChanged;
         }
 
         #region 初始化
@@ -194,12 +195,6 @@ namespace ProjectEye.Core.Service
         private void Config_Changed(object sender, EventArgs e)
         {
             var oldOptions = sender as OptionsModel;
-            if (oldOptions.Style.IsThruTipWindow != config.options.Style.IsThruTipWindow)
-            {
-                //鼠标穿透被打开
-                CreateTipWindows();
-                Debug.WriteLine("鼠标穿透更改，重新创建窗口");
-            }
             if (oldOptions.General.IsTomatoMode != config.options.General.IsTomatoMode)
             {
                 if (config.options.General.IsTomatoMode)
@@ -269,7 +264,7 @@ namespace ProjectEye.Core.Service
             if (!isDateTimerReset)
             {
                 //重置统计时间
-                statistic.StatisticUseEyeData();
+                StatisticData();
                 //延迟2分钟后重置timer
                 isDateTimerReset = true;
                 date_timer.Interval = new TimeSpan(0, 2, 0);
@@ -352,16 +347,15 @@ namespace ProjectEye.Core.Service
         /// </summary>
         public void Exit()
         {
-            if (config.options.General.Data)
+            SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+            screen.DisplaysChanged -= Screen_DisplaysChanged;
+            if (date_timer != null)
             {
-                //更新用眼时长
-                statistic.StatisticUseEyeData();
-                //数据持久化
-                statistic.Save();
+                date_timer.Stop();
+                DoStop();
             }
 
             screen.Dispose();
-            DoStop();
             WindowManager.Close("TipWindow");
         }
         #endregion
@@ -504,9 +498,13 @@ namespace ProjectEye.Core.Service
                 work_timer.Stop();
                 workTimerStopwatch.Stop();
 
-                window.Focus();
+                if (!config.options.Style.IsThruTipWindow)
+                {
+                    window.Focus();
+                }
             }
-            else
+            else if (!Application.Current.Dispatcher.HasShutdownStarted &&
+                WindowManager.GetWindows("TipWindow")?.Any(tip => tip.IsVisible) == false)
             {
                 //隐藏时继续计时
                 work_timer.Start();
@@ -639,18 +637,19 @@ namespace ProjectEye.Core.Service
         #endregion
 
         #region 创建全屏提示窗口
+        private void Screen_DisplaysChanged(object sender, EventArgs e)
+        {
+            CreateTipWindows();
+        }
+
         /// <summary>
         /// 创建全屏提示窗口
         /// </summary>
         public void CreateTipWindows()
         {
-            //关闭
-            WindowManager.Close("TipWindow");
-            //在所有屏幕上创建全屏提示窗口
-            var tipWindow = WindowManager.GetCreateWindow("TipWindow", true);
-
-            foreach (var window in tipWindow)
+            foreach (var window in WindowManager.RefreshTipWindows())
             {
+                window.IsVisibleChanged -= isVisibleChanged;
                 window.IsVisibleChanged += new DependencyPropertyChangedEventHandler(isVisibleChanged);
             }
         }

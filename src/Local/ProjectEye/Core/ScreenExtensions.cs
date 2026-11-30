@@ -1,7 +1,6 @@
-﻿using System;
+using System;
+using System.Drawing;
 using System.Runtime.InteropServices;
-using System.Windows;
-using System.Windows.Media;
 
 namespace ProjectEye.Core
 {
@@ -11,48 +10,44 @@ namespace ProjectEye.Core
         {
             public uint x { get; set; }
             public uint y { get; set; }
-
         }
+
         public static Dpi GetDpi(this System.Windows.Forms.Screen screen, DpiType dpiType)
         {
-            Dpi dpi = new Dpi();
-            var pnt = new System.Drawing.Point(screen.Bounds.Left + 1, screen.Bounds.Top + 1);
-            var mon = MonitorFromPoint(pnt, 2/*MONITOR_DEFAULTTONEAREST*/);
-
-            Win32APIHelper.RtlGetVersion(out Win32APIHelper.OsVersionInfo osVersionInfo);
-            if (osVersionInfo.MajorVersion != 10)
+            var bounds = screen.Bounds;
+            var monitor = MonitorFromPoint(new Point(bounds.Left + 1, bounds.Top + 1), 2);
+            try
             {
-                Matrix m =
-PresentationSource.FromVisual(Application.Current.MainWindow).CompositionTarget.TransformToDevice;
-                dpi.x = (uint)m.M11 * 96; // notice it's divided by 96 already
-                dpi.y = (uint)m.M22 * 96; // notice it's divided by 96 already
-
+                if (GetDpiForMonitor(monitor, dpiType, out uint x, out uint y) == 0 && x != 0 && y != 0)
+                {
+                    return new Dpi { x = x, y = y };
+                }
             }
-            else
+            catch (DllNotFoundException)
             {
-                uint dpiX, dpiY;
-                GetDpiForMonitor(mon, dpiType, out dpiX, out dpiY);
-                dpi.x = dpiX;
-                dpi.y = dpiY;
+                // GetDpiForMonitor is unavailable on Windows 7.
             }
-            return dpi;
+            catch (EntryPointNotFoundException)
+            {
+            }
 
+            using (var desktop = Graphics.FromHwnd(IntPtr.Zero))
+            {
+                return new Dpi { x = (uint)Math.Round(desktop.DpiX), y = (uint)Math.Round(desktop.DpiY) };
+            }
         }
 
-        //https://msdn.microsoft.com/en-us/library/windows/desktop/dd145062(v=vs.85).aspx
-        [DllImport("User32.dll")]
-        private static extern IntPtr MonitorFromPoint([In] System.Drawing.Point pt, [In] uint dwFlags);
+        [DllImport("user32.dll")]
+        private static extern IntPtr MonitorFromPoint(Point point, uint flags);
 
-        //https://msdn.microsoft.com/en-us/library/windows/desktop/dn280510(v=vs.85).aspx
-        [DllImport("Shcore.dll")]
-        private static extern IntPtr GetDpiForMonitor([In] IntPtr hmonitor, [In] DpiType dpiType, [Out] out uint dpiX, [Out] out uint dpiY);
+        [DllImport("shcore.dll")]
+        private static extern int GetDpiForMonitor(IntPtr monitor, DpiType dpiType, out uint dpiX, out uint dpiY);
     }
 
-    //https://msdn.microsoft.com/en-us/library/windows/desktop/dn280511(v=vs.85).aspx
     public enum DpiType
     {
         Effective = 0,
         Angular = 1,
-        Raw = 2,
+        Raw = 2
     }
 }

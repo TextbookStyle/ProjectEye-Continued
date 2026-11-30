@@ -69,15 +69,17 @@ namespace ProjectEye.Database
 
                 providerManifest = model.ProviderManifest;
 
-                versionFile = connstr.Split('=')[1] + ".version";
+                versionFile = new SQLiteConnectionStringBuilder(connstr).DataSource + ".version";
             }
         }
 
         public void Handle()
         {
-            if (IsHandleDb())
+            HandleTable();
+            var appVersion = Assembly.GetExecutingAssembly().GetName().Version.ToString();
+            if (!File.Exists(versionFile) || File.ReadAllText(versionFile) != appVersion)
             {
-                HandleTable();
+                FileHelper.Write(versionFile, appVersion, false);
             }
         }
 
@@ -123,31 +125,6 @@ namespace ProjectEye.Database
 
             }
         }
-
-        #region 是否需要处理
-        private bool IsHandleDb()
-        {
-            bool f = File.Exists(versionFile);
-            string appVersion = Assembly.GetExecutingAssembly().GetName().Version.ToString();
-            if (f)
-            {
-                //存在版本文件对比是否需要更新
-                string dbVersion = File.ReadAllText(versionFile);
-
-                if (dbVersion != appVersion)
-                {
-                    //版本不一致需要更新
-                    FileHelper.Write(versionFile, appVersion, false);
-                    return true;
-                }
-                //不需要更新
-                return false;
-            }
-            FileHelper.Write(versionFile, appVersion, false);
-            return true;
-        }
-
-        #endregion
 
         #region 生成创建列SQL语句
         /// <summary>

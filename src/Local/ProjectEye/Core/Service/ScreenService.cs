@@ -1,76 +1,83 @@
-﻿using System;
+using Microsoft.Win32;
+using System;
 using System.Windows;
 using System.Windows.Interop;
 using System.Windows.Threading;
 
 namespace ProjectEye.Core.Service
 {
-    /// <summary>
-    /// 屏幕监听服务
-    /// 用于处理插拔显示器时创建和刷新提示窗口
-    /// </summary>
     public class ScreenService : IService
     {
-        private const int WM_DISPLAYCHANGE = 0x007e;
-        private const int ga = 0x020A;
-        private readonly DispatcherTimer timer;
+        private const int WmDisplayChange = 0x007E;
+        private const int WmDpiChanged = 0x02E0;
+        private readonly Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
+        private readonly DispatcherTimer timer = new DispatcherTimer();
         private HwndSource source;
-        private readonly HwndSourceHook hwndSourceHook;
+        private bool disposed;
+
+        public event EventHandler DisplaysChanged;
+
         public ScreenService()
         {
-            hwndSourceHook = new HwndSourceHook(WndProc);
-
-            timer = new DispatcherTimer();
-            timer.Tick += new EventHandler(timer_Tick);
-            timer.Interval = new TimeSpan(0, 0, 3);
-
-        }
-
-        private void timer_Tick(object sender, EventArgs e)
-        {
-            timer.Stop();
-            WindowManager.UpdateAllScreensWindow("TipWindow", true);
+            timer.Interval = TimeSpan.FromSeconds(1);
+            timer.Tick += (sender, args) =>
+            {
+                timer.Stop();
+                DisplaysChanged?.Invoke(this, EventArgs.Empty);
+            };
         }
 
         public void Init()
         {
-            //创建一个隐藏的窗口，用于接收显示器拔插消息
-            Window hookWindow = new Window();
-            hookWindow.Width = 0;
-            hookWindow.Height = 0;
-            hookWindow.ShowInTaskbar = false;
-            hookWindow.WindowStyle = WindowStyle.None;
-            //hookWindow.WindowState = WindowState.Minimized;
-            hookWindow.Visibility = Visibility.Hidden;
-            hookWindow.SourceInitialized += new EventHandler(hookWindow_SourceInitialized);
+            var hookWindow = new Window
+            {
+                Width = 0,
+                Height = 0,
+                ShowInTaskbar = false,
+                ShowActivated = false,
+                WindowStyle = WindowStyle.None,
+                Visibility = Visibility.Hidden
+            };
+            hookWindow.SourceInitialized += (sender, args) =>
+            {
+                source = HwndSource.FromHwnd(new WindowInteropHelper(hookWindow).Handle);
+                source.AddHook(WindowMessage);
+            };
             hookWindow.Show();
+            SystemEvents.DisplaySettingsChanged += SystemDisplaySettingsChanged;
         }
 
         public void Dispose()
         {
-            if (source != null)
+            disposed = true;
+            timer.Stop();
+            SystemEvents.DisplaySettingsChanged -= SystemDisplaySettingsChanged;
+            if (source != null && !source.IsDisposed)
             {
-                source.RemoveHook(hwndSourceHook);
+                source.RemoveHook(WindowMessage);
                 source.Dispose();
             }
         }
 
-        private void hookWindow_SourceInitialized(object sender, EventArgs e)
+        private void SystemDisplaySettingsChanged(object sender, EventArgs args)
         {
-            source = HwndSource.FromHwnd(new WindowInteropHelper((Window)sender).Handle);
-            source.AddHook(hwndSourceHook);
-
+            dispatcher.BeginInvoke(new Action(QueueRefresh));
         }
 
-
-
-        private IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
+        private void QueueRefresh()
         {
-            switch (msg)
+            if (!disposed)
             {
-                case WM_DISPLAYCHANGE:
-                    timer.Start();
-                    break;
+                timer.Stop();
+                timer.Start();
+            }
+        }
+
+        private IntPtr WindowMessage(IntPtr hwnd, int message, IntPtr wParam, IntPtr lParam, ref bool handled)
+        {
+            if (message == WmDisplayChange || message == WmDpiChanged)
+            {
+                QueueRefresh();
             }
             return IntPtr.Zero;
         }

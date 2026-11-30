@@ -75,6 +75,25 @@ namespace ProjectEye
             }
         }
 
+        protected override void OnExit(ExitEventArgs e)
+        {
+            var worker = serviceCollection.GetInstance(typeof(BackgroundWorkerService).FullName) as BackgroundWorkerService;
+            worker?.BeginShutdown();
+            try
+            {
+                base.OnExit(e);
+            }
+            finally
+            {
+                var statistic = serviceCollection.GetInstance(typeof(StatisticService).FullName) as StatisticService;
+                statistic?.Save();
+                if (worker != null && (!worker.WaitForIdle(TimeSpan.FromSeconds(3)) || statistic?.HasPendingChanges == true))
+                {
+                    LogHelper.Warning("Statistics could not be saved before shutdown.");
+                }
+            }
+        }
+
         private void App_DispatcherUnhandledException(object sender, System.Windows.Threading.DispatcherUnhandledExceptionEventArgs e)
         {
             //string errorMsg = "程序发生了不可预料的错误，已经将错误报告保存在程序运行目录Log文件夹下，请将错误内容提供给我们。";

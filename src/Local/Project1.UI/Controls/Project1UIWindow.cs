@@ -191,7 +191,9 @@ namespace Project1.UI.Controls
 
         #region 是否穿透窗口
 
-        public static readonly DependencyProperty IsThruWindowProperty = DependencyProperty.Register("IsThruWindow", typeof(bool), typeof(Project1UIWindow), new PropertyMetadata(false));
+        public static readonly DependencyProperty IsThruWindowProperty = DependencyProperty.Register(
+            "IsThruWindow", typeof(bool), typeof(Project1UIWindow),
+            new PropertyMetadata(false, (sender, args) => ((Project1UIWindow)sender).UpdateClickThrough()));
 
         /// <summary>
         /// 是否穿透窗口
@@ -761,10 +763,17 @@ namespace Project1.UI.Controls
         protected override void OnSourceInitialized(EventArgs e)
         {
             base.OnSourceInitialized(e);
-            if (IsThruWindow)
+            UpdateClickThrough();
+        }
+
+        private void UpdateClickThrough()
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            if (hwnd != IntPtr.Zero)
             {
-                IntPtr hwnd = new WindowInteropHelper(this).Handle; uint extendedStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
-                SetWindowLong(hwnd, GWL_EXSTYLE, extendedStyle | WS_EX_TRANSPARENT);
+                var extendedStyle = GetWindowLong(hwnd, GWL_EXSTYLE);
+                var transparent = (uint)WS_EX_TRANSPARENT;
+                SetWindowLong(hwnd, GWL_EXSTYLE, IsThruWindow ? extendedStyle | transparent : extendedStyle & ~transparent);
             }
         }
         #endregion

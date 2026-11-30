@@ -122,4 +122,12 @@
     <!--按钮经过颜色-->
     <Color x:Key="BasicButtonHoverColor">#4F6BED</Color>
     <Color x:Key="BasicButtonHoverBackgroundColor">#f3f2f1</Color>
+    <SolidColorBrush x:Key="SettingsBackgroundBrush" Color="#F4F6FB"/>
+    <SolidColorBrush x:Key="SettingsNavBrush" Color="#EAF0F8"/>
+    <SolidColorBrush x:Key="SettingsCardBrush" Color="#FFFFFF"/>
+    <SolidColorBrush x:Key="SettingsLineBrush" Color="#E0E6F0"/>
+    <SolidColorBrush x:Key="SettingsMutedBrush" Color="#526079"/>
+    <SolidColorBrush x:Key="SettingsSelectedBrush" Color="#DBE6FC"/>
+    <SolidColorBrush x:Key="SettingsToggleOutlineBrush" Color="#8190A9"/>
+    <SolidColorBrush x:Key="SettingsErrorBrush" Color="#AB2635"/>
 </ResourceDictionary>

@@ -20,12 +20,12 @@ namespace ProjectEye.Core.Service
         private readonly TrayService tray;
         private readonly SoundService sound;
         private readonly MainService main;
+        private readonly StatisticService statistic;
 
         private DispatcherTimer workTimer;
         private DispatcherTimer restTimer;
         private DispatcherTimer icorefreshTimer;
 
-        private Models.Statistic.TomatoModel tomatoDataToday;
         private int workCount = 0;
         private int restartCount = -1;
         private int refreshTick = 1;
@@ -37,13 +37,15 @@ namespace ProjectEye.Core.Service
             BackgroundWorkerService backgroundWorker,
             TrayService tray,
             SoundService sound,
-            MainService main)
+            MainService main,
+            StatisticService statistic)
         {
             this.config = config;
             this.backgroundWorker = backgroundWorker;
             this.tray = tray;
             this.sound = sound;
             this.main = main;
+            this.statistic = statistic;
 
             timerWatcher = new Stopwatch();
         }
@@ -51,15 +53,7 @@ namespace ProjectEye.Core.Service
         #region init service
         public void Init()
         {
-            backgroundWorker.AddAction(() =>
-            {
-                //创建本月数据
-                CreateMonthlyData();
-                //获取设置今日数据
-                tomatoDataToday = FindCreateTodayData();
-            });
-
-            backgroundWorker.Run();
+            backgroundWorker.Enqueue(() => CreateMonthlyData(DateTime.Today));
 
             config.Changed += Config_Changed;
             tray.MouseClickTrayIcon += Tray_MouseClickTrayIcon;
@@ -119,7 +113,7 @@ namespace ProjectEye.Core.Service
                     if (restartCount > 0)
                     {
                         //统计数据
-                        tomatoDataToday.RestartCount++;
+                        statistic.RecordTomato(restart: true);
                     }
                 }
                 else
@@ -165,20 +159,8 @@ namespace ProjectEye.Core.Service
 
                 subtitle = $"{Application.Current.Resources["Lang_Great"]}";
 
-                //数据记录
-
-                //  判断时间更新
-                if (tomatoDataToday.Date != DateTime.Now.Date)
-                {
-                    //  先保存未更新日期的数据
-                    SaveData();
-
-                    //  更新日期
-                    tomatoDataToday = FindCreateTodayData();
-                }
-
-                tomatoDataToday.TomatoCount++;
-                SaveData();
+                statistic.RecordTomato(restart: false);
+                statistic.Save();
             }
 
 
@@ -285,7 +267,7 @@ namespace ProjectEye.Core.Service
             config.SaveOldOptions();
             config.options.General.IsTomatoMode = false;
             config.OnChanged();
-            SaveData();
+            statistic.Save();
         }
         #endregion
 
@@ -308,7 +290,7 @@ namespace ProjectEye.Core.Service
                     restTimer.Interval = new TimeSpan(0, 0, 5);
 #endif
                     //统计数据
-                    tomatoDataToday.TomatoCount++;
+                    statistic.RecordTomato(restart: false);
                 }
 
                 //继续
@@ -318,10 +300,6 @@ namespace ProjectEye.Core.Service
         #endregion
 
         #region 创建本月数据
-        private void CreateMonthlyData()
-        {
-            CreateMonthlyData(DateTime.Now);
-        }
         /// <summary>
         /// 创建本月的数据
         /// </summary>
@@ -329,7 +307,7 @@ namespace ProjectEye.Core.Service
         {
             int days = DateTime.DaysInMonth(dateTime.Year, dateTime.Month);
             int today = dateTime.Day;
-            using (var db = new StatisticContext())
+            StatisticContext.Write(db =>
             {
                 for (int i = 0; i < days; i++)
                 {
@@ -345,57 +323,8 @@ namespace ProjectEye.Core.Service
                         });
                     }
                 }
-                db.SaveChanges();
-            }
+            });
         }
-        #endregion
-
-        #region 查找日期数据,如果不存在则创建
-        public Models.Statistic.TomatoModel FindCreateTodayData()
-        {
-            return FindCreateData(DateTime.Now.Date);
-        }
-        /// <summary>
-        /// 查找日期数据,如果不存在则创建
-        /// </summary>
-        /// <param name="date"></param>
-        /// <returns></returns>
-        public Models.Statistic.TomatoModel FindCreateData(DateTime date)
-        {
-            if (date.Date == DateTime.Now.Date &&
-                tomatoDataToday != null &&
-                tomatoDataToday.Date == date.Date)
-            {
-                //当日
-                return tomatoDataToday;
-            }
-            else
-            {
-                //非当日从数据库中查找
-                using (var db = new StatisticContext())
-                {
-                    var res = db.Tomatos.Where(m => m.Date == date.Date);
-                    if (res.Count() == 0)
-                    {
-                        //数据库中没有时则创建
-                        var dateData = new Models.Statistic.TomatoModel()
-                        {
-                            Date = date.Date,
-                            RestartCount = 0,
-                            TomatoCount = 0
-                        };
-                        db.Tomatos.Add(dateData);
-                        db.SaveChanges();
-                        return dateData;
-                    }
-                    else
-                    {
-                        return res.ToList().FirstOrDefault();
-                    }
-                }
-            }
-        }
-
         #endregion
 
         #region 查找日期范围内的数据
@@ -407,17 +336,15 @@ namespace ProjectEye.Core.Service
         /// <returns></returns>
         public List<Models.Statistic.TomatoModel> GetData(DateTime startDate, DateTime endDate)
         {
-            var result = new List<Models.Statistic.TomatoModel>();
             startDate = startDate.AddDays(-1);
-            using (var db = new StatisticContext())
+            return StatisticContext.ReadRows(db =>
             {
                 if (db.Tomatos.Where(m => m.Date == endDate.Date).Count() == 0)
                 {
                     CreateMonthlyData(endDate);
                 }
-                result = db.Tomatos.Where(m => m.Date > startDate && m.Date <= endDate).OrderBy(m => m.Date).ToList();
-            }
-            return result;
+                return db.Tomatos.Where(m => m.Date > startDate && m.Date <= endDate).OrderBy(m => m.Date).ToList();
+            });
         }
         #endregion
         #region 获取某月的数据
@@ -429,7 +356,6 @@ namespace ProjectEye.Core.Service
         /// <returns></returns>
         public List<Models.Statistic.TomatoModel> GetData(int year = 0, int month = 0)
         {
-            var result = new List<Models.Statistic.TomatoModel>();
             if (year == 0)
             {
                 year = DateTime.Now.Year;
@@ -438,34 +364,10 @@ namespace ProjectEye.Core.Service
             {
                 month = DateTime.Now.Month;
             }
-            using (var db = new StatisticContext())
+            return StatisticContext.ReadRows(db =>
             {
-                result = db.Tomatos.Where(m => m.Date.Year == year && m.Date.Month == month).OrderBy(m => m.Date).ToList();
-            }
-            return result;
-        }
-        #endregion
-        #region 数据持久化
-        /// <summary>
-        /// 数据持久化
-        /// </summary>
-        public void SaveData()
-        {
-            backgroundWorker.AddAction(() =>
-            {
-                if (tomatoDataToday == null)
-                {
-                    tomatoDataToday = FindCreateTodayData();
-                }
-                using (var db = new StatisticContext())
-                {
-                    var item = (from c in db.Tomatos where c.Date == tomatoDataToday.Date select c).FirstOrDefault();
-                    item.TomatoCount = tomatoDataToday.TomatoCount;
-                    item.RestartCount = tomatoDataToday.RestartCount;
-                    db.SaveChanges();
-                }
+                return db.Tomatos.Where(m => m.Date.Year == year && m.Date.Month == month).OrderBy(m => m.Date).ToList();
             });
-            backgroundWorker.Run();
         }
         #endregion
 

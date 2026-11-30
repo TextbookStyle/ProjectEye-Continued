@@ -13,10 +13,6 @@
         /// <summary>
         /// 番茄时钟工作结束
         /// </summary>
-        TomatoWorkEndSound,
-        /// <summary>
-        /// 其他
-        /// </summary>
-        Other
+        TomatoWorkEndSound
     }
 }

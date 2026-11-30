@@ -1,6 +1,9 @@
 ﻿using System;
 using System.Collections.Generic;
-using System.ComponentModel;
+using System.Diagnostics;
+using System.Threading;
+using System.Threading.Tasks;
+using System.Windows.Threading;
 
 namespace ProjectEye.Core.Service
 {
@@ -16,52 +19,121 @@ namespace ProjectEye.Core.Service
         {
             get
             {
-                return backgroundWorker != null ? backgroundWorker.IsBusy : false;
+                lock (actions)
+                {
+                    return isBusy;
+                }
             }
         }
         public delegate void EventHandler();
         public event EventHandler OnCompleted, DoWork;
 
-        private BackgroundWorker backgroundWorker;
-        private List<Action> actions;
+        private readonly Dispatcher dispatcher = Dispatcher.CurrentDispatcher;
+        private readonly Queue<Action> actions = new Queue<Action>();
+        private bool isBusy;
+        private volatile bool isShuttingDown;
 
-        public BackgroundWorkerService()
-        {
-            backgroundWorker = new BackgroundWorker();
-            backgroundWorker.DoWork += BackgroundWorker_DoWork;
-            backgroundWorker.RunWorkerCompleted += BackgroundWorker_RunWorkerCompleted;
-            actions = new List<Action>();
-        }
         public void Init()
         {
             DoWork?.Invoke();
         }
 
-        private void BackgroundWorker_RunWorkerCompleted(object sender, RunWorkerCompletedEventArgs e)
+        public void Enqueue(Action action)
         {
-            OnCompleted?.Invoke();
-        }
-
-        private void BackgroundWorker_DoWork(object sender, DoWorkEventArgs e)
-        {
-            for (int i = 0; i < actions.Count; i++)
+            lock (actions)
             {
-                actions[i].Invoke();
-                actions.Remove(actions[i]);
+                actions.Enqueue(action);
+                if (isBusy)
+                {
+                    return;
+                }
+                isBusy = true;
+            }
+
+            try
+            {
+                if (!isShuttingDown && !dispatcher.HasShutdownStarted && !dispatcher.HasShutdownFinished)
+                {
+                    if (dispatcher.CheckAccess())
+                    {
+                        DoWork?.Invoke();
+                    }
+                    else
+                    {
+                        dispatcher.BeginInvoke(new Action(() =>
+                        {
+                            if (!isShuttingDown && IsBusy)
+                            {
+                                DoWork?.Invoke();
+                            }
+                        }));
+                    }
+                }
+            }
+            finally
+            {
+                Task.Run((Action)ProcessQueue);
             }
         }
 
-        public void AddAction(Action action)
+        private void ProcessQueue()
         {
-            actions.Add(action);
+            while (true)
+            {
+                Action action;
+                lock (actions)
+                {
+                    if (actions.Count == 0)
+                    {
+                        isBusy = false;
+                        Monitor.PulseAll(actions);
+                        break;
+                    }
+                    action = actions.Dequeue();
+                }
+
+                try
+                {
+                    action();
+                }
+                catch (Exception error)
+                {
+                    LogHelper.Error(error.ToString());
+                }
+            }
+
+            if (!isShuttingDown && !dispatcher.HasShutdownStarted && !dispatcher.HasShutdownFinished)
+            {
+                dispatcher.BeginInvoke(new Action(() =>
+                {
+                    if (!isShuttingDown && !IsBusy)
+                    {
+                        OnCompleted?.Invoke();
+                    }
+                }));
+            }
         }
 
-        public void Run()
+        public void BeginShutdown()
         {
-            if (!backgroundWorker.IsBusy)
+            isShuttingDown = true;
+        }
+
+        public bool WaitForIdle(TimeSpan timeout)
+        {
+            var elapsed = Stopwatch.StartNew();
+            lock (actions)
             {
-                DoWork?.Invoke();
-                backgroundWorker.RunWorkerAsync();
+                while (isBusy)
+                {
+                    var remaining = timeout - elapsed.Elapsed;
+                    if (remaining <= TimeSpan.Zero)
+                    {
+                        return false;
+                    }
+                    Monitor.Wait(actions, remaining);
+                }
+                return true;
             }
         }
     }

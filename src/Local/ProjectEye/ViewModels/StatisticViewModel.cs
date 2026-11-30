@@ -448,7 +448,7 @@ namespace ProjectEye.ViewModels
                 if (result == true)
                 {
                     //  获取选择月份的数据
-                    var monthData = statistic.GetData(Data.Year, Data.Month);
+                    var monthData = statistic.GetData(Data.Year, Data.Month, allowUnavailable: false);
 
                     //  重新构建友好结构
 

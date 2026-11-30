@@ -1,6 +1,7 @@
 ﻿using ProjectEye.Core.Models.Options;
 using System;
 using System.Drawing;
+using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Resources;
@@ -235,8 +236,11 @@ namespace ProjectEye.Core.Service
 
         private void menuItem_Options_Click(object sender, EventArgs e)
         {
-            WindowManager.CreateWindowInScreen("OptionsWindow");
-            WindowManager.Show("OptionsWindow");
+            var options = WindowManager.GetWindows("OptionsWindow")?.FirstOrDefault()
+                ?? WindowManager.CreateWindowInScreen("OptionsWindow");
+            if (options.WindowState == WindowState.Minimized) options.WindowState = WindowState.Normal;
+            options.Show();
+            options.Activate();
         }
 
 
@@ -274,7 +278,6 @@ namespace ProjectEye.Core.Service
 
         private void app_Exit(object sender, ExitEventArgs e)
         {
-            mainService.Exit();
             Remove();
         }
 

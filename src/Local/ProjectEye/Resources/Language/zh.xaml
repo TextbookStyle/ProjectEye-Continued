@@ -66,6 +66,7 @@
 
 
     <sys:String x:Key="Lang_Hotkeys">快捷键</sys:String>
+    <sys:String x:Key="Lang_HotkeyScope">休息提醒弹出并等待选择时，可使用这些快捷键开始或跳过本次休息。</sys:String>
     <sys:String x:Key="Lang_Pleasepressakey">请按下按键</sys:String>
 
 
@@ -219,4 +220,73 @@
     <sys:String x:Key="Lang_Learnmore">了解更多</sys:String>
     <sys:String x:Key="Lang_HandleTimeoutAutoRest">超时未选择时进入休息状态</sys:String>
 
+    <sys:String x:Key="Lang_SettingsAbout">关于</sys:String>
+    <sys:String x:Key="Lang_SettingsAddProcess">添加进程</sys:String>
+    <sys:String x:Key="Lang_SettingsAppThemeHint">应用后更改 Project Eye 的界面主题。</sys:String>
+    <sys:String x:Key="Lang_SettingsAppearance">外观与显示器</sys:String>
+    <sys:String x:Key="Lang_SettingsAskHint">在休息开始前显示「好的」和「暂时不」。</sys:String>
+    <sys:String x:Key="Lang_SettingsBreakBehavior">提醒行为</sys:String>
+    <sys:String x:Key="Lang_SettingsBreaks">休息提醒</sys:String>
+    <sys:String x:Key="Lang_SettingsCountdown">显示倒计时</sys:String>
+    <sys:String x:Key="Lang_SettingsCountdownHint">关闭时预览等待选择的界面。</sys:String>
+    <sys:String x:Key="Lang_SettingsCreateShortcut">创建快捷方式</sys:String>
+    <sys:String x:Key="Lang_SettingsDarkEnd">深色主题结束时间</sys:String>
+    <sys:String x:Key="Lang_SettingsDarkStart">深色主题开始时间</sys:String>
+    <sys:String x:Key="Lang_SettingsDesktopShortcut">桌面快捷方式</sys:String>
+    <sys:String x:Key="Lang_SettingsDisplay">显示器</sys:String>
+    <sys:String x:Key="Lang_SettingsDisplayLabel">{0} · {1} × {2}{3}</sys:String>
+    <sys:String x:Key="Lang_SettingsPrimaryDisplay" xml:space="preserve"> · 主显示器</sys:String>
+    <sys:String x:Key="Lang_SettingsDoNotDisturb">免打扰</sys:String>
+    <sys:String x:Key="Lang_SettingsDraftHint">应用提示文字后即可打开布局编辑器。</sys:String>
+    <sys:String x:Key="Lang_SettingsEditLayout">编辑布局</sys:String>
+    <sys:String x:Key="Lang_SettingsFeedbackLabel">问题反馈</sys:String>
+    <sys:String x:Key="Lang_SettingsHelpLabel">使用帮助</sys:String>
+    <sys:String x:Key="Lang_SettingsLongBreak">长休息</sys:String>
+    <sys:String x:Key="Lang_SettingsOpen">打开</sys:String>
+    <sys:String x:Key="Lang_SettingsOpenPreview">查看预览</sys:String>
+    <sys:String x:Key="Lang_SettingsPassThroughHint">关闭选择按钮后，可以隔着提醒窗口操作其他应用。</sys:String>
+    <sys:String x:Key="Lang_SettingsPomodoro">番茄钟</sys:String>
+    <sys:String x:Key="Lang_SettingsPomodoroBehavior">提醒与交互</sys:String>
+    <sys:String x:Key="Lang_SettingsPopupMessage">消息正文</sys:String>
+    <sys:String x:Key="Lang_SettingsPopupSubtitle">副标题</sys:String>
+    <sys:String x:Key="Lang_SettingsPopupTitle">标题</sys:String>
+    <sys:String x:Key="Lang_SettingsPreAlert">休息前预提醒</sys:String>
+    <sys:String x:Key="Lang_SettingsPreAlertHint">全屏提醒前先弹出一条通知。</sys:String>
+    <sys:String x:Key="Lang_SettingsPreAlertLead">提前时间</sys:String>
+    <sys:String x:Key="Lang_SettingsPreviewShortcut">全屏提醒外观</sys:String>
+    <sys:String x:Key="Lang_SettingsPreviewShortcutHint">查看提醒在各个显示器上的布局与提示文字。</sys:String>
+    <sys:String x:Key="Lang_SettingsPreviewTheme">预览主题</sys:String>
+    <sys:String x:Key="Lang_SettingsPreviewThemeHint">用于查看和编辑所选主题下的布局。</sys:String>
+    <sys:String x:Key="Lang_SettingsReminderPreview">休息界面预览</sys:String>
+    <sys:String x:Key="Lang_SettingsReminderText">提示文字</sys:String>
+    <sys:String x:Key="Lang_SettingsReminderTextHint">{t} 会显示为提醒间隔（分钟）。应用后保存到所选主题和显示器。</sys:String>
+    <sys:String x:Key="Lang_SettingsRemoveProcess">移除选中进程</sys:String>
+    <sys:String x:Key="Lang_SettingsResetShortcut">开始休息</sys:String>
+    <sys:String x:Key="Lang_SettingsResources">帮助与反馈</sys:String>
+    <sys:String x:Key="Lang_SettingsRestImage">休息时长插图</sys:String>
+    <sys:String x:Key="Lang_SettingsRestartShortcut">跳过休息</sys:String>
+    <sys:String x:Key="Lang_SettingsSaveFailed">设置保存失败。请确认 Project Eye 所在目录可写，然后重试。</sys:String>
+    <sys:String x:Key="Lang_SettingsTextSaveFailed">应用设置已保存。部分提示文字保存失败，草稿仍在，可再次应用。</sys:String>
+    <sys:String x:Key="Lang_SettingsShortBreak">短休息</sys:String>
+    <sys:String x:Key="Lang_SettingsSkipImage">跳过次数插图</sys:String>
+    <sys:String x:Key="Lang_SettingsSoundFile">自定义提示音</sys:String>
+    <sys:String x:Key="Lang_SettingsSourceLabel">源代码</sys:String>
+    <sys:String x:Key="Lang_SettingsStatisticsHint">记录用眼时长、休息时长和跳过次数。</sys:String>
+    <sys:String x:Key="Lang_SettingsStatisticsImages">统计界面插图</sys:String>
+    <sys:String x:Key="Lang_SettingsSystem">系统与语言</sys:String>
+    <sys:String x:Key="Lang_SettingsThemeAndMotion">应用主题与动画</sys:String>
+    <sys:String x:Key="Lang_SettingsTimerShortcuts">休息快捷键</sys:String>
+    <sys:String x:Key="Lang_SettingsTiming">计时</sys:String>
+    <sys:String x:Key="Lang_SettingsUpdates">软件更新</sys:String>
+    <sys:String x:Key="Lang_SettingsVersion">版本与更新</sys:String>
+    <sys:String x:Key="Lang_SettingsView">查看</sys:String>
+    <sys:String x:Key="Lang_SettingsWorkImage">用眼时长插图</sys:String>
+    <sys:String x:Key="Lang_SettingsCountdownReserved">{countdown} 用于倒计时，不能写进提示文字。</sys:String>
+    <sys:String x:Key="Lang_SettingsChooseAudio">选择音频…</sys:String>
+    <sys:String x:Key="Lang_SettingsWavFilter">WAV 音频文件 (*.wav)|*.wav</sys:String>
+    <sys:String x:Key="Lang_SettingsPlaySound">播放</sys:String>
+    <sys:String x:Key="Lang_SettingsResetSound">恢复默认</sys:String>
+    <sys:String x:Key="Lang_SettingsSoundPlaybackFailed">无法播放提示音。请选择可播放的 WAV 文件，或恢复默认提示音。</sys:String>
+    <sys:String x:Key="Lang_SettingsDurationRange">请输入 {0}–{1} 之间的整数。</sys:String>
+    <sys:String x:Key="Lang_SettingsFixDuration">请修正标出的计时输入后再应用。</sys:String>
 </ResourceDictionary>

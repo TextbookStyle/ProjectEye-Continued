@@ -14,6 +14,7 @@ namespace ProjectEye.ViewModels
     {
         private string UIConfigPath;
         public string ScreenName { get; set; }
+        public string EditingTheme { get; set; }
         public Window WindowInstance { get; set; }
 
         private readonly ConfigService config;
@@ -47,23 +48,14 @@ namespace ProjectEye.ViewModels
         {
             if (e.PropertyName == "Container")
             {
-                UIConfigPath = $"UI\\{config.options.Style.Theme.ThemeName}_{ScreenName}.json";
+                string themeName = EditingTheme ?? config.options.Style.Theme.ThemeName;
+                UIConfigPath = $"UI\\{themeName}_{ScreenName}.json";
                 Debug.WriteLine("窗口：" + WindowInstance.ActualWidth + "，屏幕：" + ScreenName + "，界面文件：" + UIConfigPath);
                 if (Container != null)
                 {
                     try
                     {
-                        var data = new UIDesignModel();
-                        if (FileHelper.Exists(UIConfigPath))
-                        {
-                            data = JsonConvert.DeserializeObject<UIDesignModel>(FileHelper.Read(UIConfigPath));
-
-                        }
-                        else
-                        {
-                            data = theme.GetCreateDefaultTipWindowUI(config.options.Style.Theme.ThemeName, ScreenName);
-                            FileHelper.Write(UIConfigPath, JsonConvert.SerializeObject(data));
-                        }
+                        var data = theme.LoadTipWindowUI(themeName, ScreenName);
                         Container.SetContainerAttr(data.ContainerAttr);
                         Container.ImportElements(data.Elements);
                     }
@@ -82,6 +74,8 @@ namespace ProjectEye.ViewModels
         {
             var container = obj as Project1UIDesignContainer;
             var data = new UIDesignModel();
+            data.LayoutWidth = container.ActualWidth;
+            data.LayoutHeight = container.ActualHeight;
             data.ContainerAttr = container.GetContainerAttr();
             data.Elements = container.GetElements();
             string json = JsonConvert.SerializeObject(data);

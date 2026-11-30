@@ -3,23 +3,61 @@ using ProjectEye.Core.Service;
 using ProjectEye.Models;
 using System;
 using System.Diagnostics;
+using System.IO;
 using System.Reflection;
+using System.Threading.Tasks;
 using System.Windows;
 
 namespace ProjectEye.ViewModels
 {
-    public class OptionsViewModel
+    public class OptionsViewModel : UINotifyPropertyChanged
     {
         public OptionsModel Model { get; set; }
         public Command applyCommand { get; set; }
         public Command openurlCommand { get; set; }
         public Command inkCommand { get; set; }
-        public Command soundTestCommand { get; set; }
+        public Command playSoundCommand { get; }
+        public Command resetSoundCommand { get; }
         public Command updateCommand { get; set; }
         public Command showWindowCommand { get; set; }
         public Command addBreackProcessCommand { get; set; }
         public Command removeBreackProcessCommand { get; set; }
         public Command openWindowCommand { get; set; }
+        public Command previewCommand { get; }
+        public ReminderPreview ReminderPreview { get; }
+
+        public DurationSetting ReminderInterval { get; }
+        public DurationSetting RestDuration { get; }
+        public DurationSetting PreAlertLead { get; }
+        public DurationSetting WorkDuration { get; }
+        public DurationSetting ShortBreakDuration { get; }
+        public DurationSetting LongBreakDuration { get; }
+        public SoundSetting BreakEndSound { get; }
+        public SoundSetting WorkStartSound { get; }
+        public SoundSetting WorkEndSound { get; }
+
+        private const int BreakReminderSection = 0;
+        private const int PomodoroSection = 1;
+        private const int AppearanceSection = 2;
+        private bool previewPlaying;
+        private int selectedSectionIndex;
+
+        public int SelectedSectionIndex
+        {
+            get { return selectedSectionIndex; }
+            set
+            {
+                if (selectedSectionIndex == value) return;
+                selectedSectionIndex = value;
+                OnPropertyChanged(nameof(SelectedSectionIndex));
+                RefreshPreview();
+            }
+        }
+
+        internal void RefreshPreview()
+        {
+            if (SelectedSectionIndex == AppearanceSection) ReminderPreview.Refresh();
+        }
 
         private readonly ConfigService config;
         private readonly MainService mainService;
@@ -30,7 +68,8 @@ namespace ProjectEye.ViewModels
             MainService mainService,
             SystemResourcesService systemResources,
             SoundService sound,
-            ThemeService theme)
+            ThemeService theme,
+            ScreenService screens)
         {
             this.config = config;
             this.mainService = mainService;
@@ -43,6 +82,20 @@ namespace ProjectEye.ViewModels
             Model.Animations = systemResources.Animations;
             Model.PreAlertActions = systemResources.PreAlertActions;
             Model.Languages = systemResources.Languages;
+            ReminderPreview = new ReminderPreview(theme, screens, Model);
+            previewCommand = new Command(_ => SelectedSectionIndex = AppearanceSection);
+            var general = Model.Data.General;
+            var tomato = Model.Data.Tomato;
+            var style = Model.Data.Style;
+            ReminderInterval = new DurationSetting(general.WarnTime, 1, 420, value => general.WarnTime = value);
+            RestDuration = new DurationSetting(general.RestTime, 1, 300, value => general.RestTime = value);
+            PreAlertLead = new DurationSetting(style.PreAlertTime, 3, 60, value => style.PreAlertTime = value);
+            WorkDuration = new DurationSetting(tomato.WorkMinutes, 1, 420, value => tomato.WorkMinutes = value);
+            ShortBreakDuration = new DurationSetting(tomato.ShortRestMinutes, 1, 420, value => tomato.ShortRestMinutes = value);
+            LongBreakDuration = new DurationSetting(tomato.LongRestMinutes, 1, 420, value => tomato.LongRestMinutes = value);
+            BreakEndSound = new SoundSetting(() => general.SoundPath, value => general.SoundPath = value);
+            WorkStartSound = new SoundSetting(() => tomato.WorkStartSoundPath, value => tomato.WorkStartSoundPath = value);
+            WorkEndSound = new SoundSetting(() => tomato.WorkEndSoundPath, value => tomato.WorkEndSoundPath = value);
 
             string[] version = Assembly.GetExecutingAssembly().GetName().Version.ToString().Split('.');
             Model.Version = version[0] + "." + version[1] + "." + version[2];
@@ -51,7 +104,8 @@ namespace ProjectEye.ViewModels
             applyCommand = new Command(new Action<object>(applyCommand_action));
             openurlCommand = new Command(new Action<object>(openurlCommand_action));
             inkCommand = new Command(new Action<object>(inkCommand_action));
-            soundTestCommand = new Command(new Action<object>(soundTestCommand_actionAsync));
+            playSoundCommand = new Command(async item => await PlaySoundAsync((SoundSetting)item));
+            resetSoundCommand = new Command(item => ((SoundSetting)item).Path = string.Empty);
             updateCommand = new Command(new Action<object>(updateCommand_action));
             showWindowCommand = new Command(new Action<object>(showWindowCommand_action));
             addBreackProcessCommand = new Command(new Action<object>(addBreackProcessCommand_action));
@@ -68,7 +122,10 @@ namespace ProjectEye.ViewModels
             string window = obj.ToString();
             if (window == "TipViewDesignWindow")
             {
-                WindowManager.CreateWindow(window, true, true);
+                if (!ReminderPreview.CanOpenDesigner) return;
+                var designer = WindowManager.CreateWindowInScreen(window, ReminderPreview.SelectedDisplay.Screen, true, true);
+                ((TipViewDesignViewModel)designer.DataContext).EditingTheme = ReminderPreview.SelectedTheme.ThemeName;
+                designer.Resources.MergedDictionaries.Add(ReminderPreview.GetPalette(ReminderPreview.SelectedTheme.ThemeName));
             }
             else
             {
@@ -132,32 +189,23 @@ namespace ProjectEye.ViewModels
 
         }
 
-        private void soundTestCommand_actionAsync(object obj)
+        private async Task PlaySoundAsync(SoundSetting setting)
         {
-            string path = "";
-            switch (obj.ToString())
+            if (previewPlaying) return;
+            previewPlaying = true;
+            try
             {
-                case "2":
-                    path = config.options.Tomato.WorkStartSoundPath;
-                    break;
-                case "3":
-                    path = config.options.Tomato.WorkEndSoundPath;
-                    break;
-                default:
-                    path = config.options.General.SoundPath;
-                    break;
+                if (!await sound.PreviewAsync(setting.Path))
+                {
+                    Modal((string)Application.Current.Resources["Lang_SettingsSoundPlaybackFailed"]);
+                }
             }
-            if (!string.IsNullOrEmpty(path))
+            finally
             {
-                bool resultTest = sound.Test(path);
-                Modal(resultTest ? $"{Application.Current.Resources["Lang_Success"]}" : $"{Application.Current.Resources["Lang_Failed"]}");
-            }
-            else
-            {
-                sound.Play();
-                Modal("Ding!");
+                previewPlaying = false;
             }
         }
+
         private void inkCommand_action(object obj)
         {
 
@@ -176,7 +224,20 @@ namespace ProjectEye.ViewModels
 
         private void applyCommand_action(object obj)
         {
-            string msg = "更新失败！请尝试重启程序或删除配置文件Config.xml！";
+            if (ReminderInterval.HasError || RestDuration.HasError || (Model.IsPreAlert && PreAlertLead.HasError))
+            {
+                SelectedSectionIndex = BreakReminderSection;
+                Modal((string)Application.Current.Resources["Lang_SettingsFixDuration"]);
+                return;
+            }
+            if (WorkDuration.HasError || ShortBreakDuration.HasError || LongBreakDuration.HasError)
+            {
+                SelectedSectionIndex = PomodoroSection;
+                Modal((string)Application.Current.Resources["Lang_SettingsFixDuration"]);
+                return;
+            }
+
+            string msg = (string)Application.Current.Resources["Lang_SettingsSaveFailed"];
             theme.HandleDarkMode();
             if (config.Save())
             {
@@ -193,6 +254,21 @@ namespace ProjectEye.ViewModels
                 }
                 //处理主题切换
                 theme.SetTheme(config.options.Style.Theme.ThemeName);
+                try
+                {
+                    if (ReminderPreview.SaveChanges()) mainService.CreateTipWindows();
+                }
+                catch (Exception error) when (error is IOException || error is UnauthorizedAccessException ||
+                    error is InvalidOperationException || error is Newtonsoft.Json.JsonException)
+                {
+                    LogHelper.Warning(error.ToString());
+                    mainService.CreateTipWindows();
+                    msg = (string)Application.Current.Resources["Lang_SettingsTextSaveFailed"];
+                }
+
+                Model.RefreshChoices(systemResources);
+                ReminderPreview.RefreshThemes();
+                RefreshPreview();
             }
             Modal(msg);
         }

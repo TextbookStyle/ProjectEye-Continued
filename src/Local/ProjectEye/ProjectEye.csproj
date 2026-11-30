@@ -142,6 +142,8 @@
     <Compile Include="Models\EyesTestModel.cs" />
     <Compile Include="Models\UI\UIDesignModel.cs" />
     <Compile Include="Models\UpdateModel.cs" />
+    <Compile Include="Models\DurationSetting.cs" />
+    <Compile Include="Models\SoundSetting.cs" />
     <Compile Include="Models\OptionsModel.cs" />
     <Compile Include="Models\StatisticModel.cs" />
     <Compile Include="Models\TipModel.cs" />
@@ -156,6 +158,7 @@
     <Compile Include="ViewModels\TipViewDesignViewModel.cs" />
     <Compile Include="ViewModels\UpdateViewModel.cs" />
     <Compile Include="ViewModels\OptionsViewModel.cs" />
+    <Compile Include="ViewModels\ReminderPreview.cs" />
     <Compile Include="ViewModels\StatisticViewModel.cs" />
     <Compile Include="ViewModels\TipViewModel.cs" />
     <Compile Include="ViewModels\ViewModelEventHandler.cs" />
@@ -168,6 +171,7 @@
     <Compile Include="Views\OptionsWindow.xaml.cs">
       <DependentUpon>OptionsWindow.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Views\TipLayoutRenderer.cs" />
     <Compile Include="Views\StatisticWindow.xaml.cs">
       <DependentUpon>StatisticWindow.xaml</DependentUpon>
     </Compile>

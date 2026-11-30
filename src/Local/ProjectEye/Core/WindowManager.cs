@@ -5,6 +5,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Windows.Interop;
+using Screen = System.Windows.Forms.Screen;
 using System.Windows;
 
 namespace ProjectEye.Core
@@ -26,130 +29,44 @@ namespace ProjectEye.Core
 
         //window
         #region 创建窗口
-        private static Window CreateWindow(string name, string screen, double left = -999999, double top = -999999, double width = -999999, double height = -999999, bool newViewModel = false)
+        private static Window CreateWindow(string name, Screen screen, bool fullscreen, bool newViewModel)
         {
-            //var selectWindow = GetWindowByScreen(name, screen);
-            //if (selectWindow != null)
-            //{
-            //    return selectWindow;
-            //}
             var viewModel = GetCreateViewModel(name, newViewModel);
+            var type = Type.GetType("ProjectEye.Views." + name);
+            var window = (Window)Activator.CreateInstance(type);
+            window.Uid = name;
+            window.DataContext = viewModel;
+            window.Closed += window_closed;
 
-            Type type = Type.GetType("ProjectEye.Views." + name);
-            Window objWindow = (Window)type.Assembly.CreateInstance(type.FullName);
-            objWindow.Uid = name;
-            objWindow.DataContext = viewModel;
-            objWindow.Closed += new EventHandler(window_closed);
-            if (left > -999999)
+            if (fullscreen)
             {
-                objWindow.Left = left;
-            }
-            if (top > -999999)
-            {
-                objWindow.Top = top;
-            }
-            if (width > -999999)
-            {
-                objWindow.Width = width;
-            }
-            if (height > -999999)
-            {
-                objWindow.Height = height;
-            }
-
-            if (viewModel != null)
-            {
-                var basicModel = viewModel as IViewModel;
-                if (basicModel != null)
+                SetScreenBounds(window, screen);
+                window.SourceInitialized += (sender, args) =>
                 {
-                    basicModel.ScreenName = screen.Replace("\\", "");
-                    basicModel.WindowInstance = objWindow;
-                    basicModel.OnChanged();
-                }
+                    var current = Screen.AllScreens.FirstOrDefault(item => item.DeviceName == screen.DeviceName);
+                    SetNativeBounds(window, (current ?? screen).Bounds);
+                };
             }
 
-            var windowModel = new WindowModel();
-            windowModel.window = objWindow;
-            windowModel.screen = screen;
-
-            windowList.Add(windowModel);
-            return objWindow;
-        }
-
-
-
-        /// <summary>
-        /// 在指定显示器上创建一个window（默认在主显示器）
-        /// </summary>
-        /// <param name="name">窗口类名</param>
-        /// <param name="screen">显示器</param>
-        /// <returns></returns>
-        public static Window CreateWindowInScreen(string name, System.Windows.Forms.Screen screen = null, bool isMaximized = false, bool newViewModel = false)
-        {
-
-            //var windowModel = GetWindowModel(name, screen.DeviceName);
-            //if (windowModel != null)
-            //{
-            //    //先销毁再创建
-            //    windowModel.window.Close();
-            //    windowList.Remove(windowModel);
-            //}
-            //创建
-
-            double left = -999999, top = -999999, width = -999999, height = -999999;
-            if (screen == null)
+            windowList.Add(new WindowModel { window = window, screen = screen.DeviceName });
+            if (viewModel is IViewModel basicModel)
             {
-                screen = System.Windows.Forms.Screen.PrimaryScreen;
+                basicModel.ScreenName = screen.DeviceName.Replace("\\", "");
+                basicModel.WindowInstance = window;
+                basicModel.OnChanged();
             }
-            if (isMaximized)
-            {
-                var size = GetSize(screen);
-                left = ToDips(screen.Bounds.Left, size.XDPI);
-                top = ToDips(screen.Bounds.Top, size.YDPI);
-
-                width = size.Width;
-                height = size.Height;
-            }
-            var window = CreateWindow(name,
-                screen.DeviceName,
-                left,
-                top,
-                width,
-                height,
-                newViewModel);
             return window;
         }
-        /// <summary>
-        /// 在所有显示器中创建一个窗口
-        /// </summary>
-        /// <param name="name">窗口类名</param>
-        /// <param name="isMaximized">是否全屏</param>
-        /// <returns></returns>
+
+        public static Window CreateWindowInScreen(string name, Screen screen = null, bool isMaximized = false, bool newViewModel = false)
+        {
+            return CreateWindow(name, screen ?? Screen.PrimaryScreen, isMaximized, newViewModel);
+        }
+
         public static Window[] CreateWindow(string name, bool isMaximized, bool newViewModel = false)
         {
-            int screenCount = System.Windows.Forms.Screen.AllScreens.Length;
-            var screens = System.Windows.Forms.Screen.AllScreens;
-            Window[] windows = new Window[screenCount];
-
-            for (int index = 0; index < screenCount; index++)
-            {
-                var screen = screens[index];
-                var size = GetSize(screen);
-                double width = -999999;
-                double height = -999999;
-                if (isMaximized)
-                {
-                    width = size.Width;
-                    height = size.Height;
-                }
-                double left = ToDips(screen.Bounds.Left, size.XDPI);
-                double top = ToDips(screen.Bounds.Top, size.YDPI);
-
-                var window = CreateWindow(name, screen.DeviceName, left, top, width, height, newViewModel);
-                windows[index] = window;
-
-            }
-            return windows;
+            return Screen.AllScreens
+                .Select(screen => CreateWindow(name, screen, isMaximized, newViewModel)).ToArray();
         }
         #endregion
 
@@ -167,20 +84,6 @@ namespace ProjectEye.Core
                 return window.ToArray();
             }
             return null;
-        }
-        /// <summary>
-        /// 获取窗口实例，如果没有找到则会创建
-        /// </summary>
-        /// <param name="name"></param>
-        /// <returns>成功返回窗口实例数组</returns>
-        public static Window[] GetCreateWindow(string name, bool isMaximized, bool newViewModel = false)
-        {
-            var window = GetWindows(name);
-            if (window == null)
-            {
-                window = CreateWindow(name, isMaximized, newViewModel);
-            }
-            return window;
         }
         /// <summary>
         /// 获取window通过窗口类名+显示器（驱动名称）查找
@@ -245,12 +148,13 @@ namespace ProjectEye.Core
                 return 0;
             }
 
+            RemoveWindow(name);
             foreach (var window in windows)
             {
+                window.Closed -= window_closed;
                 window.Close();
             }
             RemoveViewModel(name);
-            RemoveWindow(name);
             return windows.Length;
         }
         #endregion
@@ -285,84 +189,101 @@ namespace ProjectEye.Core
         }
         #endregion
 
-        #region 在所有显示器中刷新一个窗口
-        /// <summary>
-        /// 在所有显示器中刷新一个窗口，如果在某个显示器中没有实例则会创建。跳过主显示器。
-        /// </summary>
-        /// <param name="name"></param>
-        public static void UpdateAllScreensWindow(string name, bool isMaximized)
+        public static Window[] RefreshTipWindows()
         {
-            var screens = System.Windows.Forms.Screen.AllScreens;
-            var mainScreen = System.Windows.Forms.Screen.PrimaryScreen;
+            var screens = Screen.AllScreens;
+            var current = windowList.Where(model => model.window.Uid == "TipWindow").ToArray();
+            var wasVisible = current.Any(model => model.window.IsVisible);
+            var windows = new List<Window>();
             foreach (var screen in screens)
             {
-                //跳过主显示器
-                if (mainScreen != screen)
+                var window = GetWindowByScreen("TipWindow", screen.DeviceName);
+                if (window == null)
                 {
-                    var window = GetWindowByScreen(name, screen.DeviceName);
-                    if (window != null)
+                    var tip = (Project1.UI.Controls.Project1UIWindow)CreateWindowInScreen("TipWindow", screen, true);
+                    if (wasVisible)
                     {
-                        window.Left = screen.Bounds.Left;
-                        window.Top = screen.Bounds.Top;
-                        window.Width = screen.Bounds.Width;
-                        window.Height = screen.Bounds.Height;
+                        tip.WShow();
                     }
-                    else
-                    {
-                        CreateWindowInScreen(name, screen, isMaximized);
-                    }
+                    window = tip;
                 }
+                else
+                {
+                    SetScreenBounds(window, screen);
+                    ((TipViewModel)window.DataContext).RefreshLayout(window, screen.DeviceName.Replace("\\", ""));
+                }
+                windows.Add(window);
+            }
+
+            foreach (var model in current.Where(model => !screens.Any(screen => screen.DeviceName == model.screen)))
+            {
+                windowList.Remove(model);
+                model.window.Closed -= window_closed;
+                model.window.Close();
+            }
+            return windows.ToArray();
+        }
+
+        private static void SetScreenBounds(Window window, Screen screen)
+        {
+            var bounds = screen.Bounds;
+            var size = GetSize(screen);
+            window.WindowStartupLocation = WindowStartupLocation.Manual;
+            window.Left = bounds.Left * 96.0 / size.XDPI;
+            window.Top = bounds.Top * 96.0 / size.YDPI;
+            window.Width = size.Width;
+            window.Height = size.Height;
+            SetNativeBounds(window, bounds);
+        }
+
+        private static void SetNativeBounds(Window window, System.Drawing.Rectangle bounds)
+        {
+            var handle = new WindowInteropHelper(window).Handle;
+            if (handle != IntPtr.Zero)
+            {
+                const uint noZOrder = 0x0004;
+                const uint noActivate = 0x0010;
+                SetWindowPos(handle, IntPtr.Zero, bounds.Left, bounds.Top, bounds.Width, bounds.Height, noZOrder | noActivate);
             }
         }
-        #endregion
 
-        #region 获得显示器宽高dips
+        [DllImport("user32.dll")]
+        private static extern bool SetWindowPos(IntPtr hwnd, IntPtr insertAfter, int x, int y, int width, int height, uint flags);
+
         public class Size
         {
             public double Width { get; set; }
             public double Height { get; set; }
             public uint XDPI { get; set; }
             public uint YDPI { get; set; }
-
-        }
-        public static Size GetSize(System.Windows.Forms.Screen screen)
-        {
-            //uint xDpi, yDpi;
-            ScreenExtensions.Dpi dpi = screen.GetDpi(DpiType.Effective);
-            var size = new Size();
-            size.Width = screen.Bounds.Width / (dpi.x / 96.0);
-            size.Height = screen.Bounds.Height / (dpi.y / 96.0);
-            size.XDPI = dpi.x;
-            size.YDPI = dpi.y;
-            return size;
-        }
-        #endregion
-
-        #region 计算dips
-        public enum DpiDirection
-        {
-            X,
-            Y
-        }
-        public static double ToDips(System.Windows.Forms.Screen screen, double value, DpiDirection dpiDirection = DpiDirection.X)
-        {
-            ScreenExtensions.Dpi dpi = screen.GetDpi(DpiType.Effective);
-
-            return value / (dpiDirection == DpiDirection.X ? dpi.x : dpi.y / 96.0);
         }
 
-        public static double ToDips(double value, uint dpi)
+        public static Size GetSize(Screen screen)
         {
-            return value / (dpi / 96.0);
+            var dpi = screen.GetDpi(DpiType.Effective);
+            return new Size
+            {
+                Width = screen.Bounds.Width * 96.0 / dpi.x,
+                Height = screen.Bounds.Height * 96.0 / dpi.y,
+                XDPI = dpi.x,
+                YDPI = dpi.y
+            };
         }
-        #endregion
 
         //window event
         #region 窗口被关闭event
         private static void window_closed(object sender, EventArgs e)
         {
-            var window = sender as Window;
-            Close(window.Uid);
+            var window = (Window)sender;
+            var model = windowList.FirstOrDefault(item => item.window == window);
+            if (model != null)
+            {
+                windowList.Remove(model);
+                if (Close(window.Uid) == 0)
+                {
+                    RemoveViewModel(window.Uid);
+                }
+            }
         }
         #endregion
 

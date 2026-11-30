@@ -5,7 +5,6 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
-using System.Windows;
 
 namespace ProjectEye.Core.Service
 {
@@ -38,13 +37,14 @@ namespace ProjectEye.Core.Service
         /// </summary>
         public bool IsMigrated { get; set; } = false;
         private readonly string xmlPath;
-        private readonly App app;
         private readonly BackgroundWorkerService backgroundWorker;
         private XmlExtensions xml;
         /// <summary>
         /// 统计数据锁
         /// </summary>
-        private object statisticLocker = new object();
+        private readonly object statisticLocker = new object();
+        private readonly Dictionary<DateTime, DailyChanges> pending = new Dictionary<DateTime, DailyChanges>();
+        private bool saveQueued;
         //存放文件夹
         private readonly string dir = "Data";
         //统计数据
@@ -56,20 +56,29 @@ namespace ProjectEye.Core.Service
         /// <summary>
         /// 今日数据
         /// </summary>
-        private StatisticModel todayStatistic;
+        private StatisticModel savedToday;
         /// <summary>
         /// 工作时间测量器
         /// </summary>
-        System.Diagnostics.Stopwatch workWatcher;
+        private readonly Stopwatch workWatcher = new Stopwatch();
 
         private double cacheWorkTotalMinutes;
-        public StatisticService(
-            App app,
-            BackgroundWorkerService backgroundWorker)
+
+        private struct DailyChanges
         {
-            this.app = app;
+            public double WorkingTime;
+            public double ResetTime;
+            public int SkipCount;
+            public int TomatoCount;
+            public int TomatoRestarts;
+
+            public bool HasEyeData => WorkingTime != 0 || ResetTime != 0 || SkipCount != 0;
+            public bool HasTomatoData => TomatoCount != 0 || TomatoRestarts != 0;
+        }
+
+        public StatisticService(BackgroundWorkerService backgroundWorker)
+        {
             this.backgroundWorker = backgroundWorker;
-            this.app.Exit += app_Exit;
             statisticList = new StatisticListModel();
             statisticList.Data = new List<StatisticModel>();
             xmlPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,
@@ -78,25 +87,23 @@ namespace ProjectEye.Core.Service
         }
 
 
-        private void app_Exit(object sender, ExitEventArgs e)
-        {
-            Save();
-        }
-
         public void Init()
         {
-            workWatcher = new Stopwatch();
-            backgroundWorker.AddAction(() =>
+            backgroundWorker.Enqueue(MigrateXMLDataToDb);
+            backgroundWorker.Enqueue(() =>
             {
-                //迁移旧版本的XML数据
-                MigrateXMLDataToDb();
-                //创建本月数据
-                CreateMonthlyItems();
-                //获取设置今日数据
-                todayStatistic = FindCreate();
+                var date = DateTime.Today;
+                CreateMonthlyItems(date);
+                using (var db = new StatisticContext())
+                {
+                    var saved = db.Statistics.FirstOrDefault(item => item.Date == date);
+                    lock (statisticLocker)
+                    {
+                        savedToday = saved;
+                    }
+                }
             });
 
-            backgroundWorker.Run();
             //开始计时
             ResetStatisticTime();
         }
@@ -121,20 +128,16 @@ namespace ProjectEye.Core.Service
 
                     if (statisticList != null && statisticList.Data != null && statisticList.Data.Count > 0)
                     {
-                        using (var db = new StatisticContext())
+                        StatisticContext.Write(db =>
                         {
-                            foreach (var item in statisticList.Data)
-                            {
-                                db.Statistics.Add(item);
-                            }
-                            db.SaveChanges();
-                            //备份数据文件
-                            File.Copy(xmlPath, xmlPath + ".migrate.backup");
-                            //删除原数据文件
-                            File.Delete(xmlPath);
-                            //迁移标记文件，在用户收到迁移提示后将删除
-                            File.WriteAllText(xmlPath + ".migrate.mark", "");
-                        }
+                            db.Statistics.AddRange(statisticList.Data);
+                        });
+                        //备份数据文件
+                        File.Copy(xmlPath, xmlPath + ".migrate.backup");
+                        //删除原数据文件
+                        File.Delete(xmlPath);
+                        //迁移标记文件，在用户收到迁移提示后将删除
+                        File.WriteAllText(xmlPath + ".migrate.mark", "");
                     }
 
                 }
@@ -156,10 +159,6 @@ namespace ProjectEye.Core.Service
         #endregion
 
         #region 创建本月数据
-        private void CreateMonthlyItems()
-        {
-            CreateMonthlyItems(DateTime.Now);
-        }
         /// <summary>
         /// 创建本月的数据
         /// </summary>
@@ -167,7 +166,7 @@ namespace ProjectEye.Core.Service
         {
             int days = DateTime.DaysInMonth(dateTime.Year, dateTime.Month);
             int today = dateTime.Day;
-            using (var db = new StatisticContext())
+            StatisticContext.Write(db =>
             {
                 for (int i = 0; i < days; i++)
                 {
@@ -184,8 +183,7 @@ namespace ProjectEye.Core.Service
                         });
                     }
                 }
-                db.SaveChanges();
-            }
+            });
         }
         #endregion
 
@@ -197,85 +195,42 @@ namespace ProjectEye.Core.Service
         /// <param name="value">增加的值(可以为负数)</param>
         public void Add(StatisticType type, double value)
         {
-            switch (type)
+            var date = DateTime.Today;
+            lock (statisticLocker)
             {
-                case StatisticType.WorkingTime:
-                    todayStatistic.WorkingTime += value;
-                    break;
-                case StatisticType.ResetTime:
-                    todayStatistic.ResetTime = Math.Round(todayStatistic.ResetTime + value / 60, 2);
-                    break;
-                case StatisticType.SkipCount:
-                    todayStatistic.SkipCount += (int)value;
-                    break;
-            }
-            if (todayStatistic == null ||
-                todayStatistic.Date.Date != DateTime.Now.Date)
-            {
-                //更新日期数据
-                todayStatistic = FindCreate(DateTime.Now.Date);
-            }
-        }
-        #endregion
-
-        #region 查找日期数据,如果不存在则创建
-        public StatisticModel FindCreate()
-        {
-            return FindCreate(DateTime.Now.Date);
-        }
-        /// <summary>
-        /// 查找日期数据,如果不存在则创建
-        /// </summary>
-        /// <param name="date"></param>
-        /// <returns></returns>
-        public StatisticModel FindCreate(DateTime date)
-        {
-            if (date.Date == DateTime.Now.Date &&
-                todayStatistic != null &&
-                todayStatistic.Date == date.Date)
-            {
-                //当日
-                return todayStatistic;
-            }
-            else
-            {
-                //非当日从数据库中查找
-                using (var db = new StatisticContext())
+                pending.TryGetValue(date, out var changes);
+                switch (type)
                 {
-                    var res = db.Statistics.Where(m => m.Date == date.Date);
-                    if (res.Count() == 0)
-                    {
-                        //数据库中没有时则创建
-                        var dateData = GetNewdayData(date);
-                        db.Statistics.Add(dateData);
-                        db.SaveChanges();
-                        return dateData;
-                    }
-                    else
-                    {
-                        return res.ToList().FirstOrDefault();
-                    }
+                    case StatisticType.WorkingTime:
+                        changes.WorkingTime += value;
+                        break;
+                    case StatisticType.ResetTime:
+                        changes.ResetTime = Math.Round(changes.ResetTime + value / 60, 2);
+                        break;
+                    case StatisticType.SkipCount:
+                        changes.SkipCount += (int)value;
+                        break;
                 }
+                pending[date] = changes;
             }
         }
 
-        #endregion
-
-        #region 获取一个初始的指定日期统计模型数据
-        /// <summary>
-        /// 获取一个初始的指定日期统计模型数据
-        /// </summary>
-        /// <param name="date">日期，留空为当日</param>
-        /// <returns></returns>
-        private StatisticModel GetNewdayData(DateTime date = default)
+        internal void RecordTomato(bool restart)
         {
-            return new StatisticModel()
+            var date = DateTime.Today;
+            lock (statisticLocker)
             {
-                Date = date.Date,
-                ResetTime = 0,
-                SkipCount = 0,
-                WorkingTime = 0
-            };
+                pending.TryGetValue(date, out var changes);
+                if (restart)
+                {
+                    changes.TomatoRestarts++;
+                }
+                else
+                {
+                    changes.TomatoCount++;
+                }
+                pending[date] = changes;
+            }
         }
         #endregion
 
@@ -285,23 +240,97 @@ namespace ProjectEye.Core.Service
         /// </summary>
         public void Save()
         {
-            backgroundWorker.AddAction(() =>
+            lock (statisticLocker)
             {
-                if (todayStatistic == null)
+                if (saveQueued || pending.Count == 0)
                 {
-                    todayStatistic = FindCreate();
+                    return;
                 }
-                using (var db = new StatisticContext())
+                saveQueued = true;
+            }
+            backgroundWorker.Enqueue(SavePendingChanges);
+        }
+
+        private void SavePendingChanges()
+        {
+            Dictionary<DateTime, DailyChanges> changesToSave;
+            lock (statisticLocker)
+            {
+                saveQueued = false;
+                if (pending.Count == 0)
                 {
-                    //var item = db.Statistics.Where(m => m.Date == todayStatistic.Date).Single();
-                    var item = (from c in db.Statistics where c.Date == todayStatistic.Date select c).FirstOrDefault();
-                    item.ResetTime = todayStatistic.ResetTime;
-                    item.SkipCount = todayStatistic.SkipCount;
-                    item.WorkingTime = todayStatistic.WorkingTime;
-                    db.SaveChanges();
+                    return;
+                }
+                changesToSave = new Dictionary<DateTime, DailyChanges>(pending);
+            }
+
+            StatisticModel saved = null;
+            var today = DateTime.Today;
+            StatisticContext.Write(db =>
+            {
+                foreach (var entry in changesToSave)
+                {
+                    var date = entry.Key;
+                    var changes = entry.Value;
+                    if (changes.HasEyeData)
+                    {
+                        var item = db.Statistics.FirstOrDefault(row => row.Date == date)
+                            ?? db.Statistics.Add(new StatisticModel { Date = date });
+                        item.WorkingTime += changes.WorkingTime;
+                        item.ResetTime = Math.Round(item.ResetTime + changes.ResetTime, 2);
+                        item.SkipCount += changes.SkipCount;
+                        if (date == today)
+                        {
+                            saved = item;
+                        }
+                    }
+                    if (changes.HasTomatoData)
+                    {
+                        var item = db.Tomatos.FirstOrDefault(row => row.Date == date)
+                            ?? db.Tomatos.Add(new TomatoModel { Date = date });
+                        item.TomatoCount += changes.TomatoCount;
+                        item.RestartCount += changes.TomatoRestarts;
+                    }
                 }
             });
-            backgroundWorker.Run();
+
+            lock (statisticLocker)
+            {
+                if (saved != null)
+                {
+                    savedToday = saved;
+                }
+                // 只清除已写入的增量，保留写入过程中新增的记录。
+                foreach (var entry in changesToSave)
+                {
+                    var remaining = pending[entry.Key];
+                    var savedChanges = entry.Value;
+                    remaining.WorkingTime -= savedChanges.WorkingTime;
+                    remaining.ResetTime = Math.Round(remaining.ResetTime - savedChanges.ResetTime, 2);
+                    remaining.SkipCount -= savedChanges.SkipCount;
+                    remaining.TomatoCount -= savedChanges.TomatoCount;
+                    remaining.TomatoRestarts -= savedChanges.TomatoRestarts;
+                    if (remaining.HasEyeData || remaining.HasTomatoData)
+                    {
+                        pending[entry.Key] = remaining;
+                    }
+                    else
+                    {
+                        pending.Remove(entry.Key);
+                    }
+                }
+            }
+        }
+
+        internal bool HasPendingChanges
+        {
+            get
+            {
+                lock (statisticLocker)
+                {
+                    return pending.Count != 0;
+                }
+            }
         }
         #endregion
 
@@ -355,7 +384,20 @@ namespace ProjectEye.Core.Service
         #region 获取今日数据
         public StatisticModel GetTodayData()
         {
-            return todayStatistic;
+            var date = DateTime.Today;
+            lock (statisticLocker)
+            {
+                pending.TryGetValue(date, out var changes);
+                var saved = savedToday?.Date == date ? savedToday : null;
+                return new StatisticModel
+                {
+                    ID = saved?.ID ?? 0,
+                    Date = date,
+                    WorkingTime = (saved?.WorkingTime ?? 0) + changes.WorkingTime,
+                    ResetTime = Math.Round((saved?.ResetTime ?? 0) + changes.ResetTime, 2),
+                    SkipCount = (saved?.SkipCount ?? 0) + changes.SkipCount
+                };
+            }
         }
         #endregion
 
@@ -366,9 +408,8 @@ namespace ProjectEye.Core.Service
         /// <param name="year">年</param>
         /// <param name="month">月</param>
         /// <returns></returns>
-        public List<StatisticModel> GetData(int year = 0, int month = 0)
+        public List<StatisticModel> GetData(int year = 0, int month = 0, bool allowUnavailable = true)
         {
-            var result = new List<StatisticModel>();
             if (year == 0)
             {
                 year = DateTime.Now.Year;
@@ -377,11 +418,9 @@ namespace ProjectEye.Core.Service
             {
                 month = DateTime.Now.Month;
             }
-            using (var db = new StatisticContext())
-            {
-                result = db.Statistics.Where(m => m.Date.Year == year && m.Date.Month == month).OrderBy(m => m.Date).ToList();
-            }
-            return result;
+            return StatisticContext.ReadRows(db =>
+                db.Statistics.Where(m => m.Date.Year == year && m.Date.Month == month).OrderBy(m => m.Date).ToList(),
+                allowUnavailable);
         }
         #endregion
 
@@ -394,17 +433,15 @@ namespace ProjectEye.Core.Service
         /// <returns></returns>
         public List<StatisticModel> GetData(DateTime startDate, DateTime endDate)
         {
-            var result = new List<StatisticModel>();
             startDate = startDate.AddDays(-1);
-            using (var db = new StatisticContext())
+            return StatisticContext.ReadRows(db =>
             {
                 if (db.Statistics.Where(m => m.Date == endDate.Date).Count() == 0)
                 {
                     CreateMonthlyItems(endDate);
                 }
-                result = db.Statistics.Where(m => m.Date > startDate && m.Date <= endDate).OrderBy(m => m.Date).ToList();
-            }
-            return result;
+                return db.Statistics.Where(m => m.Date > startDate && m.Date <= endDate).OrderBy(m => m.Date).ToList();
+            });
         }
         #endregion
 

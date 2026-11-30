@@ -1,12 +1,5 @@
 ﻿
 using Project1.UI.Controls.Commands;
-using Project1.UI.Controls.Enums;
-using System;
-using System.Collections.Generic;
-using System.Diagnostics;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -41,7 +34,7 @@ namespace Project1.UI.Controls
 
         private void OnClearTextCommand(object sender, ExecutedRoutedEventArgs e)
         {
-            KeyText = string.Empty;
+            SetCurrentValue(KeyTextProperty, string.Empty);
         }
 
         protected override void OnMouseDown(MouseButtonEventArgs e)
@@ -49,20 +42,36 @@ namespace Project1.UI.Controls
             base.OnMouseDown(e);
             Focus();
         }
-        protected override void OnKeyDown(KeyEventArgs e)
+        protected override void OnPreviewKeyDown(KeyEventArgs e)
         {
-            base.OnKeyDown(e);
-            string key;
-            if (e.KeyboardDevice.Modifiers == ModifierKeys.Control && e.Key != Key.LeftCtrl)
+            base.OnPreviewKeyDown(e);
+            var key = e.Key == Key.System ? e.SystemKey : e.Key;
+            var modifiers = e.KeyboardDevice.Modifiers;
+            if (key == Key.Tab && (modifiers == ModifierKeys.None || modifiers == ModifierKeys.Shift))
             {
-                key = "CTRL + " + e.Key.ToString();
+                return;
             }
-            else
+
+            e.Handled = true;
+            if (IsShortcutKey(key) && (modifiers & ModifierKeys.Windows) == 0)
             {
-                key = e.Key.ToString();
+                SetCurrentValue(KeyTextProperty, FormatShortcut(key, modifiers));
             }
-            KeyText = key;
         }
 
+        public static bool IsShortcutKey(Key key)
+        {
+            return key != Key.None && key != Key.System && key != Key.LeftCtrl && key != Key.RightCtrl &&
+                key != Key.LeftShift && key != Key.RightShift && key != Key.LeftAlt && key != Key.RightAlt &&
+                key != Key.LWin && key != Key.RWin && key != Key.ImeProcessed && key != Key.DeadCharProcessed &&
+                KeyInterop.VirtualKeyFromKey(key) != 0;
+        }
+
+        public static string FormatShortcut(Key key, ModifierKeys modifiers)
+        {
+            return ((modifiers & ModifierKeys.Control) != 0 ? "CTRL + " : "") +
+                ((modifiers & ModifierKeys.Shift) != 0 ? "SHIFT + " : "") +
+                ((modifiers & ModifierKeys.Alt) != 0 ? "ALT + " : "") + key;
+        }
     }
 }

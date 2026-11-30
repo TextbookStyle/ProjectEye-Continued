@@ -4,6 +4,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Media;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Resources;
 
@@ -15,6 +16,7 @@ namespace ProjectEye.Core.Service
     /// </summary>
     public class SoundService : IService
     {
+        private const string DefaultSoundResource = "/ProjectEye;component/Resources/relentless.wav";
         private readonly ConfigService config;
         private Dictionary<SoundType, SoundPlayer> players;
         public SoundService(ConfigService config)
@@ -34,12 +36,10 @@ namespace ProjectEye.Core.Service
             players.Add(SoundType.RestOverSound, new SoundPlayer());
             players.Add(SoundType.TomatoWorkStartSound, new SoundPlayer());
             players.Add(SoundType.TomatoWorkEndSound, new SoundPlayer());
-            players.Add(SoundType.Other, new SoundPlayer());
 
             players[SoundType.RestOverSound].LoadCompleted += Player_LoadCompleted;
             players[SoundType.TomatoWorkStartSound].LoadCompleted += Player_LoadCompleted;
             players[SoundType.TomatoWorkEndSound].LoadCompleted += Player_LoadCompleted;
-            players[SoundType.Other].LoadCompleted += Player_LoadCompleted;
 
             LoadConfigSound();
 
@@ -101,7 +101,7 @@ namespace ProjectEye.Core.Service
                     //播放声音失败，可能是加载了不支持或损坏的文件
                     LogHelper.Warning(ec.ToString());
                     //切换到默认音效
-                    LoadSound();
+                    LoadSound(soundType);
                 }
             }
             return false;
@@ -152,7 +152,7 @@ namespace ProjectEye.Core.Service
             if (string.IsNullOrEmpty(path))
             {
                 isDefault = true;
-                path = "/ProjectEye;component/Resources/relentless.wav";
+                path = DefaultSoundResource;
             }
             bool loadResult = Load(soundType, path, isDefault);
             //加载音效失败
@@ -160,30 +160,34 @@ namespace ProjectEye.Core.Service
             {
                 //加载自定义音效失败
                 //尝试加载默认音效
-                LoadSound();
+                LoadSound(soundType);
             }
         }
         #endregion
 
-        #region 测试外部音效
-        /// <summary>
-        /// 测试外部音效
-        /// </summary>
-        /// <param name="file"></param>
-        /// <returns></returns>
-        public bool Test(string file)
+        public async Task<bool> PreviewAsync(string file)
         {
-
-            if (Load(SoundType.Other, file, false))
+            try
             {
-                if (Play(SoundType.Other))
+                bool useDefault = string.IsNullOrEmpty(file);
+                using (var stream = useDefault
+                    ? Application.GetResourceStream(new Uri(DefaultSoundResource, UriKind.Relative)).Stream
+                    : null)
+                using (var player = useDefault ? new SoundPlayer(stream) : new SoundPlayer(file))
                 {
-                    return true;
+                    await Task.Run(() =>
+                    {
+                        player.Load();
+                        player.PlaySync();
+                    });
                 }
+                return true;
             }
-            return false;
-
+            catch (Exception error)
+            {
+                LogHelper.Warning(error.ToString());
+                return false;
+            }
         }
-        #endregion
     }
 }

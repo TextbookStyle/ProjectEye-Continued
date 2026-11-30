@@ -64,6 +64,7 @@
     <sys:String x:Key="Lang_Variablesdescription">Variables: {t}-countdown,{twt}-today's total work time,{trt}-today's total break time,{tsc}-today's skip count</sys:String>
 
     <sys:String x:Key="Lang_Hotkeys">Hotkeys</sys:String>
+    <sys:String x:Key="Lang_HotkeyScope">Use these shortcuts to start or skip a break while the reminder is waiting for your choice.</sys:String>
     <sys:String x:Key="Lang_Pleasepressakey">Please press a key</sys:String>
 
 
@@ -213,4 +214,73 @@
     <sys:String x:Key="Lang_Learnmore">Learn more</sys:String>
     <sys:String x:Key="Lang_HandleTimeoutAutoRest">Choose to rest while timeout</sys:String>
 
+    <sys:String x:Key="Lang_SettingsAbout">About</sys:String>
+    <sys:String x:Key="Lang_SettingsAddProcess">Add process</sys:String>
+    <sys:String x:Key="Lang_SettingsAppThemeHint">Changes the theme for Project Eye when applied.</sys:String>
+    <sys:String x:Key="Lang_SettingsAppearance">Appearance &amp; displays</sys:String>
+    <sys:String x:Key="Lang_SettingsAskHint">Show the rest and skip buttons before a break starts.</sys:String>
+    <sys:String x:Key="Lang_SettingsBreakBehavior">Reminder behavior</sys:String>
+    <sys:String x:Key="Lang_SettingsBreaks">Break reminders</sys:String>
+    <sys:String x:Key="Lang_SettingsCountdown">Show countdown</sys:String>
+    <sys:String x:Key="Lang_SettingsCountdownHint">Switch off to preview the waiting state.</sys:String>
+    <sys:String x:Key="Lang_SettingsCreateShortcut">Create shortcut</sys:String>
+    <sys:String x:Key="Lang_SettingsDarkEnd">Dark theme ends</sys:String>
+    <sys:String x:Key="Lang_SettingsDarkStart">Dark theme starts</sys:String>
+    <sys:String x:Key="Lang_SettingsDesktopShortcut">Desktop shortcut</sys:String>
+    <sys:String x:Key="Lang_SettingsDisplay">Display</sys:String>
+    <sys:String x:Key="Lang_SettingsDisplayLabel">{0} · {1} × {2}{3}</sys:String>
+    <sys:String x:Key="Lang_SettingsPrimaryDisplay" xml:space="preserve"> · Primary</sys:String>
+    <sys:String x:Key="Lang_SettingsDoNotDisturb">Do not disturb</sys:String>
+    <sys:String x:Key="Lang_SettingsDraftHint">Apply your reminder text changes to open the layout editor.</sys:String>
+    <sys:String x:Key="Lang_SettingsEditLayout">Edit layout</sys:String>
+    <sys:String x:Key="Lang_SettingsFeedbackLabel">Feedback</sys:String>
+    <sys:String x:Key="Lang_SettingsHelpLabel">Help</sys:String>
+    <sys:String x:Key="Lang_SettingsLongBreak">Long break</sys:String>
+    <sys:String x:Key="Lang_SettingsOpen">Open</sys:String>
+    <sys:String x:Key="Lang_SettingsOpenPreview">Open preview</sys:String>
+    <sys:String x:Key="Lang_SettingsPassThroughHint">When the rest and skip buttons are off, clicks can reach apps behind the reminder.</sys:String>
+    <sys:String x:Key="Lang_SettingsPomodoro">Pomodoro timer</sys:String>
+    <sys:String x:Key="Lang_SettingsPomodoroBehavior">Reminders and interaction</sys:String>
+    <sys:String x:Key="Lang_SettingsPopupMessage">Message</sys:String>
+    <sys:String x:Key="Lang_SettingsPopupSubtitle">Subtitle</sys:String>
+    <sys:String x:Key="Lang_SettingsPopupTitle">Title</sys:String>
+    <sys:String x:Key="Lang_SettingsPreAlert">Advance notification</sys:String>
+    <sys:String x:Key="Lang_SettingsPreAlertHint">Show a notification before the full-screen reminder.</sys:String>
+    <sys:String x:Key="Lang_SettingsPreAlertLead">Lead time</sys:String>
+    <sys:String x:Key="Lang_SettingsPreviewShortcut">Full-screen reminder appearance</sys:String>
+    <sys:String x:Key="Lang_SettingsPreviewShortcutHint">See the reminder layout and text for each display.</sys:String>
+    <sys:String x:Key="Lang_SettingsPreviewTheme">Preview theme</sys:String>
+    <sys:String x:Key="Lang_SettingsPreviewThemeHint">View and edit the reminder layout for this theme.</sys:String>
+    <sys:String x:Key="Lang_SettingsReminderPreview">Break screen preview</sys:String>
+    <sys:String x:Key="Lang_SettingsReminderText">Reminder text</sys:String>
+    <sys:String x:Key="Lang_SettingsReminderTextHint">{t} displays the reminder interval in minutes. Apply to save for the selected theme and display.</sys:String>
+    <sys:String x:Key="Lang_SettingsRemoveProcess">Remove selected process</sys:String>
+    <sys:String x:Key="Lang_SettingsResetShortcut">Start break</sys:String>
+    <sys:String x:Key="Lang_SettingsResources">Help and feedback</sys:String>
+    <sys:String x:Key="Lang_SettingsRestImage">Break time illustration</sys:String>
+    <sys:String x:Key="Lang_SettingsRestartShortcut">Skip break</sys:String>
+    <sys:String x:Key="Lang_SettingsSaveFailed">Settings could not be saved. Make sure the Project Eye folder is writable, then try again.</sys:String>
+    <sys:String x:Key="Lang_SettingsTextSaveFailed">App settings were saved. Some reminder text could not be saved. Your drafts are still available to retry.</sys:String>
+    <sys:String x:Key="Lang_SettingsShortBreak">Short break</sys:String>
+    <sys:String x:Key="Lang_SettingsSkipImage">Skipped breaks illustration</sys:String>
+    <sys:String x:Key="Lang_SettingsSoundFile">Custom sound</sys:String>
+    <sys:String x:Key="Lang_SettingsSourceLabel">Source code</sys:String>
+    <sys:String x:Key="Lang_SettingsStatisticsHint">Record screen time, break time, and skipped breaks.</sys:String>
+    <sys:String x:Key="Lang_SettingsStatisticsImages">Statistics illustrations</sys:String>
+    <sys:String x:Key="Lang_SettingsSystem">System and language</sys:String>
+    <sys:String x:Key="Lang_SettingsThemeAndMotion">App theme and animation</sys:String>
+    <sys:String x:Key="Lang_SettingsTimerShortcuts">Break shortcuts</sys:String>
+    <sys:String x:Key="Lang_SettingsTiming">Timing</sys:String>
+    <sys:String x:Key="Lang_SettingsUpdates">Updates</sys:String>
+    <sys:String x:Key="Lang_SettingsVersion">Version and updates</sys:String>
+    <sys:String x:Key="Lang_SettingsView">View</sys:String>
+    <sys:String x:Key="Lang_SettingsWorkImage">Screen time illustration</sys:String>
+    <sys:String x:Key="Lang_SettingsCountdownReserved">{countdown} is reserved for the countdown. Remove it from the reminder text.</sys:String>
+    <sys:String x:Key="Lang_SettingsChooseAudio">Choose audio…</sys:String>
+    <sys:String x:Key="Lang_SettingsWavFilter">WAV audio files (*.wav)|*.wav</sys:String>
+    <sys:String x:Key="Lang_SettingsPlaySound">Play</sys:String>
+    <sys:String x:Key="Lang_SettingsResetSound">Restore default</sys:String>
+    <sys:String x:Key="Lang_SettingsSoundPlaybackFailed">Could not play this sound. Choose a playable WAV file or restore the default.</sys:String>
+    <sys:String x:Key="Lang_SettingsDurationRange">Enter a whole number from {0} to {1}.</sys:String>
+    <sys:String x:Key="Lang_SettingsFixDuration">Correct the highlighted timing inputs before applying.</sys:String>
 </ResourceDictionary>

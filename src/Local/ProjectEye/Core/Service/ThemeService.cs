@@ -1,9 +1,11 @@
 ﻿using Project1.UI.Controls.Models;
 using Project1.UI.Cores;
+using Newtonsoft.Json;
 using ProjectEye.Models.UI;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Windows.Media;
 
@@ -126,12 +128,12 @@ namespace ProjectEye.Core.Service
         }
 
         /// <summary>
-        /// 创建默认的提示界面布局UI
+        /// 读取当前屏幕的提示布局，按屏幕尺寸调整位置。
         /// </summary>
         /// <param name="themeName">主题名</param>
         /// <param name="screenName">屏幕名称</param>
         /// <returns></returns>
-        public UIDesignModel GetCreateDefaultTipWindowUI(
+        public UIDesignModel LoadTipWindowUI(
             string themeName,
             string screenName)
         {
@@ -152,9 +154,82 @@ namespace ProjectEye.Core.Service
             }
 
             var screenSize = WindowManager.GetSize(screen);
+            var layout = ReadTipWindowUI(themeName, screenName);
+            if (layout != null)
+            {
+                layout.FitToScreen(screenSize.Width, screenSize.Height);
+                return layout;
+            }
+            return CreateDefaultTipWindowUI(themeName, screenSize);
+        }
 
+        internal void SaveReminderText(string themeName, string screenName, string text)
+        {
+            screenName = screenName.Replace("\\", "");
+            string path = GetTipLayoutPath(themeName, screenName);
+            var layout = FileHelper.Exists(path)
+                ? JsonConvert.DeserializeObject<UIDesignModel>(FileHelper.Read(path))
+                : LoadTipWindowUI(themeName, screenName);
+            if (layout?.ContainerAttr == null || layout.Elements == null)
+            {
+                throw new InvalidOperationException("The saved reminder layout is invalid.");
+            }
+            var textElement = layout.FindReminderText();
+            if (textElement == null)
+            {
+                throw new InvalidOperationException("The layout no longer contains a reminder text element.");
+            }
+            textElement.Text = text;
+            string destination = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, path);
+            Directory.CreateDirectory(Path.GetDirectoryName(destination));
+            string temporary = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            try
+            {
+                File.WriteAllText(temporary, JsonConvert.SerializeObject(layout));
+                if (File.Exists(destination))
+                {
+                    File.Replace(temporary, destination, null);
+                }
+                else
+                {
+                    File.Move(temporary, destination);
+                }
+            }
+            finally
+            {
+                File.Delete(temporary);
+            }
+        }
+
+        private static string GetTipLayoutPath(string themeName, string screenName)
+        {
+            return $"UI\\{themeName}_{screenName}.json";
+        }
+
+        private static UIDesignModel ReadTipWindowUI(string themeName, string screenName)
+        {
+            try
+            {
+                var layout = JsonConvert.DeserializeObject<UIDesignModel>(FileHelper.Read(GetTipLayoutPath(themeName, screenName)));
+                if (layout?.ContainerAttr != null && layout.Elements != null)
+                {
+                    return layout;
+                }
+            }
+            catch (Exception error) when (error is JsonException || error is IOException || error is UnauthorizedAccessException)
+            {
+                LogHelper.Warning(error.ToString());
+            }
+
+            return null;
+        }
+
+        private static UIDesignModel CreateDefaultTipWindowUI(string themeName, WindowManager.Size screenSize)
+        {
             //创建默认布局
             var data = new UIDesignModel();
+            data.LayoutWidth = screenSize.Width;
+            data.LayoutHeight = screenSize.Height;
             data.ContainerAttr = new ContainerModel()
             {
                 Background = Brushes.White,
@@ -208,6 +283,7 @@ namespace ProjectEye.Core.Service
 
             var countDownText = new ElementModel();
             countDownText.Text = "{countdown}";
+            countDownText.TextAlignment = 1;
             countDownText.FontSize = 50;
             countDownText.IsTextBold = true;
             countDownText.Type = Project1.UI.Controls.Enums.DesignItemType.Text;
