@@ -77,10 +77,13 @@ namespace ProjectEye.Core.Models.Options
         public int AutoDarkEndM { get; set; } = 0;
 
 
-        /// <summary>
-        /// 动画效果
-        /// </summary>
-        public bool IsAnimation { get; set; } = false;
+        public bool IsStatisticsAnimationEnabled { get; set; }
+
+        [XmlElement("IsAnimation")]
+        public bool? LegacyIsAnimation { get; set; }
+
+        public bool ShouldSerializeLegacyIsAnimation() => false;
+
         /// <summary>
         /// 提示窗口动画类型
         /// </summary>

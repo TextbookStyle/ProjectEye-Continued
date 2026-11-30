@@ -237,9 +237,6 @@ namespace ProjectEye.ViewModels
             //创建快捷键命令
             keyboardShortcuts.SetBindings(config.options.KeyboardShortcuts.Reset, resetCommand,
                 config.options.KeyboardShortcuts.NoReset, busyCommand);
-            //动画开关
-            IsAnimation = config.options.Style.IsAnimation;
-
             //动画类型
             WindowAnimationType = config.options.Style.TipWindowAnimation.AnimationType;
 

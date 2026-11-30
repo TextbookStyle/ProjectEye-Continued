@@ -64,9 +64,8 @@ namespace ProjectEye.ViewModels
 
             Data.TomatoWeekData = new List<ChartDataModel>();
 
+            Data.IsAnimation = config.options.Style.IsStatisticsAnimationEnabled;
             Data.PropertyChanged += Data_PropertyChanged;
-
-            Data.IsAnimation = config.options.Style.IsAnimation;
 
             MigrateCheck();
             RefreshLanguage();
@@ -124,12 +123,36 @@ namespace ProjectEye.ViewModels
 
         private void Data_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
+            if (e.PropertyName == nameof(StatisticModel.IsAnimation))
+            {
+                SaveChartAnimation();
+                return;
+            }
+
             if (yearmonth != Data.Year + Data.Month)
             {
                 yearmonth = Data.Year + Data.Month;
 
                 HandleMonthData();
             }
+        }
+
+        private void SaveChartAnimation()
+        {
+            var style = config.options.Style;
+            bool previous = style.IsStatisticsAnimationEnabled;
+            if (Data.IsAnimation == previous) return;
+
+            var settings = WindowManager.GetWindows("OptionsWindow")?.FirstOrDefault()?.DataContext as OptionsViewModel;
+            if (settings == null || settings.SavePendingChanges())
+            {
+                style.IsStatisticsAnimationEnabled = Data.IsAnimation;
+                if (config.Save()) return;
+                style.IsStatisticsAnimationEnabled = previous;
+            }
+
+            Data.IsAnimation = previous;
+            MessageBox.Show((string)Application.Current.Resources["Lang_SettingsSaveFailed"]);
         }
 
         private void HandleMonthData()

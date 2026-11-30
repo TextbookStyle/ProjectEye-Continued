@@ -18,8 +18,9 @@ namespace ProjectEye.Models
             }
             set
             {
+                if (IsAnimation_ == value) return;
                 IsAnimation_ = value;
-                OnPropertyChanged();
+                OnPropertyChanged(nameof(IsAnimation));
             }
         }
 

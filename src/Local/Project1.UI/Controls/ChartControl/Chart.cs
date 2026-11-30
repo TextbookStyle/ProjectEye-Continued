@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Data;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
 using System.Windows.Shapes;
@@ -738,7 +739,7 @@ namespace Project1.UI.Controls.ChartControl
             item.ItemColor = ItemColor;
             item.PopupText = chartData.PopupText;
             item.IsSelected = chartData.IsSelected;
-            item.IsAnimation = IsAnimation;
+            item.SetBinding(ChartItem.IsAnimationProperty, new Binding(nameof(IsAnimation)) { Source = this });
             return item;
         }
         #endregion

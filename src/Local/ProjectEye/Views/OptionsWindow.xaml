@@ -820,15 +820,6 @@
                                                                  AutomationProperties.Name="{DynamicResource Lang_SettingsDarkEnd}"/>
                                             </HeaderedContentControl>
                                         </StackPanel>
-                                        <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Enableanimation}" Tag="{DynamicResource Lang_SettingsAnimationHint}">
-                                            <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_Enableanimation}"
-                                                      x:Name="AnimationsEnabled" IsChecked="{Binding Model.Data.Style.IsAnimation, Mode=TwoWay, NotifyOnSourceUpdated=True}"/>
-                                        </HeaderedContentControl>
-                                        <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Fullscreennotificationanimation}">
-                                            <ComboBox Width="200" ItemsSource="{Binding Model.Animations}" DisplayMemberPath="DisplayName"
-                                                      IsEnabled="{Binding IsChecked, ElementName=AnimationsEnabled}"
-                                                      SelectedItem="{Binding Model.SelectedAnimation, Mode=TwoWay, NotifyOnSourceUpdated=True}" AutomationProperties.Name="{DynamicResource Lang_Fullscreennotificationanimation}"/>
-                                        </HeaderedContentControl>
                                     </StackPanel>
                                 </Border>
                             </StackPanel>
@@ -837,6 +828,14 @@
                     <TabItem Header="{DynamicResource Lang_SettingsAppearanceReminder}">
                         <ScrollViewer Style="{StaticResource PageScroll}">
                             <StackPanel Margin="0,12,2,8">
+                                <Border Style="{StaticResource Card}" Margin="0,0,0,16">
+                                    <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Fullscreennotificationanimation}">
+                                        <ComboBox Width="200" ItemsSource="{Binding Model.Animations}" DisplayMemberPath="DisplayName"
+                                                  SelectedItem="{Binding Model.SelectedAnimation, Mode=TwoWay, NotifyOnSourceUpdated=True}"
+                                                  AutomationProperties.Name="{DynamicResource Lang_Fullscreennotificationanimation}"/>
+                                    </HeaderedContentControl>
+                                </Border>
+
                                 <DockPanel Margin="0,0,0,8" LastChildFill="True">
                                     <ui:Project1UIButton DockPanel.Dock="Right" Command="{Binding openWindowCommand}"
                                                          CommandParameter="TipViewDesignWindow" IsEnabled="{Binding ReminderPreview.CanOpenDesigner}"

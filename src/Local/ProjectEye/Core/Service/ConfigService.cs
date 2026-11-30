@@ -109,6 +109,16 @@ namespace ProjectEye.Core.Service
             CheckOptions(options);
             CheckOptions(options.Style);
             CheckOptions(options.Tomato);
+            var style = options.Style;
+            if (style.LegacyIsAnimation.HasValue)
+            {
+                style.IsStatisticsAnimationEnabled = style.LegacyIsAnimation.Value;
+                if (!style.LegacyIsAnimation.Value)
+                {
+                    style.TipWindowAnimation = systemResources.Animations[0];
+                }
+                style.LegacyIsAnimation = null;
+            }
             SaveOldOptions();
         }
         private void CheckOptions(object obj)

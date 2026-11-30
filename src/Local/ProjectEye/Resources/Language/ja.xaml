@@ -44,7 +44,6 @@
     <sys:String x:Key="Lang_Specifythetime">時間帯を指定</sys:String>
     <sys:String x:Key="Lang_Showbuttonsinfullscreennotification">全画面リマインダーに操作ボタンを表示</sys:String>
     <sys:String x:Key="Lang_Enablemousepassthroughduringfullscreennotification">全画面リマインダーの背後をクリックできるようにする</sys:String>
-    <sys:String x:Key="Lang_Enableanimation">アニメーションを有効にする</sys:String>
     <sys:String x:Key="Lang_Fullscreennotificationanimation">全画面リマインダーのアニメーション</sys:String>
     <sys:String x:Key="Lang_Zoomfrombottom-rightcorner">从右下角缩放</sys:String>
     <sys:String x:Key="Lang_Fadeinandfadeout">フェードイン・フェードアウト</sys:String>
@@ -208,7 +207,7 @@
     <sys:String x:Key="Lang_TomatoWorkfinishTip3">準備ができたら作業を始めてください。時間になるとお知らせします。</sys:String>
     <sys:String x:Key="Lang_Remainingtime">残り時間</sys:String>
     <sys:String x:Key="Lang_Tomatodescription2">ポモドーロ・テクニックは、1980 年代にフランチェスコ・シリロが考案した時間管理法です。通常は 25 分間作業し、5 分間休憩します。</sys:String>
-    <sys:String x:Key="Lang_Tomato_IsEnabledInteractiveModel">作業開始前に確認する</sys:String>
+    <sys:String x:Key="Lang_Tomato_IsEnabledInteractiveModel">作業の開始前に毎回確認する</sys:String>
 
     <sys:String x:Key="Lang_DataWindowWorkTimeImagePath">画面使用時間のプレースホルダー画像</sys:String>
     <sys:String x:Key="Lang_DataWindowRestTimeImagePath">休憩時間のプレースホルダー画像</sys:String>
@@ -316,7 +315,7 @@
     <sys:String x:Key="Lang_SettingsResetSound">既定に戻す</sys:String>
     <sys:String x:Key="Lang_SettingsSoundPlaybackFailed">通知音を再生できません。再生できる WAV ファイルを選ぶか、既定の通知音に戻してください。</sys:String>
     <sys:String x:Key="Lang_SettingsDurationRange">{0} から {1} までの整数を入力してください。</sys:String>
-    <sys:String x:Key="Lang_SettingsAppearanceTheme">テーマとアニメーション</sys:String>
+    <sys:String x:Key="Lang_SettingsAppearanceTheme">テーマ</sys:String>
     <sys:String x:Key="Lang_SettingsAppearanceReminder">全画面リマインダー</sys:String>
     <sys:String x:Key="Lang_SettingsAppearanceImages">統計のイラスト</sys:String>
     <sys:String x:Key="Lang_SettingsPreviewState">プレビューの状態</sys:String>
@@ -332,8 +331,8 @@
     <sys:String x:Key="Lang_SettingsStartupSaveFailed">サインイン時の起動設定を変更できません。Windows のスタートアップ フォルダーに書き込み権限があることを確認してから、再試行してください。</sys:String>
     <sys:String x:Key="Lang_SettingsReleaseHistory">リリース履歴</sys:String>
 
-    <sys:String x:Key="Lang_SettingsAnimationHint">統計グラフに適用されます。全画面リマインダーには種類の選択も必要です。小さいウィンドウには適用されません。</sys:String>
-    <sys:String x:Key="Lang_SettingsInteractionHint">作業のたびに開始を確認します。60 秒以内に応答がなければ、ポモドーロタイマーを終了します。</sys:String>
+    <sys:String x:Key="Lang_SettingsAnimationNone">なし（既定）</sys:String>
+    <sys:String x:Key="Lang_SettingsInteractionHint">オンにすると、作業を毎回手動で開始します。約1分間応答がないと、ポモドーロタイマーを終了します。</sys:String>
     <sys:String x:Key="Lang_SettingsAnimationCool">アイコンを拡大</sys:String>
     <sys:String x:Key="Lang_DefaultBreakMessage">画面を {t} 分間見続けています。6 メートル以上離れた場所を 20 秒間見て、目を休めましょう。</sys:String>
     <sys:String x:Key="Lang_DefaultPreAlertSubtitle">休憩まであと {t} 秒</sys:String>
@@ -352,7 +351,8 @@
     <sys:String x:Key="Lang_StatisticsRetention">保存期間</sys:String>
     <sys:String x:Key="Lang_StatisticsRetentionHint">統計データは期限を設けず、この PC に保存されます。</sys:String>
     <sys:String x:Key="Lang_StatisticsCharts">統計グラフ</sys:String>
-    <sys:String x:Key="Lang_StatisticsChartsHint">グラフで日別・週別の記録を確認できます。設定でアニメーションをオンにできます。</sys:String>
+    <sys:String x:Key="Lang_StatisticsChartAnimation">グラフのアニメーション</sys:String>
+    <sys:String x:Key="Lang_StatisticsChartsHint">グラフで日別・週別の記録を確認できます。統計ページの上部でグラフのアニメーションを切り替えられます。</sys:String>
     <sys:String x:Key="Lang_StatisticsAnalysisTitle">データ分析</sys:String>
     <sys:String x:Key="Lang_StatisticsAnalysisHint">Project Eye は設定と毎週の画面使用時間、休憩、スキップの記録をもとにアドバイスします。</sys:String>
     <sys:String x:Key="Lang_StatisticsUnderstood">閉じる</sys:String>

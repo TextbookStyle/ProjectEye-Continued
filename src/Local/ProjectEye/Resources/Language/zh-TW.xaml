@@ -44,7 +44,6 @@
     <sys:String x:Key="Lang_Specifythetime">指定時間範圍</sys:String>
     <sys:String x:Key="Lang_Showbuttonsinfullscreennotification">全螢幕提醒時顯示操作按鈕</sys:String>
     <sys:String x:Key="Lang_Enablemousepassthroughduringfullscreennotification">允許在全螢幕提醒下操作其他應用程式</sys:String>
-    <sys:String x:Key="Lang_Enableanimation">啟用動畫效果</sys:String>
     <sys:String x:Key="Lang_Fullscreennotificationanimation">全螢幕提醒動畫</sys:String>
     <sys:String x:Key="Lang_Zoomfrombottom-rightcorner">从右下角缩放</sys:String>
     <sys:String x:Key="Lang_Fadeinandfadeout">淡入淡出</sys:String>
@@ -208,7 +207,7 @@
     <sys:String x:Key="Lang_TomatoWorkfinishTip3">準備好後即可開始專注工作，計時結束時會提醒你。</sys:String>
     <sys:String x:Key="Lang_Remainingtime">剩餘時間</sys:String>
     <sys:String x:Key="Lang_Tomatodescription2">番茄工作法由 Francesco Cirillo 在 1980 年代提出。將工作分成短時段，通常每專注 25 分鐘就休息 5 分鐘。</sys:String>
-    <sys:String x:Key="Lang_Tomato_IsEnabledInteractiveModel">啟用互動模式</sys:String>
+    <sys:String x:Key="Lang_Tomato_IsEnabledInteractiveModel">每輪工作前確認</sys:String>
 
     <sys:String x:Key="Lang_DataWindowWorkTimeImagePath">用眼時間預留圖片</sys:String>
     <sys:String x:Key="Lang_DataWindowRestTimeImagePath">休息時間預留圖片</sys:String>
@@ -316,7 +315,7 @@
     <sys:String x:Key="Lang_SettingsResetSound">還原預設值</sys:String>
     <sys:String x:Key="Lang_SettingsSoundPlaybackFailed">無法播放提示音。請選取可播放的 WAV 檔，或還原預設的提示音。</sys:String>
     <sys:String x:Key="Lang_SettingsDurationRange">請輸入 {0} 到 {1} 之間的整數。</sys:String>
-    <sys:String x:Key="Lang_SettingsAppearanceTheme">佈景主題與動畫</sys:String>
+    <sys:String x:Key="Lang_SettingsAppearanceTheme">佈景主題</sys:String>
     <sys:String x:Key="Lang_SettingsAppearanceReminder">全螢幕提醒</sys:String>
     <sys:String x:Key="Lang_SettingsAppearanceImages">統計插圖</sys:String>
     <sys:String x:Key="Lang_SettingsPreviewState">預覽狀態</sys:String>
@@ -332,8 +331,8 @@
     <sys:String x:Key="Lang_SettingsStartupSaveFailed">無法變更登入時啟動的設定。請確認可寫入 Windows 啟動資料夾，再重試。</sys:String>
     <sys:String x:Key="Lang_SettingsReleaseHistory">版本發布記錄</sys:String>
 
-    <sys:String x:Key="Lang_SettingsAnimationHint">影響統計圖表。全螢幕提醒也須選取動畫樣式，小視窗提醒沒有進出動畫。</sys:String>
-    <sys:String x:Key="Lang_SettingsInteractionHint">每輪工作前會先詢問。60 秒內未確認，便會結束番茄鐘。</sys:String>
+    <sys:String x:Key="Lang_SettingsAnimationNone">無動畫（預設）</sys:String>
+    <sys:String x:Key="Lang_SettingsInteractionHint">開啟後，每輪工作都須手動開始。約一分鐘未回應就會結束番茄鐘。</sys:String>
     <sys:String x:Key="Lang_SettingsAnimationCool">圖示縮放</sys:String>
     <sys:String x:Key="Lang_DefaultBreakMessage">你已持續用眼 {t} 分鐘。休息一下，看看至少 6 公尺遠的地方 20 秒吧！</sys:String>
     <sys:String x:Key="Lang_DefaultPreAlertSubtitle">再過 {t} 秒就要休息</sys:String>
@@ -352,7 +351,8 @@
     <sys:String x:Key="Lang_StatisticsRetention">保留時間</sys:String>
     <sys:String x:Key="Lang_StatisticsRetentionHint">統計資料會保存在這台電腦上，沒有保留期限。</sys:String>
     <sys:String x:Key="Lang_StatisticsCharts">統計圖表</sys:String>
-    <sys:String x:Key="Lang_StatisticsChartsHint">圖表呈現每日與每週的紀錄。可在設定中開啟動畫。</sys:String>
+    <sys:String x:Key="Lang_StatisticsChartAnimation">圖表動畫</sys:String>
+    <sys:String x:Key="Lang_StatisticsChartsHint">圖表呈現每日與每週的紀錄。可在統計頁上方開關圖表動畫。</sys:String>
     <sys:String x:Key="Lang_StatisticsAnalysisTitle">資料分析</sys:String>
     <sys:String x:Key="Lang_StatisticsAnalysisHint">Project Eye 會依你的設定和每週用眼、休息與略過的紀錄提供建議。</sys:String>
     <sys:String x:Key="Lang_StatisticsUnderstood">知道了</sys:String>

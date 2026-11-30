@@ -51,19 +51,19 @@ namespace ProjectEye.Core.Service
             {
                 ID = 0,
                 AnimationType = Project1.UI.Controls.Project1UIWindow.AnimationType.None,
-                DisplayName = $"{Application.Current.Resources["Lang_None"]}"
-            });
-            Animations.Add(new AnimationModel()
-            {
-                ID = 1,
-                AnimationType = Project1.UI.Controls.Project1UIWindow.AnimationType.RightBottomScale,
-                DisplayName = $"{Application.Current.Resources["Lang_Zoomfrombottom-rightcorner"]}"
+                DisplayName = $"{Application.Current.Resources["Lang_SettingsAnimationNone"]}"
             });
             Animations.Add(new AnimationModel()
             {
                 ID = 2,
                 AnimationType = Project1.UI.Controls.Project1UIWindow.AnimationType.Opacity,
                 DisplayName = $"{Application.Current.Resources["Lang_Fadeinandfadeout"]}"
+            });
+            Animations.Add(new AnimationModel()
+            {
+                ID = 1,
+                AnimationType = Project1.UI.Controls.Project1UIWindow.AnimationType.RightBottomScale,
+                DisplayName = $"{Application.Current.Resources["Lang_Zoomfrombottom-rightcorner"]}"
             });
             Animations.Add(new AnimationModel()
             {

@@ -131,12 +131,15 @@
     </ui:Project1UIWindow.ExtElement>
     <Grid Margin="10">
         <Grid.RowDefinitions>
-            <RowDefinition Height="9*"/>
-            <RowDefinition Height="auto"/>
-
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <TabControl Grid.Row="0">
+        <CheckBox x:Name="ChartAnimation" Grid.Row="0" HorizontalAlignment="Right" Margin="0,2,6,8"
+                  Foreground="{DynamicResource FontBrush}" Content="{DynamicResource Lang_StatisticsChartAnimation}"
+                  IsChecked="{Binding Data.IsAnimation, Mode=TwoWay}"/>
+
+        <TabControl Grid.Row="1">
             <TabItem Header="{DynamicResource Lang_Thisweek}">
                 <Grid>
                     <Grid.RowDefinitions>

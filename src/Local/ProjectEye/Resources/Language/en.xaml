@@ -43,10 +43,9 @@
     <sys:String x:Key="Lang_Specifythetime">Specify the time</sys:String>
     <sys:String x:Key="Lang_Showbuttonsinfullscreennotification">Show buttons in fullscreen notification</sys:String>
     <sys:String x:Key="Lang_Enablemousepassthroughduringfullscreennotification">Enable mouse passthrough during fullscreen notification</sys:String>
-    <sys:String x:Key="Lang_Enableanimation">Enable animation</sys:String>
-    <sys:String x:Key="Lang_Fullscreennotificationanimation">Fullscreen notification animation</sys:String>
+    <sys:String x:Key="Lang_Fullscreennotificationanimation">Full-screen reminder animation</sys:String>
     <sys:String x:Key="Lang_Zoomfrombottom-rightcorner">Zoom from bottom-right corner</sys:String>
-    <sys:String x:Key="Lang_Fadeinandfadeout">Fade in and fade out</sys:String>
+    <sys:String x:Key="Lang_Fadeinandfadeout">Fade in and out</sys:String>
     <sys:String x:Key="Lang_Fullscreennotificationappearance">Fullscreen notification appearance</sys:String>
     <sys:String x:Key="Lang_Customize">Customize</sys:String>
     <sys:String x:Key="Lang_Earlypopupforbreaktime">Early popup for break time</sys:String>
@@ -311,7 +310,7 @@
     <sys:String x:Key="Lang_SettingsResetSound">Restore default</sys:String>
     <sys:String x:Key="Lang_SettingsSoundPlaybackFailed">Could not play this sound. Choose a playable WAV file or restore the default.</sys:String>
     <sys:String x:Key="Lang_SettingsDurationRange">Enter a whole number from {0} to {1}.</sys:String>
-    <sys:String x:Key="Lang_SettingsAppearanceTheme">Theme &amp; motion</sys:String>
+    <sys:String x:Key="Lang_SettingsAppearanceTheme">Theme</sys:String>
     <sys:String x:Key="Lang_SettingsAppearanceReminder">Full-screen reminder</sys:String>
     <sys:String x:Key="Lang_SettingsAppearanceImages">Statistics illustrations</sys:String>
     <sys:String x:Key="Lang_SettingsPreviewState">Preview state</sys:String>
@@ -327,8 +326,8 @@
     <sys:String x:Key="Lang_SettingsStartupSaveFailed">Could not change startup. Make sure the Windows Startup folder is writable, then retry saving.</sys:String>
     <sys:String x:Key="Lang_SettingsReleaseHistory">Release history</sys:String>
 
-    <sys:String x:Key="Lang_SettingsAnimationHint">Animates statistics charts. For full-screen reminders, also choose an animation type. Compact reminders do not use transitions.</sys:String>
-    <sys:String x:Key="Lang_SettingsInteractionHint">Confirm before each work session. If you don't respond within 60 seconds, the Pomodoro timer ends.</sys:String>
+    <sys:String x:Key="Lang_SettingsAnimationNone">None (default)</sys:String>
+    <sys:String x:Key="Lang_SettingsInteractionHint">Start each work session manually. The Pomodoro timer ends after about a minute without a response.</sys:String>
     <sys:String x:Key="Lang_SettingsAnimationCool">Icon zoom</sys:String>
     <sys:String x:Key="Lang_DefaultBreakMessage">After {t} minutes of screen time, take a break. Look at something at least 6 meters away for 20 seconds.</sys:String>
     <sys:String x:Key="Lang_DefaultPreAlertSubtitle">Break in {t} seconds</sys:String>
@@ -347,7 +346,8 @@
     <sys:String x:Key="Lang_StatisticsRetention">Retention</sys:String>
     <sys:String x:Key="Lang_StatisticsRetentionHint">Statistics are kept on this computer with no retention limit.</sys:String>
     <sys:String x:Key="Lang_StatisticsCharts">Statistics charts</sys:String>
-    <sys:String x:Key="Lang_StatisticsChartsHint">Charts show daily and weekly records. You can turn on animation in Settings.</sys:String>
+    <sys:String x:Key="Lang_StatisticsChartAnimation">Chart animations</sys:String>
+    <sys:String x:Key="Lang_StatisticsChartsHint">Charts show daily and weekly records. Use the toggle at the top of the statistics page to control chart animations.</sys:String>
     <sys:String x:Key="Lang_StatisticsAnalysisTitle">Analysis</sys:String>
     <sys:String x:Key="Lang_StatisticsAnalysisHint">Project Eye uses your settings and weekly screen time, breaks, and skipped breaks to suggest changes.</sys:String>
     <sys:String x:Key="Lang_StatisticsUnderstood">Got it</sys:String>

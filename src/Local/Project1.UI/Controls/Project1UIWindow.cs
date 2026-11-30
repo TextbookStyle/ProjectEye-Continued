@@ -871,6 +871,7 @@ namespace Project1.UI.Controls
                 {
                     (RenderTransform as TransformGroup).Children.Clear();
                 }
+                BeginAnimation(OpacityProperty, null);
                 Opacity = 0;
                 CompletedAction(completedAction);
                 OnWHide?.Invoke(this, null);
@@ -910,6 +911,7 @@ namespace Project1.UI.Controls
                 {
                     (RenderTransform as TransformGroup).Children.Clear();
                 }
+                BeginAnimation(OpacityProperty, null);
                 Opacity = 1;
                 CompletedAction(completedAction);
             }

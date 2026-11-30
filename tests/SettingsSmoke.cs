@@ -1,4 +1,5 @@
 using Project1.UI.Controls;
+using Project1.UI.Controls.ChartControl;
 using ProjectEye;
 using ProjectEye.Core;
 using ProjectEye.Core.Net;
@@ -36,6 +37,7 @@ internal static class SettingsSmoke
                 await VerifySettings(args.Single());
                 await VerifyWorkSchedule();
                 await VerifyReminderFeatures();
+                VerifyAnimationMigration();
                 result = 0;
             }
             catch (Exception error)
@@ -176,6 +178,62 @@ internal static class SettingsSmoke
             XElement.Load(configFile).Element("Style").Element("Theme").Element("ThemeName").Value == "Dark",
             "theme selection applies and saves automatically");
 
+        model.SelectedAppearanceIndex = 1;
+        window.UpdateLayout();
+        var animation = Named<ComboBox>(window, "Lang_Fullscreennotificationanimation");
+        var tip = (Project1UIWindow)WindowManager.GetWindows("TipWindow").First();
+        Check(animation.IsEnabled && animation.Items.Count == 4 &&
+            ((AnimationModel)animation.SelectedItem).AnimationType == Project1UIWindow.AnimationType.None && !tip.IsAnimation,
+            "fullscreen offers one enabled selector and defaults to no animation");
+
+        var statistics = WindowManager.CreateWindowInScreen("StatisticWindow");
+        statistics.Show();
+        statistics.UpdateLayout();
+        var chartAnimation = (CheckBox)statistics.FindName("ChartAnimation");
+        var chart = Visuals<Chart>(statistics).First();
+        chartAnimation.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
+        await Settle();
+        Check(chart.IsAnimation && !tip.IsAnimation &&
+            Stored(configFile, "Style", "IsStatisticsAnimationEnabled") == "true",
+            "the statistics toggle saves by itself and does not enable fullscreen animation");
+
+        animation.SetCurrentValue(Selector.SelectedItemProperty,
+            model.Model.Animations.Single(item => item.AnimationType == Project1UIWindow.AnimationType.Opacity));
+        await Settle();
+        Check(tip.IsAnimation && tip.WindowAnimationType == Project1UIWindow.AnimationType.Opacity && chart.IsAnimation,
+            "choosing a fullscreen transition enables it without changing the chart switch");
+
+        chartAnimation.SetCurrentValue(ToggleButton.IsCheckedProperty, false);
+        await Settle();
+        Check(!chart.IsAnimation && tip.IsAnimation &&
+            Stored(configFile, "Style", "IsStatisticsAnimationEnabled") == "false",
+            "turning off chart animations leaves the fullscreen transition enabled");
+        chartAnimation.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
+        await Settle();
+
+        tip.WShow();
+        await Task.Delay(1250);
+        Check(tip.IsVisible && tip.Opacity > 0.95, "fullscreen fade-in ends with a visible reminder");
+        tip.WHide();
+        await Task.Delay(1250);
+        Check(!tip.IsVisible, "fullscreen fade-out hides the reminder");
+
+        animation.SetCurrentValue(Selector.SelectedItemProperty, model.Model.Animations[0]);
+        await Settle();
+        Check(!tip.IsAnimation && chart.IsAnimation &&
+            Stored(configFile, "Style", "IsStatisticsAnimationEnabled") == "true",
+            "choosing no fullscreen animation leaves chart animations enabled");
+        tip.WShow();
+        Check(tip.IsVisible && tip.Opacity > 0.95, "fullscreen shows immediately after switching off an animation");
+        tip.WHide();
+        statistics.Close();
+
+        tabs.SelectedIndex = 1;
+        window.UpdateLayout();
+        Check(Named<CheckBox>(window, "Lang_Tomato_IsEnabledInteractiveModel") != null &&
+            Equals(Application.Current.Resources["Lang_Tomato_IsEnabledInteractiveModel"], "每轮工作前确认"),
+            "the Pomodoro switch is named for confirmation before each work session");
+
         tabs.SelectedIndex = 4;
         window.UpdateLayout();
         var language = Named<ComboBox>(window, "Lang_Language");
@@ -230,6 +288,49 @@ internal static class SettingsSmoke
         window.Close();
         Check(Stored(configFile, "General", "WarnTime") == "33" && config.options.General.WarnTime == 33,
             "closing flushes a pending edit");
+    }
+
+    private static void VerifyAnimationMigration()
+    {
+        var resources = Service<SystemResourcesService>();
+        string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "config.xml");
+        byte[] original = File.ReadAllBytes(path);
+        try
+        {
+            foreach (var state in new[]
+            {
+                new { Enabled = false, Animation = "Opacity", Expected = Project1UIWindow.AnimationType.None },
+                new { Enabled = true, Animation = "Opacity", Expected = Project1UIWindow.AnimationType.Opacity },
+                new { Enabled = true, Animation = "None", Expected = Project1UIWindow.AnimationType.None },
+            })
+            {
+                var legacy = XElement.Load(path);
+                var style = legacy.Element("Style");
+                style.Element("IsStatisticsAnimationEnabled")?.Remove();
+                style.SetElementValue("IsAnimation", state.Enabled);
+                style.Element("TipWindowAnimation").SetElementValue("AnimationType", state.Animation);
+                style.Element("TipWindowAnimation").SetElementValue("ID", state.Animation == "None" ? 0 : 2);
+                legacy.Save(path);
+
+                var migrated = new ConfigService(resources);
+                migrated.Init();
+                Check(migrated.options.Style.IsStatisticsAnimationEnabled == state.Enabled &&
+                    migrated.options.Style.TipWindowAnimation.AnimationType == state.Expected,
+                    "legacy animation settings keep their effective behavior: " + state.Enabled + "/" + state.Animation);
+                Check(migrated.Save() && XElement.Load(path).Element("Style").Element("IsAnimation") == null,
+                    "saving migrated settings removes the legacy animation switch");
+
+                var reloaded = new ConfigService(resources);
+                reloaded.Init();
+                Check(reloaded.options.Style.IsStatisticsAnimationEnabled == state.Enabled &&
+                    reloaded.options.Style.TipWindowAnimation.AnimationType == state.Expected,
+                    "the migrated chart and fullscreen settings survive reload");
+            }
+        }
+        finally
+        {
+            File.WriteAllBytes(path, original);
+        }
     }
 
     private static async Task VerifyWorkSchedule()
@@ -311,7 +412,7 @@ internal static class SettingsSmoke
         config.options.General.Sound = false;
         config.options.General.RestTime = 1;
         config.options.Style.IsTipAsk = true;
-        config.options.Style.IsAnimation = false;
+        config.options.Style.TipWindowAnimation = new AnimationModel();
         config.options.Behavior.UseCompactReminder = true;
         config.options.Behavior.ResumeTimerAfterUnlock = true;
         main.SetWarnTime(1);
@@ -388,7 +489,7 @@ internal static class SettingsSmoke
         config.options.General.RestTime = 2;
         behavior.ReminderWaitSeconds = 0;
         config.options.Style.IsTipAsk = true;
-        config.options.Style.IsAnimation = false;
+        config.options.Style.TipWindowAnimation = new AnimationModel();
         main.SetWarnTime(1);
         main.Start();
         await Task.Delay(700);

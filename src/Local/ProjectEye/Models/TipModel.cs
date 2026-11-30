@@ -5,22 +5,7 @@ namespace ProjectEye.Models
 {
     public class TipModel : UINotifyPropertyChanged
     {
-        private bool IsAnimation_;
-        /// <summary>
-        /// 是否启用动画
-        /// </summary>
-        public bool IsAnimation
-        {
-            get
-            {
-                return IsAnimation_;
-            }
-            set
-            {
-                IsAnimation_ = value;
-                OnPropertyChanged();
-            }
-        }
+        public bool IsAnimation => WindowAnimationType != AnimationType.None;
 
         private string TipContent_;
         /// <summary>
@@ -250,8 +235,10 @@ namespace ProjectEye.Models
             }
             set
             {
+                if (WindowAnimationType_ == value) return;
                 WindowAnimationType_ = value;
-                OnPropertyChanged();
+                OnPropertyChanged(nameof(WindowAnimationType));
+                OnPropertyChanged(nameof(IsAnimation));
             }
         }
 
