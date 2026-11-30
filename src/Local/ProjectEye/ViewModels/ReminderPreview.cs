@@ -72,7 +72,23 @@ namespace ProjectEye.ViewModels
                 if (value == null || selectedTheme == value) return;
                 selectedTheme = value;
                 OnPropertyChanged(nameof(SelectedTheme));
+                OnPropertyChanged(nameof(SelectedThemeName));
                 LoadLayout();
+            }
+        }
+
+        public string SelectedThemeName
+        {
+            get { return SelectedTheme?.ThemeName; }
+            set { SelectedTheme = Themes.FirstOrDefault(item => item.ThemeName == value); }
+        }
+
+        public int PreviewStateIndex
+        {
+            get { return IsCountdown ? 1 : 0; }
+            set
+            {
+                if (value == 0 || value == 1) IsCountdown = value == 1;
             }
         }
 
@@ -81,9 +97,11 @@ namespace ProjectEye.ViewModels
             get { return state.CountDownVisibility == Visibility.Visible; }
             set
             {
+                if (IsCountdown == value) return;
                 state.CountDownVisibility = value ? Visibility.Visible : Visibility.Hidden;
                 state.TakeButtonVisibility = value ? Visibility.Hidden : Visibility.Visible;
                 OnPropertyChanged(nameof(IsCountdown));
+                OnPropertyChanged(nameof(PreviewStateIndex));
             }
         }
 
@@ -153,6 +171,7 @@ namespace ProjectEye.ViewModels
             selectedTheme = Themes.FirstOrDefault(item => item.ThemeName == current) ?? Themes.FirstOrDefault();
             OnPropertyChanged(nameof(Themes));
             OnPropertyChanged(nameof(SelectedTheme));
+            OnPropertyChanged(nameof(SelectedThemeName));
         }
 
         internal bool SaveChanges()

@@ -5,9 +5,6 @@
                      xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
                      xmlns:cmd="clr-namespace:Project1.UI.Controls.Commands;assembly=Project1.UI"
                      Title="Project Eye" Background="{DynamicResource SettingsBackgroundBrush}"
-                     FontFamily="{DynamicResource {x:Static SystemFonts.MessageFontFamilyKey}}" FontWeight="Normal"
-                     UseLayoutRounding="True" SnapsToDevicePixels="True"
-                     TextOptions.TextFormattingMode="Display" TextOptions.TextRenderingMode="Auto"
                      Width="1000" Height="700" MinWidth="680" MinHeight="480"
                      WindowStartupLocation="CenterScreen" ResizeMode="CanResize"
                      Icon="/ProjectEye;component/Resources/sunglasses.ico">
@@ -203,6 +200,19 @@
             <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="MinWidth" Value="102"/>
         </Style>
+        <Style x:Key="SettingsTextField" TargetType="TextBox">
+            <Setter Property="Foreground" Value="{DynamicResource FontBrush}"/>
+            <Setter Property="Background" Value="{DynamicResource SettingsBackgroundBrush}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource SettingsToggleOutlineBrush}"/>
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="MinHeight" Value="32"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+            <Style.Triggers>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                    <Setter Property="BorderBrush" Value="{DynamicResource ThemeBrush}"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
         <Style x:Key="DurationBox" TargetType="TextBox">
             <Setter Property="TextAlignment" Value="Right"/>
             <Setter Property="VerticalContentAlignment" Value="Center"/>
@@ -303,7 +313,7 @@
                                     <Setter Property="Text" Value="{DynamicResource Lang_SettingsChooseAudio}"/>
                                     <Setter Property="Foreground" Value="{DynamicResource FontBrush}"/>
                                     <Style.Triggers>
-                                        <DataTrigger Binding="{Binding HasCustomSound}" Value="True">
+                                        <DataTrigger Binding="{Binding HasCustomFile}" Value="True">
                                             <Setter Property="Text" Value="{Binding FileName}"/>
                                         </DataTrigger>
                                     </Style.Triggers>
@@ -316,8 +326,86 @@
                                      Content="{DynamicResource Lang_SettingsPlaySound}" CommandParameter="{Binding}"
                                      Command="{Binding DataContext.playSoundCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
                 <ui:Project1UIButton Grid.Column="2" Margin="8,0,0,0" Style="{StaticResource SettingsButton}"
-                                     Content="{DynamicResource Lang_SettingsResetSound}" IsEnabled="{Binding HasCustomSound}"
-                                     CommandParameter="{Binding}" Command="{Binding DataContext.resetSoundCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+                                     Content="{DynamicResource Lang_SettingsResetSound}" IsEnabled="{Binding HasCustomFile}"
+                                     CommandParameter="{Binding}" Command="{Binding DataContext.restoreDefaultFileCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
+            </Grid>
+        </DataTemplate>
+        <DataTemplate x:Key="ChoiceName">
+            <TextBlock Text="{Binding DisplayName}" TextTrimming="CharacterEllipsis"/>
+        </DataTemplate>
+        <Style x:Key="AppearanceTab" TargetType="TabItem">
+            <Setter Property="Foreground" Value="{DynamicResource FontBrush}"/>
+            <Setter Property="Margin" Value="0,0,5,5"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="Surface" Background="Transparent" BorderBrush="{DynamicResource SettingsLineBrush}"
+                                BorderThickness="1" CornerRadius="6" Padding="12,6" MinHeight="34">
+                            <TextBlock Text="{TemplateBinding Header}" TextWrapping="Wrap" VerticalAlignment="Center"
+                                       Foreground="{TemplateBinding Foreground}"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SettingsCardBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource SettingsSelectedBrush}"/>
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource ThemeBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsKeyboardFocused" Value="True">
+                                <Setter TargetName="Surface" Property="BorderBrush" Value="{DynamicResource FontBrush}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <DataTemplate x:Key="ImageFilePicker">
+            <Grid Width="256">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <ui:Project1UIButton x:Name="ImageFileButton" Click="ChooseImage_Click" Style="{StaticResource SettingsButton}"
+                                     HorizontalContentAlignment="Stretch"
+                                     AutomationProperties.Name="{Binding Path=(AutomationProperties.Name), RelativeSource={RelativeSource AncestorType=ContentControl}}">
+                    <ui:Project1UIButton.ToolTip>
+                        <TextBlock TextWrapping="Wrap" MaxWidth="350">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="{DynamicResource Lang_SettingsChooseImage}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasCustomFile}" Value="True">
+                                            <Setter Property="Text" Value="{Binding Path}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </ui:Project1UIButton.ToolTip>
+                    <DockPanel>
+                        <TextBlock DockPanel.Dock="Left" Text="&#xE8E5;" FontFamily="Segoe MDL2 Assets" Margin="0,0,8,0"
+                                   Foreground="{DynamicResource SettingsMutedBrush}" VerticalAlignment="Center"/>
+                        <TextBlock x:Name="FileLabel" TextTrimming="CharacterEllipsis" VerticalAlignment="Center">
+                            <TextBlock.Style>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="Text" Value="{DynamicResource Lang_SettingsDefaultImage}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource FontBrush}"/>
+                                    <Style.Triggers>
+                                        <DataTrigger Binding="{Binding HasCustomFile}" Value="True">
+                                            <Setter Property="Text" Value="{Binding FileName}"/>
+                                        </DataTrigger>
+                                    </Style.Triggers>
+                                </Style>
+                            </TextBlock.Style>
+                        </TextBlock>
+                    </DockPanel>
+                </ui:Project1UIButton>
+                <ui:Project1UIButton Grid.Column="1" Margin="8,0,0,0" Style="{StaticResource SettingsButton}"
+                                     Content="{DynamicResource Lang_SettingsRestoreImage}" IsEnabled="{Binding HasCustomFile}"
+                                     CommandParameter="{Binding}" AutomationProperties.HelpText="{Binding Path=(AutomationProperties.Name), RelativeSource={RelativeSource AncestorType=ContentControl}}"
+                                     Command="{Binding DataContext.restoreDefaultFileCommand, RelativeSource={RelativeSource AncestorType=Window}}"/>
             </Grid>
         </DataTemplate>
         <Style x:Key="PageScroll" TargetType="ScrollViewer">
@@ -334,7 +422,7 @@
     <ui:Project1UIWindow.Template>
         <ControlTemplate TargetType="ui:Project1UIWindow">
             <Border x:Name="WindowFrame" Background="{TemplateBinding Background}" BorderThickness="1"
-                    BorderBrush="{DynamicResource SettingsLineBrush}" RenderOptions.ClearTypeHint="Enabled">
+                    BorderBrush="{DynamicResource SettingsLineBrush}">
                 <AdornerDecorator>
                     <Grid>
                         <Grid.RowDefinitions>
@@ -486,18 +574,26 @@
                                     <ComboBox Width="200" ItemsSource="{Binding Model.PreAlertActions}" DisplayMemberPath="DisplayName"
                                               SelectedItem="{Binding Model.SelectedPreAlertAction, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource Lang_Defaultactionafterthepopup}"/>
                                 </HeaderedContentControl>
-                                <HeaderedContentControl Style="{StaticResource WideRow}" Header="{DynamicResource Lang_Icon}">
-                                    <ui:Project1UIInput Text="{Binding Model.Data.Style.PreAlertIcon, Mode=TwoWay}" Placeholder="{DynamicResource Lang_Leaveblankfordefault}"
-                                                        Type="FileSelect" Icon="Picture" ExtNames="Image|*.png;*.jpg;*.jpeg;*.gif;*.bmp" AutomationProperties.Name="{DynamicResource Lang_Icon}"/>
+                                <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Icon}">
+                                    <ContentControl Content="{Binding PreAlertIcon}" ContentTemplate="{StaticResource ImageFilePicker}"
+                                                    AutomationProperties.Name="{DynamicResource Lang_Icon}"/>
                                 </HeaderedContentControl>
-                                <HeaderedContentControl Style="{StaticResource WideRow}" Header="{DynamicResource Lang_SettingsPopupTitle}">
-                                    <ui:Project1UIInput Text="{Binding Model.Data.Style.PreAlertTitle, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource Lang_SettingsPopupTitle}"/>
+                                <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsPopupTitle}">
+                                    <TextBox Style="{StaticResource SettingsTextField}" Width="256"
+                                             Text="{Binding Model.Data.Style.PreAlertTitle, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{DynamicResource Lang_SettingsPopupTitle}"/>
                                 </HeaderedContentControl>
-                                <HeaderedContentControl Style="{StaticResource WideRow}" Header="{DynamicResource Lang_SettingsPopupSubtitle}">
-                                    <ui:Project1UIInput Text="{Binding Model.Data.Style.PreAlertSubtitle, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource Lang_SettingsPopupSubtitle}"/>
+                                <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsPopupSubtitle}">
+                                    <TextBox Style="{StaticResource SettingsTextField}" Width="256"
+                                             Text="{Binding Model.Data.Style.PreAlertSubtitle, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{DynamicResource Lang_SettingsPopupSubtitle}"/>
                                 </HeaderedContentControl>
                                 <HeaderedContentControl Style="{StaticResource WideRow}" Header="{DynamicResource Lang_SettingsPopupMessage}">
-                                    <ui:Project1UIInput Text="{Binding Model.Data.Style.PreAlertMessage, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource Lang_SettingsPopupMessage}" TextWrapping="Wrap" Type="Text" AcceptsReturn="True" MinHeight="64"/>
+                                    <TextBox Style="{StaticResource SettingsTextField}"
+                                             Text="{Binding Model.Data.Style.PreAlertMessage, UpdateSourceTrigger=PropertyChanged}"
+                                             AutomationProperties.Name="{DynamicResource Lang_SettingsPopupMessage}"
+                                             TextWrapping="Wrap" AcceptsReturn="True" MinHeight="68" MaxHeight="128"
+                                             VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"/>
                                 </HeaderedContentControl>
                                 <TextBlock Style="{StaticResource Hint}" Margin="15,7,15,10" Text="{DynamicResource Lang_Variablesdescription}"/>
                             </StackPanel>
@@ -587,123 +683,159 @@
         </TabItem>
 
         <TabItem Header="{DynamicResource Lang_SettingsAppearance}" Tag="&#xE790;">
-            <ScrollViewer Style="{StaticResource PageScroll}">
-                <StackPanel Margin="24,20,24,8" MaxWidth="920">
-                    <TextBlock Style="{StaticResource PageTitle}" Text="{DynamicResource Lang_SettingsAppearance}"/>
-                    <DockPanel Margin="0,0,0,8" LastChildFill="True">
-                        <ui:Project1UIButton DockPanel.Dock="Right" Command="{Binding openWindowCommand}"
-                                             CommandParameter="TipViewDesignWindow" IsEnabled="{Binding ReminderPreview.CanOpenDesigner}"
-                                             Style="{StaticResource SettingsButton}" Content="{DynamicResource Lang_SettingsEditLayout}"
-                                             ToolTip="{DynamicResource Lang_Fullscreennotificationappearance}"/>
-                        <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Lang_SettingsReminderPreview}"
-                                   VerticalAlignment="Center" Margin="1,0,8,0" TextWrapping="Wrap"/>
-                    </DockPanel>
-                    <Border Style="{StaticResource Card}">
-                        <StackPanel>
-                            <Grid Margin="15,10,15,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="2.15*"/>
-                                    <ColumnDefinition Width="1.15*"/>
-                                    <ColumnDefinition Width="142"/>
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Margin="0,0,12,0">
-                                    <TextBlock Text="{DynamicResource Lang_SettingsDisplay}" Margin="0,0,0,5"/>
-                                    <ComboBox ItemsSource="{Binding ReminderPreview.Displays}" DisplayMemberPath="Label"
-                                              SelectedItem="{Binding ReminderPreview.SelectedDisplay, Mode=TwoWay}"
-                                              ToolTip="{Binding SelectedItem.Label, RelativeSource={RelativeSource Self}}"
-                                              AutomationProperties.Name="{DynamicResource Lang_SettingsDisplay}"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="1" Margin="0,0,12,0">
-                                    <TextBlock Text="{DynamicResource Lang_SettingsPreviewTheme}" Margin="0,0,0,5"/>
-                                    <ComboBox ItemsSource="{Binding ReminderPreview.Themes}" DisplayMemberPath="DisplayName"
-                                              SelectedItem="{Binding ReminderPreview.SelectedTheme, Mode=TwoWay}"
-                                              ToolTip="{DynamicResource Lang_SettingsPreviewThemeHint}"
-                                              AutomationProperties.Name="{DynamicResource Lang_SettingsPreviewTheme}"/>
-                                </StackPanel>
-                                <StackPanel Grid.Column="2">
-                                    <TextBlock Text="{DynamicResource Lang_SettingsCountdown}" Margin="0,0,0,5"/>
-                                    <CheckBox Style="{StaticResource SettingsToggle}" HorizontalAlignment="Left"
-                                              AutomationProperties.Name="{DynamicResource Lang_SettingsCountdown}"
-                                              ToolTip="{DynamicResource Lang_SettingsCountdownHint}"
-                                              IsChecked="{Binding ReminderPreview.IsCountdown, Mode=TwoWay}"/>
-                                </StackPanel>
+            <Grid Margin="24,20,24,0" MaxWidth="920">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+                <TextBlock Style="{StaticResource PageTitle}" Text="{DynamicResource Lang_SettingsAppearance}"/>
+                <TabControl Grid.Row="1" x:Name="AppearancePages" ItemContainerStyle="{StaticResource AppearanceTab}"
+                            SelectedIndex="{Binding SelectedAppearanceIndex, Mode=TwoWay}"
+                            AutomationProperties.Name="{DynamicResource Lang_SettingsAppearance}">
+                    <TabControl.Template>
+                        <ControlTemplate TargetType="TabControl">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <WrapPanel IsItemsHost="True" KeyboardNavigation.TabNavigation="Local"/>
+                                <ContentPresenter Grid.Row="1" x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/>
                             </Grid>
-                            <Border Margin="15,13,15,5" Background="{DynamicResource SettingsNavBrush}"
-                                    BorderBrush="{DynamicResource SettingsLineBrush}" BorderThickness="1" CornerRadius="6" Padding="14"
-                                    MaxHeight="270" ClipToBounds="True">
-                                <Viewbox StretchDirection="DownOnly" MaxHeight="240" HorizontalAlignment="Center"
-                                         IsHitTestVisible="False" Focusable="False">
-                                    <ContentControl Content="{Binding ReminderPreview.Content}" Focusable="False"/>
-                                </Viewbox>
-                            </Border>
-                            <HeaderedContentControl Style="{StaticResource WideRow}" Header="{DynamicResource Lang_SettingsReminderText}">
-                                <StackPanel>
-                                    <TextBox x:Name="ReminderText" Text="{Binding ReminderPreview.Text, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}"
-                                             AutomationProperties.Name="{DynamicResource Lang_SettingsReminderText}"
-                                             IsEnabled="{Binding ReminderPreview.CanEditText}" TextWrapping="Wrap" AcceptsReturn="True"
-                                             MinHeight="47" MaxHeight="84" VerticalScrollBarVisibility="Auto" Padding="8,5"
-                                             Foreground="{DynamicResource FontBrush}" Background="{DynamicResource SettingsBackgroundBrush}"
-                                             BorderBrush="{DynamicResource SettingsLineBrush}"/>
-                                    <TextBlock Text="{DynamicResource Lang_SettingsReminderTextHint}" Style="{StaticResource Hint}" Margin="0,5,0,0"/>
-                                    <TextBlock Text="{Binding (Validation.Errors)[0].ErrorContent, ElementName=ReminderText}"
-                                               Style="{StaticResource Hint}" Margin="0,5,0,0"
-                                               Visibility="{Binding (Validation.HasError), ElementName=ReminderText, Converter={StaticResource BooleanVisibility}}"/>
-                                </StackPanel>
-                            </HeaderedContentControl>
-                            <TextBlock Style="{StaticResource Hint}" Margin="15,8,15,0" Text="{DynamicResource Lang_SettingsDraftHint}"
-                                       Visibility="{Binding ReminderPreview.HasDraft, Converter={StaticResource BooleanVisibility}}"/>
-                        </StackPanel>
-                    </Border>
-                    <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Lang_SettingsThemeAndMotion}"/>
-                    <Border Style="{StaticResource Card}">
-                        <StackPanel>
-                            <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Theme}" Tag="{DynamicResource Lang_SettingsAppThemeHint}">
-                                <ComboBox Width="200" ItemsSource="{Binding Model.Themes}" DisplayMemberPath="DisplayName"
-                                          SelectedItem="{Binding Model.SelectedTheme, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource Lang_Theme}"/>
-                            </HeaderedContentControl>
-                            <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Switchtodarkthemeautomatically}">
-                                <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_Switchtodarkthemeautomatically}"
-                                          IsChecked="{Binding Model.IsAutoDark, Mode=TwoWay}"/>
-                            </HeaderedContentControl>
-                            <StackPanel Visibility="{Binding Model.AutoDarkConfigVisibility}">
-                                <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsDarkStart}">
-                                    <ui:TimeBox Hour="{Binding Model.Data.Style.AutoDarkStartH, Mode=TwoWay}"
-                                                Minutes="{Binding Model.Data.Style.AutoDarkStartM, Mode=TwoWay}"/>
-                                </HeaderedContentControl>
-                                <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsDarkEnd}">
-                                    <ui:TimeBox Hour="{Binding Model.Data.Style.AutoDarkEndH, Mode=TwoWay}"
-                                                Minutes="{Binding Model.Data.Style.AutoDarkEndM, Mode=TwoWay}"/>
-                                </HeaderedContentControl>
+                        </ControlTemplate>
+                    </TabControl.Template>
+                    <TabItem Header="{DynamicResource Lang_SettingsAppearanceTheme}">
+                        <ScrollViewer Style="{StaticResource PageScroll}">
+                            <StackPanel Margin="0,12,2,8">
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Theme}" Tag="{DynamicResource Lang_SettingsAppThemeHint}">
+                                            <ComboBox Width="200" ItemsSource="{Binding Model.Themes}" ItemTemplate="{StaticResource ChoiceName}"
+                                                      SelectedValuePath="ThemeName" SelectedValue="{Binding Model.SelectedThemeName, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource Lang_Theme}"/>
+                                        </HeaderedContentControl>
+                                        <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Switchtodarkthemeautomatically}">
+                                            <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_Switchtodarkthemeautomatically}"
+                                                      IsChecked="{Binding Model.IsAutoDark, Mode=TwoWay}"/>
+                                        </HeaderedContentControl>
+                                        <StackPanel Visibility="{Binding Model.AutoDarkConfigVisibility}">
+                                            <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsDarkStart}">
+                                                <ui:TimeBox Hour="{Binding Model.Data.Style.AutoDarkStartH, Mode=TwoWay}"
+                                                            Minutes="{Binding Model.Data.Style.AutoDarkStartM, Mode=TwoWay}"/>
+                                            </HeaderedContentControl>
+                                            <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsDarkEnd}">
+                                                <ui:TimeBox Hour="{Binding Model.Data.Style.AutoDarkEndH, Mode=TwoWay}"
+                                                            Minutes="{Binding Model.Data.Style.AutoDarkEndM, Mode=TwoWay}"/>
+                                            </HeaderedContentControl>
+                                        </StackPanel>
+                                        <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Enableanimation}">
+                                            <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_Enableanimation}"
+                                                      x:Name="AnimationsEnabled" IsChecked="{Binding Model.Data.Style.IsAnimation, Mode=TwoWay}"/>
+                                        </HeaderedContentControl>
+                                        <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Fullscreennotificationanimation}">
+                                            <ComboBox Width="200" ItemsSource="{Binding Model.Animations}" DisplayMemberPath="DisplayName"
+                                                      IsEnabled="{Binding IsChecked, ElementName=AnimationsEnabled}"
+                                                      SelectedItem="{Binding Model.SelectedAnimation, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource Lang_Fullscreennotificationanimation}"/>
+                                        </HeaderedContentControl>
+                                    </StackPanel>
+                                </Border>
                             </StackPanel>
-                            <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Enableanimation}">
-                                <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_Enableanimation}"
-                                          IsChecked="{Binding Model.Data.Style.IsAnimation, Mode=TwoWay}"/>
-                            </HeaderedContentControl>
-                            <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Fullscreennotificationanimation}">
-                                <ComboBox Width="200" ItemsSource="{Binding Model.Animations}" DisplayMemberPath="DisplayName"
-                                          SelectedItem="{Binding Model.SelectedAnimation, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource Lang_Fullscreennotificationanimation}"/>
-                            </HeaderedContentControl>
-                        </StackPanel>
-                    </Border>
-                    <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Lang_SettingsStatisticsImages}"/>
-                    <Border Style="{StaticResource Card}">
-                        <StackPanel>
-                            <HeaderedContentControl Style="{StaticResource WideRow}" Header="{DynamicResource Lang_SettingsWorkImage}">
-                                <ui:Project1UIInput Text="{Binding Model.Data.Style.DataWindowWorkTimeImagePath, Mode=TwoWay}" Placeholder="{DynamicResource Lang_Leaveblankfordefault}"
-                                                    Type="FileSelect" Icon="Picture" ExtNames="Image|*.png;*.jpg;*.jpeg;*.gif;*.bmp" AutomationProperties.Name="{DynamicResource Lang_SettingsWorkImage}"/>
-                            </HeaderedContentControl>
-                            <HeaderedContentControl Style="{StaticResource WideRow}" Header="{DynamicResource Lang_SettingsRestImage}">
-                                <ui:Project1UIInput Text="{Binding Model.Data.Style.DataWindowRestTimeImagePath, Mode=TwoWay}" Placeholder="{DynamicResource Lang_Leaveblankfordefault}"
-                                                    Type="FileSelect" Icon="Picture" ExtNames="Image|*.png;*.jpg;*.jpeg;*.gif;*.bmp" AutomationProperties.Name="{DynamicResource Lang_SettingsRestImage}"/>
-                            </HeaderedContentControl>
-                            <HeaderedContentControl Style="{StaticResource WideRow}" Header="{DynamicResource Lang_SettingsSkipImage}">
-                                <ui:Project1UIInput Text="{Binding Model.Data.Style.DataWindowSkipImagePath, Mode=TwoWay}" Placeholder="{DynamicResource Lang_Leaveblankfordefault}"
-                                                    Type="FileSelect" Icon="Picture" ExtNames="Image|*.png;*.jpg;*.jpeg;*.gif;*.bmp" AutomationProperties.Name="{DynamicResource Lang_SettingsSkipImage}"/>
-                            </HeaderedContentControl>
-                        </StackPanel>
-                    </Border>
-                </StackPanel>
-            </ScrollViewer>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="{DynamicResource Lang_SettingsAppearanceReminder}">
+                        <ScrollViewer Style="{StaticResource PageScroll}">
+                            <StackPanel Margin="0,12,2,8">
+                                <DockPanel Margin="0,0,0,8" LastChildFill="True">
+                                    <ui:Project1UIButton DockPanel.Dock="Right" Command="{Binding openWindowCommand}"
+                                                         CommandParameter="TipViewDesignWindow" IsEnabled="{Binding ReminderPreview.CanOpenDesigner}"
+                                                         Style="{StaticResource SettingsButton}" Content="{DynamicResource Lang_SettingsEditLayout}"
+                                                         ToolTip="{DynamicResource Lang_Fullscreennotificationappearance}"/>
+                                    <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Lang_SettingsReminderPreview}"
+                                               VerticalAlignment="Center" Margin="1,0,8,0" TextWrapping="Wrap"/>
+                                </DockPanel>
+                                <TextBlock Style="{StaticResource Hint}" Margin="1,0,0,8" Text="{DynamicResource Lang_SettingsDraftHint}"
+                                           Visibility="{Binding ReminderPreview.HasDraft, Converter={StaticResource BooleanVisibility}}"/>
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <Grid Margin="15,10,15,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="2.15*"/>
+                                                <ColumnDefinition Width="1.15*"/>
+                                                <ColumnDefinition Width="142"/>
+                                            </Grid.ColumnDefinitions>
+                                            <StackPanel Margin="0,0,12,0">
+                                                <TextBlock Text="{DynamicResource Lang_SettingsDisplay}" Margin="0,0,0,5"/>
+                                                <ComboBox ItemsSource="{Binding ReminderPreview.Displays}" DisplayMemberPath="Label"
+                                                          SelectedItem="{Binding ReminderPreview.SelectedDisplay, Mode=TwoWay}"
+                                                          ToolTip="{Binding SelectedItem.Label, RelativeSource={RelativeSource Self}}"
+                                                          AutomationProperties.Name="{DynamicResource Lang_SettingsDisplay}"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="1" Margin="0,0,12,0">
+                                                <TextBlock Text="{DynamicResource Lang_SettingsPreviewTheme}" Margin="0,0,0,5"/>
+                                                <ComboBox ItemsSource="{Binding ReminderPreview.Themes}" ItemTemplate="{StaticResource ChoiceName}"
+                                                          SelectedValuePath="ThemeName" SelectedValue="{Binding ReminderPreview.SelectedThemeName, Mode=TwoWay}"
+                                                          ToolTip="{DynamicResource Lang_SettingsPreviewThemeHint}"
+                                                          AutomationProperties.Name="{DynamicResource Lang_SettingsPreviewTheme}"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Column="2">
+                                                <TextBlock Text="{DynamicResource Lang_SettingsPreviewState}" Margin="0,0,0,5"/>
+                                                <ComboBox SelectedIndex="{Binding ReminderPreview.PreviewStateIndex, Mode=TwoWay}"
+                                                          AutomationProperties.Name="{DynamicResource Lang_SettingsPreviewState}">
+                                                    <ComboBoxItem Content="{DynamicResource Lang_SettingsPreviewWaiting}"/>
+                                                    <ComboBoxItem Content="{DynamicResource Lang_SettingsPreviewCountdown}"/>
+                                                </ComboBox>
+                                            </StackPanel>
+                                        </Grid>
+                                        <Border Margin="15,13,15,5" Background="{DynamicResource SettingsNavBrush}"
+                                                BorderBrush="{DynamicResource SettingsLineBrush}" BorderThickness="1" CornerRadius="6" Padding="14"
+                                                MaxHeight="270" ClipToBounds="True">
+                                            <Viewbox StretchDirection="DownOnly" MaxHeight="240" HorizontalAlignment="Center"
+                                                     IsHitTestVisible="False" Focusable="False">
+                                                <ContentControl Content="{Binding ReminderPreview.Content}" Focusable="False"/>
+                                            </Viewbox>
+                                        </Border>
+                                        <HeaderedContentControl Style="{StaticResource WideRow}" Header="{DynamicResource Lang_SettingsReminderText}">
+                                            <StackPanel>
+                                                <TextBox x:Name="ReminderText" Style="{StaticResource SettingsTextField}" Text="{Binding ReminderPreview.Text, UpdateSourceTrigger=PropertyChanged, ValidatesOnExceptions=True}"
+                                                         AutomationProperties.Name="{DynamicResource Lang_SettingsReminderText}"
+                                                         IsEnabled="{Binding ReminderPreview.CanEditText}" TextWrapping="Wrap" AcceptsReturn="True"
+                                                         MinHeight="47" MaxHeight="84" VerticalScrollBarVisibility="Auto"
+                                                         VerticalContentAlignment="Top"/>
+                                                <TextBlock Text="{DynamicResource Lang_SettingsReminderTextHint}" Style="{StaticResource Hint}" Margin="0,5,0,0"/>
+                                                <TextBlock Text="{Binding (Validation.Errors)[0].ErrorContent, ElementName=ReminderText}"
+                                                           Style="{StaticResource Hint}" Margin="0,5,0,0"
+                                                           Visibility="{Binding (Validation.HasError), ElementName=ReminderText, Converter={StaticResource BooleanVisibility}}"/>
+                                            </StackPanel>
+                                        </HeaderedContentControl>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                    <TabItem Header="{DynamicResource Lang_SettingsAppearanceImages}">
+                        <ScrollViewer Style="{StaticResource PageScroll}">
+                            <StackPanel Margin="0,12,2,8">
+                                <TextBlock Style="{StaticResource Hint}" Text="{DynamicResource Lang_SettingsIllustrationsHint}" Margin="0,0,0,12"/>
+                                <Border Style="{StaticResource Card}">
+                                    <StackPanel>
+                                        <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsWorkImage}">
+                                            <ContentControl Content="{Binding WorkIllustration}" ContentTemplate="{StaticResource ImageFilePicker}"
+                                                            AutomationProperties.Name="{DynamicResource Lang_SettingsWorkImage}"/>
+                                        </HeaderedContentControl>
+                                        <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsRestImage}">
+                                            <ContentControl Content="{Binding RestIllustration}" ContentTemplate="{StaticResource ImageFilePicker}"
+                                                            AutomationProperties.Name="{DynamicResource Lang_SettingsRestImage}"/>
+                                        </HeaderedContentControl>
+                                        <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsSkipImage}">
+                                            <ContentControl Content="{Binding SkipIllustration}" ContentTemplate="{StaticResource ImageFilePicker}"
+                                                            AutomationProperties.Name="{DynamicResource Lang_SettingsSkipImage}"/>
+                                        </HeaderedContentControl>
+                                    </StackPanel>
+                                </Border>
+                            </StackPanel>
+                        </ScrollViewer>
+                    </TabItem>
+                </TabControl>
+            </Grid>
         </TabItem>
 
         <TabItem Header="{DynamicResource Lang_Hotkeys}" Tag="&#xE765;">

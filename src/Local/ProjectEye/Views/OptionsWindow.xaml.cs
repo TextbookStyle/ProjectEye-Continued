@@ -5,6 +5,7 @@ using ProjectEye.ViewModels;
 using System;
 using System.IO;
 using System.Windows;
+using System.Windows.Media.Imaging;
 
 namespace ProjectEye.Views
 {
@@ -20,12 +21,47 @@ namespace ProjectEye.Views
 
         private void ChooseSound_Click(object sender, RoutedEventArgs e)
         {
-            var setting = (SoundSetting)((FrameworkElement)sender).DataContext;
+            var setting = (FileSetting)((FrameworkElement)sender).DataContext;
+            var file = ChooseFile(setting, "Lang_SettingsChooseAudio", "Lang_SettingsWavFilter", ".wav");
+            if (file != null) setting.Path = file;
+        }
+
+        private void ChooseImage_Click(object sender, RoutedEventArgs e)
+        {
+            var setting = (FileSetting)((FrameworkElement)sender).DataContext;
+            var file = ChooseFile(setting, "Lang_SettingsChooseImage", "Lang_SettingsImageFilter", ".png");
+            if (file != null) SetImage(setting, file);
+        }
+
+        private void SetImage(FileSetting setting, string file)
+        {
+            try
+            {
+                using (var source = File.OpenRead(file))
+                {
+                    var image = new BitmapImage();
+                    image.BeginInit();
+                    image.StreamSource = source;
+                    image.CacheOption = BitmapCacheOption.OnLoad;
+                    image.DecodePixelWidth = 64;
+                    image.EndInit();
+                }
+                setting.Path = file;
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException ||
+                error is FormatException || error is NotSupportedException || error is ArgumentException)
+            {
+                (DataContext as OptionsViewModel)?.ShowImageSelectionError();
+            }
+        }
+
+        private string ChooseFile(FileSetting setting, string titleKey, string filterKey, string defaultExtension)
+        {
             var dialog = new OpenFileDialog
             {
-                Title = (string)Application.Current.FindResource("Lang_SettingsChooseAudio"),
-                Filter = (string)Application.Current.FindResource("Lang_SettingsWavFilter"),
-                DefaultExt = ".wav",
+                Title = (string)Application.Current.FindResource(titleKey),
+                Filter = (string)Application.Current.FindResource(filterKey),
+                DefaultExt = defaultExtension,
                 CheckFileExists = true,
                 Multiselect = false
             };
@@ -34,10 +70,7 @@ namespace ProjectEye.Views
                 dialog.InitialDirectory = Path.GetDirectoryName(setting.Path);
                 dialog.FileName = setting.FileName;
             }
-            if (dialog.ShowDialog(this) == true)
-            {
-                setting.Path = dialog.FileName;
-            }
+            return dialog.ShowDialog(this) == true ? dialog.FileName : null;
         }
 
         protected override void OnActivated(EventArgs e)

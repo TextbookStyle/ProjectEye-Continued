@@ -424,6 +424,7 @@ namespace ProjectEye.Models
             set
             {
                 WorktimeImageSource_ = value;
+                OnPropertyChanged(nameof(WorktimeImageSource));
             }
         }
 
@@ -437,6 +438,7 @@ namespace ProjectEye.Models
             set
             {
                 ResttimeImageSource_ = value;
+                OnPropertyChanged(nameof(ResttimeImageSource));
             }
         }
         private ImageSource SkipImageSource_;
@@ -449,6 +451,7 @@ namespace ProjectEye.Models
             set
             {
                 SkipImageSource_ = value;
+                OnPropertyChanged(nameof(SkipImageSource));
             }
         }
 

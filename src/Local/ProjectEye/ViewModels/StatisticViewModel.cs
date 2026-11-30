@@ -7,8 +7,10 @@ using ProjectEye.Models;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
+using System.IO;
 using System.Linq;
 using System.Windows;
+using System.Windows.Media.Imaging;
 
 namespace ProjectEye.ViewModels
 {
@@ -75,16 +77,30 @@ namespace ProjectEye.ViewModels
 
 
 
-        private void LoadImages()
+        internal void LoadImages()
         {
-            string worktimeimgpath = string.IsNullOrEmpty(config.options.Style.DataWindowWorkTimeImagePath) ? "pack://application:,,,/ProjectEye;component/Resources/web_developer.png" : config.options.Style.DataWindowWorkTimeImagePath;
-            string resttimeimgpath = string.IsNullOrEmpty(config.options.Style.DataWindowRestTimeImagePath) ? "pack://application:,,,/ProjectEye;component/Resources/coffee_lover.png" : config.options.Style.DataWindowRestTimeImagePath;
-            string skipimgpath = string.IsNullOrEmpty(config.options.Style.DataWindowSkipImagePath) ? "pack://application:,,,/ProjectEye;component/Resources/office_work_.png" : config.options.Style.DataWindowSkipImagePath;
+            var style = config.options.Style;
+            Data.WorktimeImageSource = LoadIllustration(style.DataWindowWorkTimeImagePath, "web_developer.png");
+            Data.ResttimeImageSource = LoadIllustration(style.DataWindowRestTimeImagePath, "coffee_lover.png");
+            Data.SkipImageSource = LoadIllustration(style.DataWindowSkipImagePath, "office_work_.png");
+        }
 
-            Data.WorktimeImageSource = BitmapImager.Load(worktimeimgpath);
-            Data.ResttimeImageSource = BitmapImager.Load(resttimeimgpath);
-            Data.SkipImageSource = BitmapImager.Load(skipimgpath);
-
+        private static BitmapImage LoadIllustration(string path, string defaultFile)
+        {
+            if (File.Exists(path))
+            {
+                try
+                {
+                    var image = BitmapImager.Load(path);
+                    if (image != null) return image;
+                }
+                catch (Exception error) when (error is IOException || error is UnauthorizedAccessException ||
+                    error is FormatException || error is NotSupportedException || error is ArgumentException)
+                {
+                    LogHelper.Warning(error.ToString());
+                }
+            }
+            return BitmapImager.Load("pack://application:,,,/ProjectEye;component/Resources/" + defaultFile);
         }
 
         private void MigrateCheck()

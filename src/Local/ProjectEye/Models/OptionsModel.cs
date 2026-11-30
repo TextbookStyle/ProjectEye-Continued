@@ -53,7 +53,18 @@ namespace ProjectEye.Models
         public ThemeModel SelectedTheme
         {
             get { return Themes.FirstOrDefault(item => item.ThemeName == Data.Style.Theme.ThemeName); }
-            set { if (value != null) Data.Style.Theme = value; }
+            set
+            {
+                if (value == null) return;
+                Data.Style.Theme = value;
+                OnPropertyChanged(nameof(SelectedThemeName));
+            }
+        }
+
+        public string SelectedThemeName
+        {
+            get { return Data.Style.Theme.ThemeName; }
+            set { SelectedTheme = Themes.FirstOrDefault(item => item.ThemeName == value); }
         }
 
         public ComboxModel SelectedLanguage
@@ -85,6 +96,7 @@ namespace ProjectEye.Models
             OnPropertyChanged(nameof(Animations));
             OnPropertyChanged(nameof(PreAlertActions));
             OnPropertyChanged(nameof(SelectedTheme));
+            OnPropertyChanged(nameof(SelectedThemeName));
             OnPropertyChanged(nameof(SelectedLanguage));
             OnPropertyChanged(nameof(SelectedAnimation));
             OnPropertyChanged(nameof(SelectedPreAlertAction));

@@ -221,8 +221,6 @@
     <sys:String x:Key="Lang_SettingsAskHint">Show the rest and skip buttons before a break starts.</sys:String>
     <sys:String x:Key="Lang_SettingsBreakBehavior">Reminder behavior</sys:String>
     <sys:String x:Key="Lang_SettingsBreaks">Break reminders</sys:String>
-    <sys:String x:Key="Lang_SettingsCountdown">Show countdown</sys:String>
-    <sys:String x:Key="Lang_SettingsCountdownHint">Switch off to preview the waiting state.</sys:String>
     <sys:String x:Key="Lang_SettingsCreateShortcut">Create shortcut</sys:String>
     <sys:String x:Key="Lang_SettingsDarkEnd">Dark theme ends</sys:String>
     <sys:String x:Key="Lang_SettingsDarkStart">Dark theme starts</sys:String>
@@ -266,9 +264,7 @@
     <sys:String x:Key="Lang_SettingsSoundFile">Custom sound</sys:String>
     <sys:String x:Key="Lang_SettingsSourceLabel">Source code</sys:String>
     <sys:String x:Key="Lang_SettingsStatisticsHint">Record screen time, break time, and skipped breaks.</sys:String>
-    <sys:String x:Key="Lang_SettingsStatisticsImages">Statistics illustrations</sys:String>
     <sys:String x:Key="Lang_SettingsSystem">System and language</sys:String>
-    <sys:String x:Key="Lang_SettingsThemeAndMotion">App theme and animation</sys:String>
     <sys:String x:Key="Lang_SettingsTimerShortcuts">Break shortcuts</sys:String>
     <sys:String x:Key="Lang_SettingsTiming">Timing</sys:String>
     <sys:String x:Key="Lang_SettingsUpdates">Updates</sys:String>
@@ -283,4 +279,16 @@
     <sys:String x:Key="Lang_SettingsSoundPlaybackFailed">Could not play this sound. Choose a playable WAV file or restore the default.</sys:String>
     <sys:String x:Key="Lang_SettingsDurationRange">Enter a whole number from {0} to {1}.</sys:String>
     <sys:String x:Key="Lang_SettingsFixDuration">Correct the highlighted timing inputs before applying.</sys:String>
+    <sys:String x:Key="Lang_SettingsAppearanceTheme">Theme &amp; motion</sys:String>
+    <sys:String x:Key="Lang_SettingsAppearanceReminder">Full-screen reminder</sys:String>
+    <sys:String x:Key="Lang_SettingsAppearanceImages">Statistics illustrations</sys:String>
+    <sys:String x:Key="Lang_SettingsPreviewState">Preview state</sys:String>
+    <sys:String x:Key="Lang_SettingsPreviewWaiting">Waiting for choice</sys:String>
+    <sys:String x:Key="Lang_SettingsPreviewCountdown">Break countdown</sys:String>
+    <sys:String x:Key="Lang_SettingsChooseImage">Choose an image…</sys:String>
+    <sys:String x:Key="Lang_SettingsDefaultImage">Default image</sys:String>
+    <sys:String x:Key="Lang_SettingsRestoreImage">Use default</sys:String>
+    <sys:String x:Key="Lang_SettingsImageFilter">Image files (*.png;*.jpg;*.jpeg;*.gif;*.bmp)|*.png;*.jpg;*.jpeg;*.gif;*.bmp</sys:String>
+    <sys:String x:Key="Lang_SettingsImageUnreadable">Could not open this image. Choose a valid PNG, JPEG, GIF, or BMP.</sys:String>
+    <sys:String x:Key="Lang_SettingsIllustrationsHint">Choose an image for each entry. Apply to update the statistics window.</sys:String>
 </ResourceDictionary>

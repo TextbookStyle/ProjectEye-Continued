@@ -71,6 +71,7 @@ namespace Project1.UI.Controls
         private Storyboard alertStoryboard, closeStoryboard;
         public Project1UIToast()
         {
+            UIDefaultSetting.ApplyTypography(this);
             this.DefaultStyleKey = typeof(Project1UIToast);
             alertStoryboard = new Storyboard();
             closeStoryboard = new Storyboard();

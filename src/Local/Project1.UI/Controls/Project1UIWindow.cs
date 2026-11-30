@@ -244,6 +244,7 @@ namespace Project1.UI.Controls
         #region 3.初始化
         public Project1UIWindow()
         {
+            UIDefaultSetting.ApplyTypography(this);
             this.DefaultStyleKey = typeof(Project1UIWindow);
             //添加当前窗体到窗体集合
             WindowsCollection.Add(this);

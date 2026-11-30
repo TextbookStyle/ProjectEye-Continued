@@ -227,8 +227,6 @@
     <sys:String x:Key="Lang_SettingsAskHint">在休息开始前显示「好的」和「暂时不」。</sys:String>
     <sys:String x:Key="Lang_SettingsBreakBehavior">提醒行为</sys:String>
     <sys:String x:Key="Lang_SettingsBreaks">休息提醒</sys:String>
-    <sys:String x:Key="Lang_SettingsCountdown">显示倒计时</sys:String>
-    <sys:String x:Key="Lang_SettingsCountdownHint">关闭时预览等待选择的界面。</sys:String>
     <sys:String x:Key="Lang_SettingsCreateShortcut">创建快捷方式</sys:String>
     <sys:String x:Key="Lang_SettingsDarkEnd">深色主题结束时间</sys:String>
     <sys:String x:Key="Lang_SettingsDarkStart">深色主题开始时间</sys:String>
@@ -272,9 +270,7 @@
     <sys:String x:Key="Lang_SettingsSoundFile">自定义提示音</sys:String>
     <sys:String x:Key="Lang_SettingsSourceLabel">源代码</sys:String>
     <sys:String x:Key="Lang_SettingsStatisticsHint">记录用眼时长、休息时长和跳过次数。</sys:String>
-    <sys:String x:Key="Lang_SettingsStatisticsImages">统计界面插图</sys:String>
     <sys:String x:Key="Lang_SettingsSystem">系统与语言</sys:String>
-    <sys:String x:Key="Lang_SettingsThemeAndMotion">应用主题与动画</sys:String>
     <sys:String x:Key="Lang_SettingsTimerShortcuts">休息快捷键</sys:String>
     <sys:String x:Key="Lang_SettingsTiming">计时</sys:String>
     <sys:String x:Key="Lang_SettingsUpdates">软件更新</sys:String>
@@ -289,4 +285,16 @@
     <sys:String x:Key="Lang_SettingsSoundPlaybackFailed">无法播放提示音。请选择可播放的 WAV 文件，或恢复默认提示音。</sys:String>
     <sys:String x:Key="Lang_SettingsDurationRange">请输入 {0}–{1} 之间的整数。</sys:String>
     <sys:String x:Key="Lang_SettingsFixDuration">请修正标出的计时输入后再应用。</sys:String>
+    <sys:String x:Key="Lang_SettingsAppearanceTheme">主题与动画</sys:String>
+    <sys:String x:Key="Lang_SettingsAppearanceReminder">全屏提醒</sys:String>
+    <sys:String x:Key="Lang_SettingsAppearanceImages">统计插图</sys:String>
+    <sys:String x:Key="Lang_SettingsPreviewState">预览状态</sys:String>
+    <sys:String x:Key="Lang_SettingsPreviewWaiting">等待选择</sys:String>
+    <sys:String x:Key="Lang_SettingsPreviewCountdown">休息倒计时</sys:String>
+    <sys:String x:Key="Lang_SettingsChooseImage">选择图片…</sys:String>
+    <sys:String x:Key="Lang_SettingsDefaultImage">默认图片</sys:String>
+    <sys:String x:Key="Lang_SettingsRestoreImage">恢复默认</sys:String>
+    <sys:String x:Key="Lang_SettingsImageFilter">图片文件 (*.png;*.jpg;*.jpeg;*.gif;*.bmp)|*.png;*.jpg;*.jpeg;*.gif;*.bmp</sys:String>
+    <sys:String x:Key="Lang_SettingsImageUnreadable">无法读取这张图片。请选择可打开的 PNG、JPEG、GIF 或 BMP 文件。</sys:String>
+    <sys:String x:Key="Lang_SettingsIllustrationsHint">点击图片按钮更换文件。应用后更新统计窗口。</sys:String>
 </ResourceDictionary>

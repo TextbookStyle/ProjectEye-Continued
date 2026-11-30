@@ -17,7 +17,7 @@ namespace ProjectEye.ViewModels
         public Command openurlCommand { get; set; }
         public Command inkCommand { get; set; }
         public Command playSoundCommand { get; }
-        public Command resetSoundCommand { get; }
+        public Command restoreDefaultFileCommand { get; }
         public Command updateCommand { get; set; }
         public Command showWindowCommand { get; set; }
         public Command addBreackProcessCommand { get; set; }
@@ -32,15 +32,21 @@ namespace ProjectEye.ViewModels
         public DurationSetting WorkDuration { get; }
         public DurationSetting ShortBreakDuration { get; }
         public DurationSetting LongBreakDuration { get; }
-        public SoundSetting BreakEndSound { get; }
-        public SoundSetting WorkStartSound { get; }
-        public SoundSetting WorkEndSound { get; }
+        public FileSetting BreakEndSound { get; }
+        public FileSetting WorkStartSound { get; }
+        public FileSetting WorkEndSound { get; }
+        public FileSetting PreAlertIcon { get; }
+        public FileSetting WorkIllustration { get; }
+        public FileSetting RestIllustration { get; }
+        public FileSetting SkipIllustration { get; }
 
         private const int BreakReminderSection = 0;
         private const int PomodoroSection = 1;
         private const int AppearanceSection = 2;
+        private const int ReminderAppearancePage = 1;
         private bool previewPlaying;
         private int selectedSectionIndex;
+        private int selectedAppearanceIndex;
 
         public int SelectedSectionIndex
         {
@@ -54,9 +60,29 @@ namespace ProjectEye.ViewModels
             }
         }
 
+        public int SelectedAppearanceIndex
+        {
+            get { return selectedAppearanceIndex; }
+            set
+            {
+                if (value < 0 || selectedAppearanceIndex == value) return;
+                selectedAppearanceIndex = value;
+                OnPropertyChanged(nameof(SelectedAppearanceIndex));
+                RefreshPreview();
+            }
+        }
+
         internal void RefreshPreview()
         {
-            if (SelectedSectionIndex == AppearanceSection) ReminderPreview.Refresh();
+            if (SelectedSectionIndex == AppearanceSection && SelectedAppearanceIndex == ReminderAppearancePage)
+            {
+                ReminderPreview.Refresh();
+            }
+        }
+
+        internal void ShowImageSelectionError()
+        {
+            Modal((string)Application.Current.Resources["Lang_SettingsImageUnreadable"]);
         }
 
         private readonly ConfigService config;
@@ -83,7 +109,11 @@ namespace ProjectEye.ViewModels
             Model.PreAlertActions = systemResources.PreAlertActions;
             Model.Languages = systemResources.Languages;
             ReminderPreview = new ReminderPreview(theme, screens, Model);
-            previewCommand = new Command(_ => SelectedSectionIndex = AppearanceSection);
+            previewCommand = new Command(_ =>
+            {
+                SelectedAppearanceIndex = ReminderAppearancePage;
+                SelectedSectionIndex = AppearanceSection;
+            });
             var general = Model.Data.General;
             var tomato = Model.Data.Tomato;
             var style = Model.Data.Style;
@@ -93,9 +123,13 @@ namespace ProjectEye.ViewModels
             WorkDuration = new DurationSetting(tomato.WorkMinutes, 1, 420, value => tomato.WorkMinutes = value);
             ShortBreakDuration = new DurationSetting(tomato.ShortRestMinutes, 1, 420, value => tomato.ShortRestMinutes = value);
             LongBreakDuration = new DurationSetting(tomato.LongRestMinutes, 1, 420, value => tomato.LongRestMinutes = value);
-            BreakEndSound = new SoundSetting(() => general.SoundPath, value => general.SoundPath = value);
-            WorkStartSound = new SoundSetting(() => tomato.WorkStartSoundPath, value => tomato.WorkStartSoundPath = value);
-            WorkEndSound = new SoundSetting(() => tomato.WorkEndSoundPath, value => tomato.WorkEndSoundPath = value);
+            BreakEndSound = new FileSetting(general.SoundPath, value => general.SoundPath = value);
+            WorkStartSound = new FileSetting(tomato.WorkStartSoundPath, value => tomato.WorkStartSoundPath = value);
+            WorkEndSound = new FileSetting(tomato.WorkEndSoundPath, value => tomato.WorkEndSoundPath = value);
+            PreAlertIcon = new FileSetting(style.PreAlertIcon);
+            WorkIllustration = new FileSetting(style.DataWindowWorkTimeImagePath);
+            RestIllustration = new FileSetting(style.DataWindowRestTimeImagePath);
+            SkipIllustration = new FileSetting(style.DataWindowSkipImagePath);
 
             string[] version = Assembly.GetExecutingAssembly().GetName().Version.ToString().Split('.');
             Model.Version = version[0] + "." + version[1] + "." + version[2];
@@ -104,8 +138,8 @@ namespace ProjectEye.ViewModels
             applyCommand = new Command(new Action<object>(applyCommand_action));
             openurlCommand = new Command(new Action<object>(openurlCommand_action));
             inkCommand = new Command(new Action<object>(inkCommand_action));
-            playSoundCommand = new Command(async item => await PlaySoundAsync((SoundSetting)item));
-            resetSoundCommand = new Command(item => ((SoundSetting)item).Path = string.Empty);
+            playSoundCommand = new Command(async item => await PlaySoundAsync((FileSetting)item));
+            restoreDefaultFileCommand = new Command(item => ((FileSetting)item).Path = string.Empty);
             updateCommand = new Command(new Action<object>(updateCommand_action));
             showWindowCommand = new Command(new Action<object>(showWindowCommand_action));
             addBreackProcessCommand = new Command(new Action<object>(addBreackProcessCommand_action));
@@ -189,7 +223,7 @@ namespace ProjectEye.ViewModels
 
         }
 
-        private async Task PlaySoundAsync(SoundSetting setting)
+        private async Task PlaySoundAsync(FileSetting setting)
         {
             if (previewPlaying) return;
             previewPlaying = true;
@@ -237,6 +271,16 @@ namespace ProjectEye.ViewModels
                 return;
             }
 
+            var style = Model.Data.Style;
+            string previousWorkImage = style.DataWindowWorkTimeImagePath;
+            string previousRestImage = style.DataWindowRestTimeImagePath;
+            string previousSkipImage = style.DataWindowSkipImagePath;
+            string previousPreAlertIcon = style.PreAlertIcon;
+            style.DataWindowWorkTimeImagePath = WorkIllustration.Path;
+            style.DataWindowRestTimeImagePath = RestIllustration.Path;
+            style.DataWindowSkipImagePath = SkipIllustration.Path;
+            style.PreAlertIcon = PreAlertIcon.Path;
+
             string msg = (string)Application.Current.Resources["Lang_SettingsSaveFailed"];
             theme.HandleDarkMode();
             if (config.Save())
@@ -266,9 +310,29 @@ namespace ProjectEye.ViewModels
                     msg = (string)Application.Current.Resources["Lang_SettingsTextSaveFailed"];
                 }
 
+                if ((previousWorkImage ?? "") != WorkIllustration.Path ||
+                    (previousRestImage ?? "") != RestIllustration.Path ||
+                    (previousSkipImage ?? "") != SkipIllustration.Path)
+                {
+                    var statistics = WindowManager.GetWindows("StatisticWindow");
+                    if (statistics != null)
+                    {
+                        foreach (var window in statistics)
+                        {
+                            (window.DataContext as StatisticViewModel)?.LoadImages();
+                        }
+                    }
+                }
                 Model.RefreshChoices(systemResources);
                 ReminderPreview.RefreshThemes();
                 RefreshPreview();
+            }
+            else
+            {
+                style.DataWindowWorkTimeImagePath = previousWorkImage;
+                style.DataWindowRestTimeImagePath = previousRestImage;
+                style.DataWindowSkipImagePath = previousSkipImage;
+                style.PreAlertIcon = previousPreAlertIcon;
             }
             Modal(msg);
         }

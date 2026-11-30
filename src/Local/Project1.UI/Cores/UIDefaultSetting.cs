@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Media;
 
 namespace Project1.UI.Cores
 {
@@ -11,6 +13,18 @@ namespace Project1.UI.Cores
     /// </summary>
     public class UIDefaultSetting
     {
+        public const string LanguageResourceKey = "InterfaceLanguage";
+
+        internal static void ApplyTypography(Window window)
+        {
+            window.SetResourceReference(Window.FontFamilyProperty, SystemFonts.MessageFontFamilyKey);
+            window.SetResourceReference(Window.FontWeightProperty, SystemFonts.MessageFontWeightKey);
+            window.SetResourceReference(FrameworkElement.LanguageProperty, LanguageResourceKey);
+            window.UseLayoutRounding = true;
+            window.SnapsToDevicePixels = true;
+            TextOptions.SetTextFormattingMode(window, TextFormattingMode.Display);
+            TextOptions.SetTextRenderingMode(window, TextRenderingMode.Grayscale);
+        }
         /// <summary>
         /// 获取或设置主题名
         /// </summary>

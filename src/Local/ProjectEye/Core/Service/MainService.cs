@@ -1,4 +1,5 @@
-﻿using Microsoft.Win32;
+﻿using Project1.UI.Cores;
+using Microsoft.Win32;
 using ProjectEye.Core.Models.Options;
 using System;
 using System.Diagnostics;
@@ -179,15 +180,21 @@ namespace ProjectEye.Core.Service
 
         private void HandleLanguageChanged()
         {
-            var language = new ResourceDictionary { Source = new Uri($"/ProjectEye;component/Resources/Language/{config.options.Style.Language.Value}.xaml", UriKind.RelativeOrAbsolute) };
+            string languageId = config.options.Style.Language.Value;
+            string source = $"/ProjectEye;component/Resources/Language/{languageId}.xaml";
+            var resources = Application.Current.Resources;
+            var mds = resources.MergedDictionaries;
+            var loadedLanguage = mds.FirstOrDefault(dictionary => dictionary.Source?.OriginalString.Contains("/Resources/Language/") == true);
+            if (loadedLanguage?.Source.OriginalString == source) return;
 
-            var mds = System.Windows.Application.Current.Resources.MergedDictionaries;
-            var loadedLanguage = mds.Where(m => m.Source.OriginalString.Contains("Language")).FirstOrDefault();
+            var language = new ResourceDictionary { Source = new Uri(source, UriKind.RelativeOrAbsolute) };
             if (loadedLanguage != null)
             {
                 mds.Remove(loadedLanguage);
             }
             mds.Add(language);
+            resources[UIDefaultSetting.LanguageResourceKey] =
+                System.Windows.Markup.XmlLanguage.GetLanguage(languageId == "zh" ? "zh-CN" : "en-US");
             systemResources.Init();
             OnLoadedLanguage?.Invoke(this, 0);
         }
