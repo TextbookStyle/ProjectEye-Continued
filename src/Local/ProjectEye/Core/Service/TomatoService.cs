@@ -28,9 +28,13 @@ namespace ProjectEye.Core.Service
 
         private int workCount = 0;
         private int restartCount = -1;
+        private DispatcherTimer pausedPhase;
+        private TimeSpan phaseDuration;
+        private bool waitToStart;
         private int refreshTick = 1;
 
         private Project1UIToast worktoast;
+        private Project1UIToast restToast;
         private Stopwatch timerWatcher;
         public TomatoService(
             ConfigService config,
@@ -76,7 +80,8 @@ namespace ProjectEye.Core.Service
             restTimer.Interval = new TimeSpan(0, 0, 5);
 #endif
 
-            main.OnLeaveEvent += Main_OnLeaveEvent  ;
+            main.OnLeaveEvent += Main_OnLeaveEvent;
+            main.SystemAvailabilityChanged += OnSystemAvailabilityChanged;
         }
 
 
@@ -94,8 +99,7 @@ namespace ProjectEye.Core.Service
         #region event
         private void Main_OnLeaveEvent(object service, int msg)
         {
-            //关闭番茄
-            Close();
+            if (config.options.General.IsTomatoMode) Close();
         }
         private void Config_Changed(object sender, EventArgs e)
         {
@@ -120,10 +124,6 @@ namespace ProjectEye.Core.Service
                 {
                     //关闭番茄
                     Close();
-                    if (worktoast != null)
-                    {
-                        worktoast.Hide();
-                    }
                 }
             }
         }
@@ -165,12 +165,14 @@ namespace ProjectEye.Core.Service
 
 
             //进入休息时间
+            refreshTick = 1;
+            phaseDuration = restTimer.Interval;
             restTimer.Start();
             timerWatcher.Restart();
 
             //  启动图标更新
             tray.UpdateIcon("green-tomato-1");
-            icorefreshTimer.Interval = new TimeSpan(0, 0, (int)restTimer.Interval.TotalMinutes * 60 / 10);
+            icorefreshTimer.Interval = new TimeSpan(0, 0, Math.Max(1, (int)phaseDuration.TotalSeconds / 10));
             icorefreshTimer.Start();
 
 
@@ -195,16 +197,61 @@ namespace ProjectEye.Core.Service
                 if (workTimer.IsEnabled)
                 {
                     //工作中
-                    string timestr = string.Format("{0:F}", workTimer.Interval.TotalMinutes - timerWatcher.Elapsed.TotalMinutes);
+                    string timestr = string.Format("{0:F}", Math.Max(0, (phaseDuration - timerWatcher.Elapsed).TotalMinutes));
                     tray.SetText($"Tomato：[{(workCount + 1)}/4] {Application.Current.Resources["Lang_Workingtime"]}\r\n{Application.Current.Resources["Lang_Remainingtime"]}: {timestr} {Application.Current.Resources["Lang_Minutes"]}");
                 }
                 if (restTimer.IsEnabled)
                 {
                     //休息中
-                    string timestr = string.Format("{0:F}", restTimer.Interval.TotalMinutes - timerWatcher.Elapsed.TotalMinutes);
+                    string timestr = string.Format("{0:F}", Math.Max(0, (phaseDuration - timerWatcher.Elapsed).TotalMinutes));
                     tray.SetText($"Tomato：[{(workCount + 1)}/4] {Application.Current.Resources["Lang_Breakingtime"]}\r\n{Application.Current.Resources["Lang_Remainingtime"]}: {timestr} {Application.Current.Resources["Lang_Minutes"]}");
                 }
             }
+        }
+
+        private void OnSystemAvailabilityChanged(bool available)
+        {
+            if (!config.options.General.IsTomatoMode) return;
+            if (!available)
+            {
+                pausedPhase = workTimer.IsEnabled ? workTimer : restTimer.IsEnabled ? restTimer : null;
+                pausedPhase?.Stop();
+                timerWatcher.Stop();
+                icorefreshTimer.Stop();
+                waitToStart |= worktoast != null;
+                DismissToasts();
+                return;
+            }
+            if (pausedPhase != null)
+            {
+                bool keepElapsed = config.options.Behavior.ResumeTimerAfterUnlock;
+                if (!keepElapsed)
+                {
+                    timerWatcher.Reset();
+                    refreshTick = 1;
+                    tray.UpdateIcon(pausedPhase == workTimer ? "red-tomato-10" : "green-tomato-1");
+                }
+                var remaining = phaseDuration - timerWatcher.Elapsed;
+                pausedPhase.Interval = remaining > TimeSpan.Zero ? remaining : TimeSpan.FromMilliseconds(1);
+                timerWatcher.Start();
+                pausedPhase.Start();
+                pausedPhase = null;
+                if (refreshTick < 10) icorefreshTimer.Start();
+            }
+            else if (waitToStart)
+            {
+                waitToStart = false;
+                Start();
+            }
+        }
+
+        private void DismissToasts()
+        {
+            var startNotification = worktoast;
+            var restNotification = restToast;
+            worktoast = restToast = null;
+            startNotification?.Hide();
+            restNotification?.Hide();
         }
 
         private void icorefreshTimer_Tick(object sender, EventArgs e)
@@ -213,7 +260,6 @@ namespace ProjectEye.Core.Service
             if (refreshTick >= 10)
             {
                 icorefreshTimer.Stop();
-                refreshTick = 1;
             }
             else
             {
@@ -230,6 +276,12 @@ namespace ProjectEye.Core.Service
         #region 启动番茄时钟
         public void Start()
         {
+            if (main.IsSystemUnavailable)
+            {
+                waitToStart = true;
+                return;
+            }
+            DismissToasts();
             workTimer.Interval = new TimeSpan(0, config.options.Tomato.WorkMinutes, 0);
             restTimer.Interval = new TimeSpan(0, config.options.Tomato.ShortRestMinutes, 0);
 
@@ -246,6 +298,8 @@ namespace ProjectEye.Core.Service
             }
             else
             {
+                refreshTick = 1;
+                phaseDuration = workTimer.Interval;
                 workTimer.Start();
                 timerWatcher.Restart();
                 tray.UpdateIcon("red-tomato-10");
@@ -261,6 +315,10 @@ namespace ProjectEye.Core.Service
             workCount = 0;
             restartCount++;
             refreshTick = 1;
+            pausedPhase = null;
+            waitToStart = false;
+            timerWatcher.Stop();
+            DismissToasts();
             workTimer.Stop();
             restTimer.Stop();
             icorefreshTimer.Stop();
@@ -392,14 +450,19 @@ namespace ProjectEye.Core.Service
 
         private void Worktoast_OnAutoHide(Project1UIToast sender, int type = 0)
         {
-            //超时没有点击确定进入工作时间时退出番茄时钟
+            if (sender != worktoast) return;
+            worktoast = null;
             Close();
         }
 
         private void Worktoast_OnButtonClick(string name, Project1UIToast sender)
         {
+            if (sender != worktoast) return;
+            worktoast = null;
             if (name == $"{Application.Current.Resources["Lang_TomatoStart"]}")
             {
+                refreshTick = 1;
+                phaseDuration = workTimer.Interval;
                 workTimer.Start();
                 timerWatcher.Restart();
                 tray.UpdateIcon("red-tomato-10");
@@ -424,7 +487,11 @@ namespace ProjectEye.Core.Service
                 sound.Play(Enums.SoundType.TomatoWorkEndSound);
             }
             //通知弹窗
-            var toast = new Project1UIToast();
+            var toast = restToast = new Project1UIToast();
+            toast.Closed += (sender, args) =>
+            {
+                if (restToast == toast) restToast = null;
+            };
 
             toast.SetIcon("pack://application:,,,/ProjectEye;component/Resources/tomato.ico");
             toast.OnButtonClick += Toast_OnButtonClick;

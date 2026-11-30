@@ -1,4 +1,5 @@
 ﻿using Project1.UI.Controls;
+using System.Windows;
 
 namespace ProjectEye.Views
 {
@@ -10,6 +11,11 @@ namespace ProjectEye.Views
         public TipWindow()
         {
             InitializeComponent();
+        }
+
+        internal void SetLayout(UIElement layout)
+        {
+            ReminderLayout.Content = layout;
         }
     }
 }

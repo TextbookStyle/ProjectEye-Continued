@@ -9,6 +9,18 @@ namespace ProjectEye.Core.Models.Options
     [XmlRootAttribute("Behavior")]
     public class BehaviorModel
     {
+        public const int MaximumReminderWaitSeconds = 300;
+        private int reminderWaitSeconds = 30;
+
+        public bool ResumeTimerAfterUnlock { get; set; }
+        public bool UseCompactReminder { get; set; }
+
+        public int ReminderWaitSeconds
+        {
+            get => reminderWaitSeconds;
+            set => reminderWaitSeconds = value >= 0 && value <= MaximumReminderWaitSeconds ? value : 30;
+        }
+
         /// <summary>
         /// 全屏时跳过休息
         /// </summary>

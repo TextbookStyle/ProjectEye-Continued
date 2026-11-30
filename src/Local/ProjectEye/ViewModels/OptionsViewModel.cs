@@ -29,6 +29,7 @@ namespace ProjectEye.ViewModels
 
         public DurationSetting ReminderInterval { get; }
         public DurationSetting RestDuration { get; }
+        public DurationSetting ReminderWait { get; }
         public DurationSetting PreAlertLead { get; }
         public DurationSetting WorkDuration { get; }
         public DurationSetting ShortBreakDuration { get; }
@@ -136,9 +137,12 @@ namespace ProjectEye.ViewModels
             });
             var general = Model.Data.General;
             var tomato = Model.Data.Tomato;
+            var behavior = Model.Data.Behavior;
             var style = Model.Data.Style;
             ReminderInterval = new DurationSetting(general.WarnTime, 1, 420, value => general.WarnTime = value, QueueSettingsChange);
             RestDuration = new DurationSetting(general.RestTime, 1, 300, value => general.RestTime = value, QueueSettingsChange);
+            ReminderWait = new DurationSetting(behavior.ReminderWaitSeconds, 0, Core.Models.Options.BehaviorModel.MaximumReminderWaitSeconds,
+                value => behavior.ReminderWaitSeconds = value, QueueSettingsChange);
             PreAlertLead = new DurationSetting(style.PreAlertTime, 3, 60, value => style.PreAlertTime = value, QueueSettingsChange);
             WorkDuration = new DurationSetting(tomato.WorkMinutes, 1, 420, value => tomato.WorkMinutes = value, QueueSettingsChange);
             ShortBreakDuration = new DurationSetting(tomato.ShortRestMinutes, 1, 420, value => tomato.ShortRestMinutes = value, QueueSettingsChange);
@@ -328,6 +332,7 @@ namespace ProjectEye.ViewModels
             var current = config.options;
             ReminderInterval.Commit();
             RestDuration.Commit();
+            ReminderWait.Commit();
             PreAlertLead.Commit();
             WorkDuration.Commit();
             ShortBreakDuration.Commit();

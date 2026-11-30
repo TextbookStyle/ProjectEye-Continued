@@ -1,7 +1,6 @@
 ﻿using Project1.UI.Controls;
 using ProjectEye.Models;
 using System;
-using System.Diagnostics;
 using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows.Threading;
@@ -68,7 +67,6 @@ namespace ProjectEye.Core.Service
     {
         private readonly ConfigService config;
         private readonly MainService main;
-        private readonly RestService reset;
         private readonly StatisticService statistic;
         private readonly SoundService sound;
 
@@ -84,116 +82,38 @@ namespace ProjectEye.Core.Service
                 return PreAlertAction_;
             }
         }
-        private bool isPreAlert;
-        private int preAlertTime;
+        private Project1UIToast alertToast;
+        private DispatcherTimer alertCountdown;
         /// <summary>
         /// 预提醒剩余秒数
         /// </summary>
         private int preAlertHasTime;
         public PreAlertService(ConfigService config,
             MainService main,
-            RestService reset,
             StatisticService statistic,
             SoundService sound)
         {
             this.config = config;
             this.main = main;
-            this.reset = reset;
             this.statistic = statistic;
             this.sound = sound;
 
-            main.OnReStartTimer += Main_OnReStartTimer;
-            main.OnReset += Main_OnReset;
-            main.OnLeaveEvent += Main_OnLeaveEvent;
-            main.OnPause += Main_OnPause;
-            main.OnStart += Main_OnStart;
+            main.OnReStartTimer += (sender, args) => InitPreAlert();
+            main.OnStart += (sender, args) => InitPreAlert();
+            main.OnLeaveEvent += (sender, args) => StopPreAlert();
+            main.OnPause += (sender, args) => StopPreAlert();
+            main.ShowReminder += StopPreAlert;
             config.Changed += Config_Changed;
-            reset.RestStart += Reset_ResetStart;
-            reset.RestCompleted += Reset_ResetCompleted;
-
-
-        }
-
-        private void Main_OnStart(object service, int msg)
-        {
-            if (config.options.Style.IsPreAlert)
-            {
-                InitPreAlert();
-            }
-
-        }
-
-        private void Main_OnPause(object service, int msg)
-        {
-            if (config.options.Style.IsPreAlert && preAlertTimer.IsEnabled)
-            {
-                preAlertTimer.Stop();
-            }
-        }
-
-
-        private void Main_OnLeaveEvent(object service, int msg)
-        {
-            if (config.options.Style.IsPreAlert)
-            {
-                preAlertTimer.Stop();
-            }
-        }
-
-        private void Main_OnReset(object service, int msg)
-        {
-            if (config.options.Style.IsPreAlert)
-            {
-                //达到休息时间时重启预提醒
-                preAlertTimer?.Stop();
-                preAlertTimer?.Start();
-            }
-        }
-
-        private void Reset_ResetCompleted(object sender, int timed)
-        {
-            if (config.options.Style.IsPreAlert)
-            {
-                //休息结束时启动预提醒
-                preAlertTimer?.Start();
-            }
-        }
-
-        private void Reset_ResetStart(object sender, int timed)
-        {
-            if (config.options.Style.IsPreAlert)
-            {
-                //休息开始时停止预提醒
-                preAlertTimer?.Stop();
-            }
-        }
-
-        private void Main_OnReStartTimer(object service, int msg)
-        {
-            if (config.options.Style.IsPreAlert)
-            {
-                //当休息计时重启时初始化预提醒
-                InitPreAlert();
-            }
         }
 
         private void Config_Changed(object sender, EventArgs e)
         {
-            var oldOptions = sender as ProjectEye.Core.Models.Options.OptionsModel;
+            var oldOptions = (ProjectEye.Core.Models.Options.OptionsModel)sender;
             if (config.options.Style.IsPreAlert != oldOptions.Style.IsPreAlert ||
                 config.options.Style.PreAlertTime != oldOptions.Style.PreAlertTime ||
                 config.options.General.IsTomatoMode != oldOptions.General.IsTomatoMode)
             {
-                if (config.options.Style.IsPreAlert && !config.options.General.IsTomatoMode)
-                {
-                    //当关于预提醒的配置被修改时，重启休息计时和预提醒
-                    main.ReStart();
-                    InitPreAlert();
-                }
-                else
-                {
-                    preAlertTimer?.Stop();
-                }
+                InitPreAlert();
             }
         }
 
@@ -201,35 +121,37 @@ namespace ProjectEye.Core.Service
         {
             InitPreAlert();
         }
-        /// <summary>
-        /// 初始化预提醒
-        /// </summary>
-        public void InitPreAlert()
+
+        private void InitPreAlert()
         {
+            StopPreAlert();
+            if (!config.options.Style.IsPreAlert || !main.IsWorkTimerRun() || main.HasPreAlertDecision) return;
 
-            isPreAlert = bool.Parse(config.options.Style.IsPreAlert.ToString());
-            preAlertTime = int.Parse(config.options.Style.PreAlertTime.ToString());
-            if (preAlertTimer != null && preAlertTimer.IsEnabled)
+            if (preAlertTimer == null)
             {
-                preAlertTimer.Stop();
-            }
-
-
-            if (config.options.Style.IsPreAlert)
-            {
-                //初始化计时器
                 preAlertTimer = new DispatcherTimer();
-                preAlertTimer.Tick += new EventHandler(preAlertTimer_Tick);
-                preAlertTimer.Interval = new TimeSpan(0, config.options.General.WarnTime - 1, 60 - config.options.Style.PreAlertTime);
-                Debug.WriteLine("预提醒将在：" + preAlertTimer.Interval.TotalSeconds);
-                preAlertTimer.Start();
+                preAlertTimer.Tick += preAlertTimer_Tick;
+            }
+            double seconds = main.GetRestCountdownMinutes() * 60 - config.options.Style.PreAlertTime;
+            preAlertTimer.Interval = TimeSpan.FromSeconds(Math.Max(0, seconds));
+            preAlertTimer.Start();
+        }
+
+        private void StopPreAlert()
+        {
+            preAlertTimer?.Stop();
+            alertCountdown?.Stop();
+            if (alertToast != null)
+            {
+                alertToast.Hide();
+                alertToast = null;
             }
         }
 
         private void preAlertTimer_Tick(object sender, EventArgs e)
         {
-            //到达预提醒时间弹出通知
-            Debug.WriteLine(DateTime.Now.ToString());
+            preAlertTimer.Stop();
+            if (!main.IsWorkTimerRun() || main.HasPreAlertDecision) return;
 
             if (main.IsBreakReset())
             {
@@ -240,14 +162,16 @@ namespace ProjectEye.Core.Service
             {
                 //预提醒弹出
 
-                preAlertHasTime = config.options.Style.PreAlertTime - 1;
+                int duration = Math.Min(config.options.Style.PreAlertTime, (int)Math.Ceiling(main.GetRestCountdownMinutes() * 60));
+                if (duration < 1) return;
+                preAlertHasTime = duration;
 
                 //通知数据模型
                 var toastModel = new PreAlertModel();
                 ParseModel(toastModel);
 
                 //通知弹窗
-                var toast = new Project1UIToast();
+                var toast = alertToast = new Project1UIToast();
                 if (config.options.Style.PreAlertIcon != "")
                 {
                     toast.SetIcon(config.options.Style.PreAlertIcon);
@@ -266,7 +190,7 @@ namespace ProjectEye.Core.Service
                     "好的",
                     };
                 }
-                toast.Alert(toastModel, config.options.Style.PreAlertTime, btns);
+                toast.Alert(toastModel, duration, btns);
 
                 //播放通知提示音
                 if (config.options.Style.IsPreAlertSound)
@@ -275,7 +199,7 @@ namespace ProjectEye.Core.Service
                 }
 
                 //计时器
-                var timer = new DispatcherTimer();
+                var timer = alertCountdown = new DispatcherTimer();
                 timer.Interval = new TimeSpan(0, 0, 1);
                 timer.Tick += (ee, cc) =>
                 {
@@ -297,7 +221,8 @@ namespace ProjectEye.Core.Service
         /// <param name="sender"></param>
         private void Toast_OnButtonClick(string name, Project1UIToast sender)
         {
-            sender.Hide();
+            if (sender != alertToast) return;
+            StopPreAlert();
             if (name == "好的")
             {
                 SetPreAlertAction(PreAlertAction.Goto);
@@ -311,6 +236,9 @@ namespace ProjectEye.Core.Service
 
         private void Toast_OnAutoHide(Project1UIToast sender, int type = 0)
         {
+            if (sender != alertToast) return;
+            alertToast = null;
+            alertCountdown?.Stop();
             //没有点击操作自动关闭时
             if (!sender.IsButtonClicked)
             {

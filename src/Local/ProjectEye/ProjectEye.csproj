@@ -171,6 +171,9 @@
     <Compile Include="Views\OptionsWindow.xaml.cs">
       <DependentUpon>OptionsWindow.xaml</DependentUpon>
     </Compile>
+    <Compile Include="Views\CompactTipWindow.xaml.cs">
+      <DependentUpon>CompactTipWindow.xaml</DependentUpon>
+    </Compile>
     <Compile Include="Views\TipLayoutRenderer.cs" />
     <Compile Include="Views\StatisticWindow.xaml.cs">
       <DependentUpon>StatisticWindow.xaml</DependentUpon>
@@ -383,6 +386,10 @@
     <Page Include="Views\StatisticWindow.xaml">
       <SubType>Designer</SubType>
       <Generator>MSBuild:Compile</Generator>
+    </Page>
+    <Page Include="Views\CompactTipWindow.xaml">
+      <Generator>MSBuild:Compile</Generator>
+      <SubType>Designer</SubType>
     </Page>
     <Page Include="Views\TipWindow.xaml">
       <SubType>Designer</SubType>

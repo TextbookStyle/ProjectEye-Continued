@@ -209,11 +209,16 @@ namespace ProjectEye.Models
         /// <summary>
         /// 鼠标穿透是否可用
         /// </summary>
-        public bool IsThruTipWindowEnabled
+        public bool IsThruTipWindowEnabled => !Data.Style.IsTipAsk && !UseCompactReminder;
+
+        public bool UseCompactReminder
         {
-            get
+            get => Data.Behavior.UseCompactReminder;
+            set
             {
-                return !Data.Style.IsTipAsk;
+                Data.Behavior.UseCompactReminder = value;
+                OnPropertyChanged(nameof(UseCompactReminder));
+                OnPropertyChanged(nameof(IsThruTipWindowEnabled));
             }
         }
         public bool IsTipAsk

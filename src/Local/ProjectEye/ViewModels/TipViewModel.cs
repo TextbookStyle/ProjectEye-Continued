@@ -5,6 +5,7 @@ using ProjectEye.Models;
 using ProjectEye.Views;
 using System;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Linq;
 using System.Windows;
 using System.Windows.Input;
@@ -34,8 +35,14 @@ namespace ProjectEye.ViewModels
         private readonly PreAlertService preAlert;
         private readonly ThemeService theme;
         private readonly Dictionary<Window, string> windows = new Dictionary<Window, string>();
-        private bool reminderVisible;
+        private CompactTipWindow compactWindow;
         private bool awaitingChoice;
+        public bool IsAwaitingChoice => awaitingChoice;
+        public int? WaitingSeconds { get; private set; }
+        public string WaitingText => WaitingSeconds.HasValue
+            ? string.Format((string)Application.Current.Resources["Lang_ReminderWaiting"], WaitingSeconds.Value)
+            : string.Empty;
+        public Visibility WaitingVisibility => WaitingSeconds.HasValue ? Visibility.Visible : Visibility.Collapsed;
 
         public event ViewModelEventHandler ChangedEvent;
 
@@ -51,6 +58,7 @@ namespace ProjectEye.ViewModels
         {
             this.reset = reset;
             this.reset.TimeChanged += new RestEventHandler(timeChanged);
+            this.reset.RestStart += timeChanged;
             this.reset.RestCompleted += new RestEventHandler(resetCompleted);
 
             this.sound = sound;
@@ -70,6 +78,10 @@ namespace ProjectEye.ViewModels
             theme.OnChangedTheme += Theme_OnChangedTheme;
             ChangedEvent += TipViewModel_ChangedEvent;
             main.OnHandleTimeout += Main_OnHandleTimeout;
+            main.ShowReminder += ShowReminder;
+            main.HideReminder += HideReminder;
+            main.WaitingTimeChanged += SetWaitingTime;
+            main.OnLoadedLanguage += (sender, args) => OnPropertyChanged(nameof(WaitingText));
             LoadConfig();
 
         }
@@ -83,8 +95,6 @@ namespace ProjectEye.ViewModels
             }
             else
             {
-                //关闭窗口
-                WindowManager.Hide("TipWindow");
                 //进入离开状态
                 main.OnLeave();
             }
@@ -103,25 +113,70 @@ namespace ProjectEye.ViewModels
             windows.Add(WindowInstance, ScreenName);
             RefreshLayout(WindowInstance, ScreenName);
             WindowInstance.AddHandler(Keyboard.PreviewKeyDownEvent, new KeyEventHandler(WindowInstance_KeyDown), true);
-            WindowInstance.IsVisibleChanged += TipVisibilityChanged;
-            WindowInstance.Closed += TipClosed;
-            (WindowInstance as Project1UIWindow).OnWShow += TipViewModel_OnWShow;
+            WindowInstance.Closing += ReminderWindowClosing;
+            WindowInstance.Closed += (sender, args) => windows.Remove((Window)sender);
         }
 
-        private void TipViewModel_OnWShow(object sender, EventArgs e)
+        private void ShowReminder()
         {
-            if (reminderVisible)
-            {
-                return;
-            }
-            reminderVisible = true;
-            awaitingChoice = true;
+            Init();
+            SetAwaitingChoice(true);
             UpdateVariable();
-            HandleAutoAction();
-            if (awaitingChoice)
+            if (config.options.Behavior.UseCompactReminder)
             {
-                keyboardShortcuts.StartListening();
+                if (compactWindow == null)
+                {
+                    compactWindow = new CompactTipWindow { DataContext = this };
+                    compactWindow.PreviewKeyDown += WindowInstance_KeyDown;
+                    compactWindow.Closed += (sender, args) => compactWindow = null;
+                    compactWindow.Closing += ReminderWindowClosing;
+                }
+                compactWindow.Show();
+                compactWindow.Position();
             }
+            else
+            {
+                WindowManager.Show("TipWindow");
+            }
+
+            HandleAutoAction();
+            if (awaitingChoice) keyboardShortcuts.StartListening();
+        }
+
+        private void ReminderWindowClosing(object sender, CancelEventArgs args)
+        {
+            var window = (Window)sender;
+            if (!window.IsVisible || window.Dispatcher.HasShutdownStarted) return;
+            if (window is TipWindow && WindowManager.GetWindows("TipWindow")?.Contains(window) != true) return;
+
+            args.Cancel = true;
+            window.Dispatcher.BeginInvoke(new Action(() =>
+            {
+                if (window.IsVisible) busyCommand_action(null);
+            }));
+        }
+
+        private void HideReminder(bool immediately)
+        {
+            SetAwaitingChoice(false);
+            keyboardShortcuts.StopListening();
+            reset.Cancel();
+            compactWindow?.Hide();
+            WindowManager.Hide("TipWindow", immediately);
+        }
+
+        private void SetAwaitingChoice(bool value)
+        {
+            awaitingChoice = value;
+            OnPropertyChanged(nameof(IsAwaitingChoice));
+        }
+
+        private void SetWaitingTime(int? seconds)
+        {
+            if (WaitingSeconds == seconds) return;
+            WaitingSeconds = seconds;
+            OnPropertyChanged(nameof(WaitingText));
+            OnPropertyChanged(nameof(WaitingVisibility));
         }
 
         private void WindowInstance_KeyDown(object sender, KeyEventArgs e)
@@ -129,27 +184,6 @@ namespace ProjectEye.ViewModels
             if (keyboardShortcuts.Execute(e))
             {
                 e.Handled = true;
-            }
-        }
-
-        private void TipVisibilityChanged(object sender, DependencyPropertyChangedEventArgs e)
-        {
-            StopListeningIfHidden();
-        }
-
-        private void TipClosed(object sender, EventArgs e)
-        {
-            windows.Remove((Window)sender);
-            StopListeningIfHidden();
-        }
-
-        private void StopListeningIfHidden()
-        {
-            if (reminderVisible && !windows.Keys.Any(window => window.IsVisible))
-            {
-                reminderVisible = false;
-                awaitingChoice = false;
-                keyboardShortcuts.StopListening();
             }
         }
 
@@ -187,7 +221,7 @@ namespace ProjectEye.ViewModels
         internal void RefreshLayout(Window window, string screenName)
         {
             var layout = theme.LoadTipWindowUI(config.options.Style.Theme.ThemeName, screenName);
-            window.Content = TipLayoutRenderer.Create(layout, this, window, resetCommand, busyCommand);
+            ((TipWindow)window).SetLayout(TipLayoutRenderer.Create(layout, this, window, resetCommand, busyCommand));
         }
 
         //加载配置
@@ -222,8 +256,11 @@ namespace ProjectEye.ViewModels
             {
                 sound.Play();
             }
-            //重启计时
-            main.ReStart();
+            if (config.options.General.Data)
+            {
+                statistic.Add(StatisticType.ResetTime, timed);
+            }
+            main.FinishReminder();
         }
 
         private void Init()
@@ -239,16 +276,12 @@ namespace ProjectEye.ViewModels
             {
                 return;
             }
-            awaitingChoice = false;
+            SetAwaitingChoice(false);
             keyboardShortcuts.StopListening();
             main.StopBusyListener();
             CountDownVisibility = System.Windows.Visibility.Visible;
             TakeButtonVisibility = System.Windows.Visibility.Hidden;
             reset.Start();
-            if (config.options.General.Data)
-            {
-                statistic.Add(StatisticType.ResetTime, config.options.General.RestTime);
-            }
         }
         private void busyCommand_action(object obj)
         {
@@ -256,11 +289,9 @@ namespace ProjectEye.ViewModels
             {
                 return;
             }
-            awaitingChoice = false;
+            SetAwaitingChoice(false);
             keyboardShortcuts.StopListening();
-            main.StopBusyListener();
-            main.ReStart();
-            WindowManager.Hide("TipWindow");
+            main.FinishReminder();
             if (config.options.General.Data)
             {
                 statistic.Add(StatisticType.SkipCount, 1);

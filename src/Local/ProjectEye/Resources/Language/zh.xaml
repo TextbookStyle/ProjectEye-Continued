@@ -224,7 +224,17 @@
     <sys:String x:Key="Lang_SettingsAddProcess">添加进程</sys:String>
     <sys:String x:Key="Lang_SettingsAppThemeHint">选择后立即切换 Project Eye 的界面主题。</sys:String>
     <sys:String x:Key="Lang_SettingsAppearance">外观与显示器</sys:String>
-    <sys:String x:Key="Lang_SettingsAskHint">在休息开始前显示「好的」和「暂时不」。</sys:String>
+    <sys:String x:Key="Lang_SettingsAskHint">可选择开始休息或跳过本次提醒。</sys:String>
+    <sys:String x:Key="Lang_SettingsResumeTimer">解锁或唤醒后继续计时</sys:String>
+    <sys:String x:Key="Lang_SettingsResumeTimerHint">开启时保留剩余时间，关闭时从当前阶段的完整时长重新计时。</sys:String>
+    <sys:String x:Key="Lang_SettingsCompactReminder">使用右下角小窗提醒</sys:String>
+    <sys:String x:Key="Lang_SettingsCompactReminderHint">在主显示器右下角提示休息，当前应用可以继续操作。</sys:String>
+    <sys:String x:Key="Lang_SettingsAskBeforeBreak">开始休息前询问</sys:String>
+    <sys:String x:Key="Lang_SettingsReminderWait">最长等待时间</sys:String>
+    <sys:String x:Key="Lang_SettingsReminderWaitHint">等待选择的最长时间。输入 0 可一直等到你选择。</sys:String>
+    <sys:String x:Key="Lang_SettingsTimeoutBehaviorHint">关闭后，超时时暂停计时，检测到你回来后再继续。</sys:String>
+    <sys:String x:Key="Lang_ReminderWaiting">等待选择 · {0} 秒</sys:String>
+    <sys:String x:Key="Lang_ReminderCompactMessage">休息一下，看看远处。</sys:String>
     <sys:String x:Key="Lang_SettingsBreakBehavior">提醒行为</sys:String>
     <sys:String x:Key="Lang_SettingsBreaks">休息提醒</sys:String>
     <sys:String x:Key="Lang_SettingsCreateShortcut">创建快捷方式</sys:String>
@@ -248,7 +258,7 @@
     <sys:String x:Key="Lang_SettingsPopupSubtitle">副标题</sys:String>
     <sys:String x:Key="Lang_SettingsPopupTitle">标题</sys:String>
     <sys:String x:Key="Lang_SettingsPreAlert">休息前预提醒</sys:String>
-    <sys:String x:Key="Lang_SettingsPreAlertHint">全屏提醒前先弹出一条通知。</sys:String>
+    <sys:String x:Key="Lang_SettingsPreAlertHint">休息提醒前先弹出一条通知。</sys:String>
     <sys:String x:Key="Lang_SettingsPreAlertLead">提前时间</sys:String>
     <sys:String x:Key="Lang_SettingsPreviewShortcut">全屏提醒外观</sys:String>
     <sys:String x:Key="Lang_SettingsPreviewShortcutHint">查看提醒在各个显示器上的布局与提示文字。</sys:String>

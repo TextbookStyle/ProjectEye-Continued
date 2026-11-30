@@ -160,7 +160,7 @@ namespace ProjectEye.Core
         #endregion
 
         #region 隐藏窗口
-        public static int Hide(string name)
+        public static int Hide(string name, bool immediately = false)
         {
             var windows = GetWindows(name);
             if (windows == null)
@@ -170,9 +170,16 @@ namespace ProjectEye.Core
 
             foreach (var window in windows)
             {
-                //window.Hide();
-                var pw = window as Project1.UI.Controls.Project1UIWindow;
-                pw.WHide();
+                if (!window.IsVisible) continue;
+                var tip = (Project1.UI.Controls.Project1UIWindow)window;
+                if (immediately || !tip.IsAnimation || tip.WindowAnimationType == Project1.UI.Controls.Project1UIWindow.AnimationType.None)
+                {
+                    tip.Hide();
+                }
+                else
+                {
+                    tip.WHide();
+                }
             }
             return windows.Length;
         }
@@ -189,12 +196,11 @@ namespace ProjectEye.Core
         }
         #endregion
 
-        public static Window[] RefreshTipWindows()
+        public static void RefreshTipWindows(bool reminderActive)
         {
             var screens = Screen.AllScreens;
             var current = windowList.Where(model => model.window.Uid == "TipWindow").ToArray();
-            var wasVisible = current.Any(model => model.window.IsVisible);
-            var windows = new List<Window>();
+            var wasVisible = reminderActive && current.Any(model => model.window.IsVisible);
             foreach (var screen in screens)
             {
                 var window = GetWindowByScreen("TipWindow", screen.DeviceName);
@@ -205,14 +211,12 @@ namespace ProjectEye.Core
                     {
                         tip.WShow();
                     }
-                    window = tip;
                 }
                 else
                 {
                     SetScreenBounds(window, screen);
                     ((TipViewModel)window.DataContext).RefreshLayout(window, screen.DeviceName.Replace("\\", ""));
                 }
-                windows.Add(window);
             }
 
             foreach (var model in current.Where(model => !screens.Any(screen => screen.DeviceName == model.screen)))
@@ -221,8 +225,36 @@ namespace ProjectEye.Core
                 model.window.Closed -= window_closed;
                 model.window.Close();
             }
-            return windows.ToArray();
+
+            foreach (var compact in Application.Current.Windows.OfType<Views.CompactTipWindow>())
+            {
+                compact.Position();
+            }
         }
+
+        internal static void PositionCompactReminder(Window window)
+        {
+            var handle = new WindowInteropHelper(window).Handle;
+            if (handle == IntPtr.Zero || !GetWindowRect(handle, out var bounds)) return;
+
+            var screen = Screen.PrimaryScreen;
+            var dpi = screen.GetDpi(DpiType.Effective);
+            var area = screen.WorkingArea;
+            int marginX = (int)Math.Ceiling(16 * dpi.x / 96.0);
+            int marginY = (int)Math.Ceiling(16 * dpi.y / 96.0);
+            int left = Math.Max(area.Left, area.Right - (bounds.Right - bounds.Left) - marginX);
+            int top = Math.Max(area.Top, area.Bottom - (bounds.Bottom - bounds.Top) - marginY);
+            SetWindowPos(handle, IntPtr.Zero, left, top, 0, 0, NoSize | NoZOrder | NoActivate);
+        }
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct WindowRect
+        {
+            public int Left, Top, Right, Bottom;
+        }
+
+        [DllImport("user32.dll")]
+        private static extern bool GetWindowRect(IntPtr hwnd, out WindowRect rect);
 
         private static void SetScreenBounds(Window window, Screen screen)
         {
@@ -241,11 +273,13 @@ namespace ProjectEye.Core
             var handle = new WindowInteropHelper(window).Handle;
             if (handle != IntPtr.Zero)
             {
-                const uint noZOrder = 0x0004;
-                const uint noActivate = 0x0010;
-                SetWindowPos(handle, IntPtr.Zero, bounds.Left, bounds.Top, bounds.Width, bounds.Height, noZOrder | noActivate);
+                SetWindowPos(handle, IntPtr.Zero, bounds.Left, bounds.Top, bounds.Width, bounds.Height, NoZOrder | NoActivate);
             }
         }
+
+        private const uint NoSize = 0x0001;
+        private const uint NoZOrder = 0x0004;
+        private const uint NoActivate = 0x0010;
 
         [DllImport("user32.dll")]
         private static extern bool SetWindowPos(IntPtr hwnd, IntPtr insertAfter, int x, int y, int width, int height, uint flags);

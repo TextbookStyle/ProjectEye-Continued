@@ -520,6 +520,10 @@
                                 <ContentControl Content="{Binding RestDuration}" ContentTemplate="{StaticResource DurationInput}"
                                                 Tag="{DynamicResource Lang_Seconds}" AutomationProperties.Name="{DynamicResource Lang_Breaktimelength}"/>
                             </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsResumeTimer}" Tag="{DynamicResource Lang_SettingsResumeTimerHint}">
+                                <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_SettingsResumeTimer}"
+                                          IsChecked="{Binding Model.Data.Behavior.ResumeTimerAfterUnlock, Mode=TwoWay, NotifyOnSourceUpdated=True}"/>
+                            </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsPreviewShortcut}" Tag="{DynamicResource Lang_SettingsPreviewShortcutHint}">
                                 <ui:Project1UIButton Content="{DynamicResource Lang_SettingsOpenPreview}" Command="{Binding previewCommand}" Style="{StaticResource SettingsButton}" Padding="12,6"/>
                             </HeaderedContentControl>
@@ -528,15 +532,23 @@
                     <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Lang_SettingsBreakBehavior}"/>
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
-                            <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Showbuttonsinfullscreennotification}" Tag="{DynamicResource Lang_SettingsAskHint}">
-                                <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_Showbuttonsinfullscreennotification}"
+                            <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsCompactReminder}" Tag="{DynamicResource Lang_SettingsCompactReminderHint}">
+                                <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_SettingsCompactReminder}"
+                                          IsChecked="{Binding Model.UseCompactReminder, Mode=TwoWay, NotifyOnSourceUpdated=True}"/>
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsAskBeforeBreak}" Tag="{DynamicResource Lang_SettingsAskHint}">
+                                <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_SettingsAskBeforeBreak}"
                                           IsChecked="{Binding Model.IsTipAsk, Mode=TwoWay, NotifyOnSourceUpdated=True}"/>
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Enablemousepassthroughduringfullscreennotification}" Tag="{DynamicResource Lang_SettingsPassThroughHint}">
                                 <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_Enablemousepassthroughduringfullscreennotification}"
                                           IsChecked="{Binding Model.IsThruTipWindow, Mode=TwoWay, NotifyOnSourceUpdated=True}" IsEnabled="{Binding Model.IsThruTipWindowEnabled}"/>
                             </HeaderedContentControl>
-                            <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_HandleTimeoutAutoRest}">
+                            <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsReminderWait}" Tag="{DynamicResource Lang_SettingsReminderWaitHint}">
+                                <ContentControl Content="{Binding ReminderWait}" ContentTemplate="{StaticResource DurationInput}"
+                                                Tag="{DynamicResource Lang_Seconds}" AutomationProperties.Name="{DynamicResource Lang_SettingsReminderWait}"/>
+                            </HeaderedContentControl>
+                            <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_HandleTimeoutAutoRest}" Tag="{DynamicResource Lang_SettingsTimeoutBehaviorHint}">
                                 <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_HandleTimeoutAutoRest}"
                                           IsChecked="{Binding Model.Data.Behavior.IsHandleTimeoutRest, Mode=TwoWay, NotifyOnSourceUpdated=True}"/>
                             </HeaderedContentControl>

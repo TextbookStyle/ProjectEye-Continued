@@ -18,7 +18,24 @@ namespace ProjectEye.Core.Service
         /// 用眼计时器
         /// </summary>
         private DispatcherTimer work_timer;
-        System.Diagnostics.Stopwatch workTimerStopwatch;
+        private readonly Stopwatch workTimerStopwatch = new Stopwatch();
+        private readonly Stopwatch waitingStopwatch = new Stopwatch();
+        private readonly Dispatcher dispatcher;
+        private TimeSpan workInterval;
+        private int waitingSeconds;
+        private bool reminderActive;
+        private bool sessionLocked;
+        private bool systemSleeping;
+        private bool resumeWork;
+        private bool resumeLeaveDetection;
+        private bool resumeReturnDetection;
+        private bool resumeStatistics;
+
+        internal bool IsSystemUnavailable => sessionLocked || systemSleeping;
+        internal event Action<bool> SystemAvailabilityChanged;
+        internal event Action ShowReminder;
+        internal event Action<bool> HideReminder;
+        internal event Action<int?> WaitingTimeChanged;
         /// <summary>
         /// 离开检测计时器
         /// </summary>
@@ -47,6 +64,7 @@ namespace ProjectEye.Core.Service
         /// 预提醒操作
         /// </summary>
         private PreAlertAction preAlertAction;
+        internal bool HasPreAlertDecision { get; private set; }
         #region Service
         private readonly ScreenService screen;
         private readonly ConfigService config;
@@ -77,10 +95,6 @@ namespace ProjectEye.Core.Service
         /// 计时器重启时发生
         /// </summary>
         public event MainEventHandler OnReStartTimer;
-        /// <summary>
-        /// 到达休息时间时发生（不管是否进入休息状态）
-        /// </summary>
-        public event MainEventHandler OnReset;
         /// <summary>
         /// 计时器停止时发生
         /// </summary>
@@ -113,8 +127,8 @@ namespace ProjectEye.Core.Service
             this.theme = theme;
             this.systemResources = systemResources;
 
-            app.Exit += new ExitEventHandler(app_Exit);
-            SystemEvents.PowerModeChanged += new PowerModeChangedEventHandler(OnPowerModeChanged);
+            dispatcher = app.Dispatcher;
+            app.Exit += app_Exit;
             screen.DisplaysChanged += Screen_DisplaysChanged;
         }
 
@@ -129,8 +143,7 @@ namespace ProjectEye.Core.Service
             //初始化用眼计时器
             work_timer = new DispatcherTimer();
             work_timer.Tick += new EventHandler(timer_Tick);
-            work_timer.Interval = new TimeSpan(0, config.options.General.WarnTime, 0);
-            workTimerStopwatch = new Stopwatch();
+            workInterval = TimeSpan.FromMinutes(config.options.General.WarnTime);
             //初始化离开检测计时器
             leave_timer = new DispatcherTimer();
             leave_timer.Tick += new EventHandler(leave_timer_Tick);
@@ -142,7 +155,7 @@ namespace ProjectEye.Core.Service
             //初始化繁忙计时器
             busy_timer = new DispatcherTimer();
             busy_timer.Tick += new EventHandler(busy_timer_Tick);
-            busy_timer.Interval = new TimeSpan(0, 0, 30);
+            busy_timer.Interval = TimeSpan.FromMilliseconds(100);
             //初始化用眼统计计时器
             useeye_timer = new DispatcherTimer();
             useeye_timer.Tick += new EventHandler(useeye_timer_Tick);
@@ -153,7 +166,7 @@ namespace ProjectEye.Core.Service
             /****调试模式代码****/
 #if DEBUG
             //30秒提示休息
-            work_timer.Interval = new TimeSpan(0, 0, 30);
+            workInterval = TimeSpan.FromSeconds(30);
             //20秒表示离开
             leave_timer.Interval = new TimeSpan(0, 0, 20);
             //每10秒检测回来
@@ -171,6 +184,8 @@ namespace ProjectEye.Core.Service
             Start();
 
             config.Changed += Config_Changed;
+            SystemEvents.SessionSwitch += OnSessionSwitch;
+            SystemEvents.PowerModeChanged += OnPowerModeChanged;
 
 
             //加载语言
@@ -212,35 +227,90 @@ namespace ProjectEye.Core.Service
                 }
                 else
                 {
-                    DoStart(false);
+                    DoStart();
                     Debug.WriteLine("番茄模式已关闭，恢复计时休息提醒模式");
                 }
             }
             HandleLanguageChanged();
         }
+        private void OnSessionSwitch(object sender, SessionSwitchEventArgs e)
+        {
+            if (e.Reason == SessionSwitchReason.SessionLock || e.Reason == SessionSwitchReason.SessionUnlock)
+            {
+                DispatchSystemChange(() => SetSystemState(locked: e.Reason == SessionSwitchReason.SessionLock));
+            }
+        }
+
         private void OnPowerModeChanged(object sender, PowerModeChangedEventArgs e)
         {
-            switch (e.Mode)
+            if (e.Mode == PowerModes.Suspend || e.Mode == PowerModes.Resume)
             {
-                case PowerModes.Suspend:
-                    //电脑休眠
-                    Pause();
-                    break;
-                case PowerModes.Resume:
-                    //电脑恢复
-                    Start();
-                    break;
+                DispatchSystemChange(() => SetSystemState(sleeping: e.Mode == PowerModes.Suspend));
             }
+        }
+
+        private void DispatchSystemChange(Action update)
+        {
+            if (dispatcher.CheckAccess())
+            {
+                if (!dispatcher.HasShutdownStarted) update();
+            }
+            else
+            {
+                dispatcher.BeginInvoke(DispatcherPriority.Send, new Action(() =>
+                {
+                    if (!dispatcher.HasShutdownStarted) update();
+                }));
+            }
+        }
+
+        private void SetSystemState(bool? locked = null, bool? sleeping = null)
+        {
+            bool wasUnavailable = IsSystemUnavailable;
+            sessionLocked = locked ?? sessionLocked;
+            systemSleeping = sleeping ?? systemSleeping;
+            if (wasUnavailable == IsSystemUnavailable) return;
+
+            if (IsSystemUnavailable)
+            {
+                resumeWork = work_timer.IsEnabled || reminderActive;
+                resumeReturnDetection = back_timer.IsEnabled;
+                resumeLeaveDetection = leave_timer.IsEnabled;
+                resumeStatistics = useeye_timer.IsEnabled;
+                if (reminderActive)
+                {
+                    workTimerStopwatch.Reset();
+                    ResetPreAlertDecision();
+                }
+                DoStop();
+                OnPause?.Invoke(this, 0);
+            }
+            else
+            {
+                SaveCursorPos();
+                if (resumeReturnDetection) back_timer.Start();
+                if (resumeLeaveDetection) leave_timer.Start();
+                if (resumeStatistics) StartStatistics();
+                if (resumeWork && CanRunWorkTimer)
+                {
+                    StartWorkTimer(config.options.Behavior.ResumeTimerAfterUnlock);
+                    OnStart?.Invoke(this, 0);
+                }
+            }
+
+            SystemAvailabilityChanged?.Invoke(!IsSystemUnavailable);
         }
 
         private void busy_timer_Tick(object sender, EventArgs e)
         {
-            Debug.WriteLine("用户超过20秒未处理");
-            //用户超过20秒未处理
-            busy_timer.Stop();
-
+            int remaining = Math.Max(0, waitingSeconds - (int)waitingStopwatch.Elapsed.TotalSeconds);
+            if (remaining > 0)
+            {
+                WaitingTimeChanged?.Invoke(remaining);
+                return;
+            }
+            StopBusyListener();
             OnHandleTimeout?.Invoke(this, 0);
-           
         }
 
         private void back_timer_Tick(object sender, EventArgs e)
@@ -249,14 +319,14 @@ namespace ProjectEye.Core.Service
             {
                 Debug.WriteLine("用户回来了");
                 back_timer.Stop();
-                DoStart(false);
+                DoStart();
             }
             SaveCursorPos();
         }
 
         private void leave_timer_Tick(object sender, EventArgs e)
         {
-            if (IsUserLeave())
+            if (config.options.General.LeaveListener && !reminderActive && IsUserLeave())
             {
                 //用户离开了电脑
                 OnLeave();
@@ -286,14 +356,14 @@ namespace ProjectEye.Core.Service
         #region 获取下一次休息剩余分钟数
         public double GetRestCountdownMinutes()
         {
-            return work_timer.Interval.TotalMinutes - workTimerStopwatch.Elapsed.TotalMinutes;
+            return Math.Max(0, (workInterval - workTimerStopwatch.Elapsed).TotalMinutes);
         }
         #endregion
 
         #region 获取提醒计时是否在运行
         public bool IsWorkTimerRun()
         {
-            return work_timer.IsEnabled && !config.options.General.Noreset;
+            return work_timer?.IsEnabled == true && CanRunWorkTimer && !IsSystemUnavailable;
         }
         #endregion
 
@@ -307,7 +377,7 @@ namespace ProjectEye.Core.Service
         #region 统计数据
         private void StatisticData()
         {
-            if (config.options.General.Data)
+            if (useeye_timer.IsEnabled && config.options.General.Data)
             {
                 //更新用眼时长
                 statistic.StatisticUseEyeData();
@@ -323,10 +393,10 @@ namespace ProjectEye.Core.Service
         /// </summary>
         public void StopBusyListener()
         {
-            if (busy_timer.IsEnabled)
-            {
-                busy_timer.Stop();
-            }
+            busy_timer.Stop();
+            waitingStopwatch.Reset();
+            waitingSeconds = 0;
+            WaitingTimeChanged?.Invoke(null);
         }
         #endregion
 
@@ -337,11 +407,9 @@ namespace ProjectEye.Core.Service
         public void OnLeave()
         {
             Debug.WriteLine("用户离开了");
-            WindowManager.Hide("TipWindow");
-            leave_timer.Stop();
-            //停止所有服务
             DoStop();
             //启动back timer监听鼠标状态
+            SaveCursorPos();
             back_timer.Start();
             //事件响应
             OnLeaveEvent?.Invoke(this, 0);
@@ -354,7 +422,9 @@ namespace ProjectEye.Core.Service
         /// </summary>
         public void Exit()
         {
+            SystemEvents.SessionSwitch -= OnSessionSwitch;
             SystemEvents.PowerModeChanged -= OnPowerModeChanged;
+            OnPause?.Invoke(this, 0);
             screen.DisplaysChanged -= Screen_DisplaysChanged;
             if (date_timer != null)
             {
@@ -381,6 +451,14 @@ namespace ProjectEye.Core.Service
         /// <param name="isStopStatistic">是否停止用眼统计，默认true</param>
         public void Pause(bool isStopStatistic = true)
         {
+            if (IsSystemUnavailable)
+            {
+                resumeWork = false;
+                if (isStopStatistic)
+                {
+                    resumeReturnDetection = resumeLeaveDetection = resumeStatistics = false;
+                }
+            }
             DoStop(isStopStatistic);
             OnPause?.Invoke(this, 0);
         }
@@ -394,139 +472,124 @@ namespace ProjectEye.Core.Service
         /// <returns>重启时返回TRUE</returns>
         public bool SetWarnTime(int minutes)
         {
-            if (work_timer.Interval.TotalMinutes != minutes)
+            var interval = TimeSpan.FromMinutes(minutes);
+            if (workInterval == interval) return false;
+            workInterval = interval;
+            return ReStart();
+        }
+        #endregion
+
+        public bool ReStart()
+        {
+            if (!CanRunWorkTimer) return false;
+            if (IsSystemUnavailable)
             {
-                Debug.WriteLine(work_timer.Interval.TotalMinutes + "," + minutes);
-                work_timer.Interval = new TimeSpan(0, minutes, 0);
-                if (!config.options.General.Noreset)
-                {
-                    ReStart();
-                    return true;
-                }
+                workTimerStopwatch.Reset();
                 return false;
             }
-            return false;
-        }
-        #endregion
-
-        #region 重新启动计时
-        /// <summary>
-        /// 重新启动休息计时
-        /// </summary>
-        public void ReStart()
-        {
-            if (!config.options.General.Noreset)
-            {
-                Debug.WriteLine("重新启动休息计时");
-                DoStop();
-                DoStart();
-                OnReStartTimer?.Invoke(this, 0);
-            }
+            DoStop();
+            DoStart();
+            return true;
         }
 
-        #endregion
+        private bool CanRunWorkTimer => !config.options.General.Noreset && !config.options.General.IsTomatoMode;
 
-        #region 启动计时实际操作
-        private void DoStart(bool isHard = true)
+        private void DoStart()
         {
-            //允许硬启动，否则只有在关闭暂不提醒和番茄时钟模式时才允许启动工作计时
-            if (isHard || !config.options.General.Noreset && !config.options.General.IsTomatoMode)
+            if (IsSystemUnavailable)
             {
-                //休息提醒
-                work_timer.Start();
-                workTimerStopwatch.Restart();
+                resumeWork = CanRunWorkTimer;
+                resumeReturnDetection = false;
+                resumeLeaveDetection = true;
+                resumeStatistics = config.options.General.Data;
+                workTimerStopwatch.Reset();
+                return;
             }
-            //离开监听
+
+            if (CanRunWorkTimer) StartWorkTimer(false);
+            back_timer.Stop();
+            SaveCursorPos();
             leave_timer.Start();
-            //数据统计
-            if (config.options.General.Data)
-            {
-                //重置用眼计时
-                statistic.ResetStatisticTime();
-                //用眼统计
-                useeye_timer.Start();
-            }
+            StartStatistics();
             OnStart?.Invoke(this, 0);
         }
-        #endregion
 
-        #region 停止计时实际操作
-        private void DoStop(bool isHard = true)
+        private void StartWorkTimer(bool keepElapsed)
         {
-            //统计数据
+            work_timer.Stop();
+            if (!keepElapsed)
+            {
+                workTimerStopwatch.Reset();
+                ResetPreAlertDecision();
+            }
+            var remaining = workInterval - workTimerStopwatch.Elapsed;
+            work_timer.Interval = remaining > TimeSpan.Zero ? remaining : TimeSpan.FromMilliseconds(1);
+            workTimerStopwatch.Start();
+            work_timer.Start();
+        }
+
+        private void StartStatistics()
+        {
+            if (config.options.General.Data && !useeye_timer.IsEnabled)
+            {
+                statistic.ResetStatisticTime();
+                useeye_timer.Start();
+            }
+        }
+
+        private void DoStop(bool stopTracking = true)
+        {
             StatisticData();
             work_timer.Stop();
             workTimerStopwatch.Stop();
-            if (isHard)
+            if (stopTracking)
             {
                 useeye_timer.Stop();
                 leave_timer.Stop();
                 back_timer.Stop();
             }
-            busy_timer.Stop();
+            DismissReminder(true);
         }
-        #endregion
 
-        #region 显示休息提示窗口
-        /// <summary>
-        /// 显示休息提示窗口
-        /// </summary>
-        private void ShowTipWindow()
+        internal void FinishReminder()
         {
-            if (config.options.Style.IsPreAlert && preAlertAction == PreAlertAction.Break)
-            {
-                //预提醒设置跳过
-                statistic.Add(StatisticType.SkipCount, 1);
-                ReStartWorkTimerWatch();
-            }
-            else
-            {
-                if (IsBreakReset())
-                {
-                    statistic.Add(StatisticType.SkipCount, 1);
-                    ReStartWorkTimerWatch();
-                }
-                else
-                {
-                    busy_timer.Start();
-                    WindowManager.Show("TipWindow");
-                }
-            }
+            if (!reminderActive) return;
+            DismissReminder(false);
+            ReStart();
         }
-        #endregion
 
-        #region 提示窗口显示时 Event
-        private void isVisibleChanged(object sender, DependencyPropertyChangedEventArgs e)
+        private void DismissReminder(bool immediately)
         {
-            var window = sender as Window;
-            if (window.IsVisible)
-            {
-                //显示提示窗口时停止计时
-                work_timer.Stop();
-                workTimerStopwatch.Stop();
-
-                if (!config.options.Style.IsThruTipWindow)
-                {
-                    window.Focus();
-                }
-            }
-            else if (!Application.Current.Dispatcher.HasShutdownStarted &&
-                WindowManager.GetWindows("TipWindow")?.Any(tip => tip.IsVisible) == false)
-            {
-                //隐藏时继续计时
-                work_timer.Start();
-                workTimerStopwatch.Restart();
-            }
+            if (!reminderActive) return;
+            reminderActive = false;
+            StopBusyListener();
+            HideReminder?.Invoke(immediately);
         }
-        #endregion
 
-        #region 用眼到达设定时间 Event
         private void timer_Tick(object sender, EventArgs e)
         {
-            ShowTipWindow();
-            OnReset?.Invoke(this, 0);
+            work_timer.Stop();
+            workTimerStopwatch.Stop();
+
+            if (IsSystemUnavailable || !CanRunWorkTimer) return;
+            if ((config.options.Style.IsPreAlert && preAlertAction == PreAlertAction.Break) || IsBreakReset())
+            {
+                statistic.Add(StatisticType.SkipCount, 1);
+                StartWorkTimer(false);
+                OnReStartTimer?.Invoke(this, 0);
+                return;
+            }
+
+            reminderActive = true;
+            waitingSeconds = config.options.Behavior.ReminderWaitSeconds;
+            WaitingTimeChanged?.Invoke(waitingSeconds > 0 ? (int?)waitingSeconds : null);
+            ShowReminder?.Invoke();
+            if (waitingSeconds > 0)
+            {
+                waitingStopwatch.Start();
+                busy_timer.Start();
+            }
         }
-        #endregion
 
         #region 程序退出 Event
         private void app_Exit(object sender, ExitEventArgs e)
@@ -585,6 +648,13 @@ namespace ProjectEye.Core.Service
         public void SetPreAlertAction(PreAlertAction preAlertAction)
         {
             this.preAlertAction = preAlertAction;
+            HasPreAlertDecision = true;
+        }
+
+        private void ResetPreAlertDecision()
+        {
+            preAlertAction = PreAlertAction.Goto;
+            HasPreAlertDecision = false;
         }
         #endregion
 
@@ -636,13 +706,6 @@ namespace ProjectEye.Core.Service
         }
         #endregion
 
-        #region 重置测量时间
-        public void ReStartWorkTimerWatch()
-        {
-            workTimerStopwatch.Restart();
-        }
-        #endregion
-
         #region 创建全屏提示窗口
         private void Screen_DisplaysChanged(object sender, EventArgs e)
         {
@@ -654,11 +717,7 @@ namespace ProjectEye.Core.Service
         /// </summary>
         public void CreateTipWindows()
         {
-            foreach (var window in WindowManager.RefreshTipWindows())
-            {
-                window.IsVisibleChanged -= isVisibleChanged;
-                window.IsVisibleChanged += new DependencyPropertyChangedEventHandler(isVisibleChanged);
-            }
+            WindowManager.RefreshTipWindows(reminderActive);
         }
         #endregion
 

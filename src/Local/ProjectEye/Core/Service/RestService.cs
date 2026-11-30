@@ -10,7 +10,8 @@ namespace ProjectEye.Core.Service
         /// </summary>
         private readonly DispatcherTimer timer;
 
-        private int timed = 0;
+        private int timed;
+        private int duration;
 
         /// <summary>
         /// 倒计时更改时发生
@@ -25,13 +26,9 @@ namespace ProjectEye.Core.Service
         /// </summary>
         public event RestEventHandler RestStart;
         private readonly ConfigService config;
-        private readonly MainService main;
-        public RestService(
-            ConfigService config,
-            MainService main)
+        public RestService(ConfigService config)
         {
             this.config = config;
-            this.main = main;
             //初始化计时器
             timer = new DispatcherTimer();
             timer.Tick += new EventHandler(timer_Tick);
@@ -49,27 +46,21 @@ namespace ProjectEye.Core.Service
         /// </summary>
         public void Start()
         {
-            timed = config.options.General.RestTime;
+            timed = duration = config.options.General.RestTime;
             timer.Start();
             RestStart?.Invoke(this, timed);
         }
-        /// <summary>
-        /// 休息结束
-        /// </summary>
-        private void End()
+        internal void Cancel()
         {
-            WindowManager.Hide("TipWindow");
             timer.Stop();
-            timed = config.options.General.RestTime;
-            main.ReStartWorkTimerWatch();
-            OnResetCompleted();
-
         }
+
         private void timer_Tick(object sender, EventArgs e)
         {
             if (timed <= 1)
             {
-                End();
+                timer.Stop();
+                RestCompleted?.Invoke(this, duration);
             }
             else
             {
@@ -81,11 +72,5 @@ namespace ProjectEye.Core.Service
         {
             TimeChanged?.Invoke(this, timed);
         }
-        private void OnResetCompleted()
-        {
-            RestCompleted?.Invoke(this, 0);
-        }
-
-
     }
 }

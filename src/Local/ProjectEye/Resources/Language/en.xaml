@@ -212,13 +212,23 @@
     <sys:String x:Key="Lang_ExportMonthData">Export month data</sys:String>
     <sys:String x:Key="Lang_Minimum">Minimum</sys:String>
     <sys:String x:Key="Lang_Learnmore">Learn more</sys:String>
-    <sys:String x:Key="Lang_HandleTimeoutAutoRest">Choose to rest while timeout</sys:String>
+    <sys:String x:Key="Lang_HandleTimeoutAutoRest">Start a break when time runs out</sys:String>
 
     <sys:String x:Key="Lang_SettingsAbout">About</sys:String>
     <sys:String x:Key="Lang_SettingsAddProcess">Add process</sys:String>
     <sys:String x:Key="Lang_SettingsAppThemeHint">Applies the Project Eye theme automatically.</sys:String>
     <sys:String x:Key="Lang_SettingsAppearance">Appearance &amp; displays</sys:String>
     <sys:String x:Key="Lang_SettingsAskHint">Show the rest and skip buttons before a break starts.</sys:String>
+    <sys:String x:Key="Lang_SettingsResumeTimer">Continue the timer after unlock or wake</sys:String>
+    <sys:String x:Key="Lang_SettingsResumeTimerHint">When on, keep the remaining time. When off, restart the current phase.</sys:String>
+    <sys:String x:Key="Lang_SettingsCompactReminder">Show a corner reminder</sys:String>
+    <sys:String x:Key="Lang_SettingsCompactReminderHint">Show the break in the lower-right corner of the primary display while you continue using your app.</sys:String>
+    <sys:String x:Key="Lang_SettingsAskBeforeBreak">Ask before starting a break</sys:String>
+    <sys:String x:Key="Lang_SettingsReminderWait">Time to respond</sys:String>
+    <sys:String x:Key="Lang_SettingsReminderWaitHint">Set the response timeout. Enter 0 to wait until you choose.</sys:String>
+    <sys:String x:Key="Lang_SettingsTimeoutBehaviorHint">When off, the timer pauses at timeout and starts again when you return.</sys:String>
+    <sys:String x:Key="Lang_ReminderWaiting">Time to respond · {0} s</sys:String>
+    <sys:String x:Key="Lang_ReminderCompactMessage">Take a break and look into the distance.</sys:String>
     <sys:String x:Key="Lang_SettingsBreakBehavior">Reminder behavior</sys:String>
     <sys:String x:Key="Lang_SettingsBreaks">Break reminders</sys:String>
     <sys:String x:Key="Lang_SettingsCreateShortcut">Create shortcut</sys:String>
@@ -242,7 +252,7 @@
     <sys:String x:Key="Lang_SettingsPopupSubtitle">Subtitle</sys:String>
     <sys:String x:Key="Lang_SettingsPopupTitle">Title</sys:String>
     <sys:String x:Key="Lang_SettingsPreAlert">Advance notification</sys:String>
-    <sys:String x:Key="Lang_SettingsPreAlertHint">Show a notification before the full-screen reminder.</sys:String>
+    <sys:String x:Key="Lang_SettingsPreAlertHint">Show a notification before the break reminder.</sys:String>
     <sys:String x:Key="Lang_SettingsPreAlertLead">Lead time</sys:String>
     <sys:String x:Key="Lang_SettingsPreviewShortcut">Full-screen reminder appearance</sys:String>
     <sys:String x:Key="Lang_SettingsPreviewShortcutHint">See the reminder layout and text for each display.</sys:String>
