@@ -89,17 +89,19 @@ namespace ProjectEyeUp
                     {
                         // Gets the full path to ensure that relative segments are removed.
                         string destinationPath = Path.GetFullPath(Path.Combine(extractPath, entry.FullName));
+                        if (!destinationPath.StartsWith(extractPath, StringComparison.OrdinalIgnoreCase))
+                        {
+                            continue;
+                        }
                         if (!IsDir(destinationPath))
                         {
+                            Directory.CreateDirectory(Path.GetDirectoryName(destinationPath));
                             if (File.Exists(destinationPath))
                             {
                                 File.Delete(destinationPath);
                             }
-                            // Ordinal match is safest, case-sensitive volumes can be mounted within volumes that
-                            // are case-insensitive.
                             Console.WriteLine($"抽取：{destinationPath}");
-                            if (destinationPath.StartsWith(extractPath, StringComparison.Ordinal))
-                                entry.ExtractToFile(destinationPath);
+                            entry.ExtractToFile(destinationPath);
                         }
                         else
                         {
