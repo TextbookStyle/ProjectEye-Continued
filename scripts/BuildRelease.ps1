@@ -76,7 +76,5 @@ foreach ($file in Get-ChildItem -LiteralPath $release -Filter '*.exe.config') {
 Copy-Item -LiteralPath 'LICENSE','README.md' -Destination $stage
 $archive = Join-Path $publish 'ProjectEye.zip'
 Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $archive -Force
-$hash = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-"$hash  ProjectEye.zip" | Set-Content -LiteralPath (Join-Path $publish 'ProjectEye.zip.sha256') -Encoding ascii
 $version | Set-Content -LiteralPath (Join-Path $publish 'version.txt') -Encoding ascii
 Write-Output "Packaged ProjectEye $version at $archive"

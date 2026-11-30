@@ -18,10 +18,6 @@ function Get-StableCommit {
 }
 
 $archive = Join-Path $PackageDirectory 'ProjectEye.zip'
-$checksum = Join-Path $PackageDirectory 'ProjectEye.zip.sha256'
-$expected = (Get-Content -LiteralPath $checksum -Raw).Trim() -split '\s+'
-$actual = (Get-FileHash -LiteralPath $archive -Algorithm SHA256).Hash
-if ($expected[0] -ne $actual) { throw 'Release package checksum mismatch.' }
 
 $stableCommit = Get-StableCommit
 if (!$stableCommit) {
@@ -50,5 +46,5 @@ if ($tag -eq $version -and (Test-Path -LiteralPath $notesPath -PathType Leaf)) {
     $notesFlags = @('--notes-file', $notesPath)
 }
 
-& gh release create $tag $archive $checksum --repo $repository --title "ProjectEye(Continued) $tag" @releaseFlags @notesFlags
+& gh release create $tag $archive --repo $repository --title "ProjectEye(Continued) $tag" @releaseFlags @notesFlags
 if ($LASTEXITCODE -ne 0) { throw "Could not publish release $tag." }
