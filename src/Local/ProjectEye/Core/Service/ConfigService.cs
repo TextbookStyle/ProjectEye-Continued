@@ -22,6 +22,7 @@ namespace ProjectEye.Core.Service
         /// </summary>
         private OptionsModel oldOptions_;
         public OptionsModel options { get; set; }
+        internal OptionsModel PreviousOptions => oldOptions_;
         /// <summary>
         /// 配置文件被修改时发生
         /// </summary>
@@ -60,13 +61,10 @@ namespace ProjectEye.Core.Service
         }
         public bool Save()
         {
-            if (options != null)
-            {
-                OnChanged();
-                SaveOldOptions();
-                return xmlExtensions.Save(options);
-            }
-            return false;
+            if (options == null || !xmlExtensions.Save(options)) return false;
+            OnChanged();
+            SaveOldOptions();
+            return true;
         }
 
         /// <summary>

@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Globalization;
 using System.Windows;
 
@@ -9,13 +9,15 @@ namespace ProjectEye.Models
         private readonly int minimum;
         private readonly int maximum;
         private readonly Action<int> update;
+        private readonly Action changed;
         private string text;
 
-        internal DurationSetting(int value, int minimum, int maximum, Action<int> update)
+        internal DurationSetting(int value, int minimum, int maximum, Action<int> update, Action changed)
         {
             this.minimum = minimum;
             this.maximum = maximum;
             this.update = update;
+            this.changed = changed;
             text = value.ToString(CultureInfo.InvariantCulture);
         }
 
@@ -26,11 +28,16 @@ namespace ProjectEye.Models
             {
                 if (text == value) return;
                 text = value;
-                if (TryGetValue(out int duration)) update(duration);
+                changed();
                 OnPropertyChanged(nameof(Text));
                 OnPropertyChanged(nameof(HasError));
                 OnPropertyChanged(nameof(RangeMessage));
             }
+        }
+
+        internal void Commit()
+        {
+            if (TryGetValue(out int duration)) update(duration);
         }
 
         public bool HasError => !TryGetValue(out _);

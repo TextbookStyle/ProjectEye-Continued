@@ -4,6 +4,7 @@
                      xmlns:ui="clr-namespace:Project1.UI.Controls;assembly=Project1.UI"
                      xmlns:shell="clr-namespace:System.Windows.Shell;assembly=PresentationFramework"
                      xmlns:cmd="clr-namespace:Project1.UI.Controls.Commands;assembly=Project1.UI"
+                     Binding.SourceUpdated="SettingChanged"
                      Title="Project Eye" Background="{DynamicResource SettingsBackgroundBrush}"
                      Width="1000" Height="700" MinWidth="680" MinHeight="480"
                      WindowStartupLocation="CenterScreen" ResizeMode="CanResize"
@@ -192,13 +193,6 @@
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
-        </Style>
-        <Style x:Key="ApplyButton" TargetType="ui:Project1UIButton" BasedOn="{StaticResource SettingsButton}">
-            <Setter Property="Background" Value="{DynamicResource ThemeBrush}"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource ThemeBrush}"/>
-            <Setter Property="Foreground" Value="White"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="MinWidth" Value="102"/>
         </Style>
         <Style x:Key="SettingsTextField" TargetType="TextBox">
             <Setter Property="Foreground" Value="{DynamicResource FontBrush}"/>
@@ -486,21 +480,27 @@
                         <ColumnDefinition Width="188"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="*"/>
-                        <RowDefinition Height="Auto"/>
-                    </Grid.RowDefinitions>
-                    <Border Grid.RowSpan="2" Background="{DynamicResource SettingsNavBrush}"
+                    <Border Background="{DynamicResource SettingsNavBrush}"
                             BorderBrush="{DynamicResource SettingsLineBrush}" BorderThickness="0,0,1,0">
-                        <TabPanel IsItemsHost="True" KeyboardNavigation.TabIndex="0"
-                                  Margin="12,22,12,12" VerticalAlignment="Top"/>
+                        <ScrollViewer Margin="12,22,12,12" VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled" HorizontalContentAlignment="Stretch">
+                            <StackPanel IsItemsHost="True" KeyboardNavigation.TabIndex="0"/>
+                        </ScrollViewer>
                     </Border>
-                    <ContentPresenter Grid.Column="1" x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/>
-                    <Border Grid.Column="1" Grid.Row="1" Background="{DynamicResource SettingsCardBrush}"
-                            BorderBrush="{DynamicResource SettingsLineBrush}" BorderThickness="0,1,0,0" Padding="18,10">
-                        <ui:Project1UIButton Command="{Binding applyCommand}" Content="{DynamicResource Lang_Apply}"
-                                             HorizontalAlignment="Right" Style="{StaticResource ApplyButton}" Padding="18,8"/>
-                    </Border>
+                    <DockPanel Grid.Column="1">
+                        <Border DockPanel.Dock="Top" Margin="24,12,24,0" Padding="12,8"
+                                BorderBrush="{DynamicResource SettingsErrorBrush}" BorderThickness="1" CornerRadius="6"
+                                Visibility="{Binding HasSaveError, Converter={StaticResource BooleanVisibility}}">
+                            <DockPanel>
+                                <ui:Project1UIButton DockPanel.Dock="Right" Margin="10,0,0,0"
+                                                     Content="{DynamicResource Lang_SettingsRetrySave}" Style="{StaticResource SettingsButton}"
+                                                     Command="{Binding retrySaveCommand}"/>
+                                <TextBlock Text="{Binding SaveError}" Foreground="{DynamicResource SettingsErrorBrush}"
+                                           VerticalAlignment="Center" TextWrapping="Wrap"/>
+                            </DockPanel>
+                        </Border>
+                        <ContentPresenter x:Name="PART_SelectedContentHost" ContentSource="SelectedContent"/>
+                    </DockPanel>
                 </Grid>
             </ControlTemplate>
         </TabControl.Template>
@@ -530,23 +530,23 @@
                         <StackPanel>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Showbuttonsinfullscreennotification}" Tag="{DynamicResource Lang_SettingsAskHint}">
                                 <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_Showbuttonsinfullscreennotification}"
-                                          IsChecked="{Binding Model.IsTipAsk, Mode=TwoWay}"/>
+                                          IsChecked="{Binding Model.IsTipAsk, Mode=TwoWay, NotifyOnSourceUpdated=True}"/>
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Enablemousepassthroughduringfullscreennotification}" Tag="{DynamicResource Lang_SettingsPassThroughHint}">
                                 <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_Enablemousepassthroughduringfullscreennotification}"
-                                          IsChecked="{Binding Model.IsThruTipWindow, Mode=TwoWay}" IsEnabled="{Binding Model.IsThruTipWindowEnabled}"/>
+                                          IsChecked="{Binding Model.IsThruTipWindow, Mode=TwoWay, NotifyOnSourceUpdated=True}" IsEnabled="{Binding Model.IsThruTipWindowEnabled}"/>
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_HandleTimeoutAutoRest}">
                                 <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_HandleTimeoutAutoRest}"
-                                          IsChecked="{Binding Model.Data.Behavior.IsHandleTimeoutRest, Mode=TwoWay}"/>
+                                          IsChecked="{Binding Model.Data.Behavior.IsHandleTimeoutRest, Mode=TwoWay, NotifyOnSourceUpdated=True}"/>
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Breakscannotbeskipped}">
                                 <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_Breakscannotbeskipped}"
-                                          IsChecked="{Binding Model.Data.Behavior.IsDisabledSkip, Mode=TwoWay}"/>
+                                          IsChecked="{Binding Model.Data.Behavior.IsDisabledSkip, Mode=TwoWay, NotifyOnSourceUpdated=True}"/>
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Soundforbreakend}">
                                 <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_Soundforbreakend}"
-                                          IsChecked="{Binding Model.Data.General.Sound, Mode=TwoWay}" x:Name="BreakEndSoundEnabled"/>
+                                          IsChecked="{Binding Model.Data.General.Sound, Mode=TwoWay, NotifyOnSourceUpdated=True}" x:Name="BreakEndSoundEnabled"/>
                             </HeaderedContentControl>
                             <Expander Style="{StaticResource SoundExpander}" Header="{DynamicResource Lang_SettingsSoundFile}"
                                       Visibility="{Binding IsChecked, ElementName=BreakEndSoundEnabled, Converter={StaticResource BooleanVisibility}}">
@@ -559,12 +559,12 @@
                         <StackPanel>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Earlypopupforbreaktime}" Tag="{DynamicResource Lang_SettingsPreAlertHint}">
                                 <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_Earlypopupforbreaktime}"
-                                          IsChecked="{Binding Model.IsPreAlert, Mode=TwoWay}"/>
+                                          IsChecked="{Binding Model.IsPreAlert, Mode=TwoWay, NotifyOnSourceUpdated=True}"/>
                             </HeaderedContentControl>
                             <StackPanel Visibility="{Binding Model.PreAlertConfigVisibility}">
                                 <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Popupsound}">
                                     <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_Popupsound}"
-                                              IsChecked="{Binding Model.Data.Style.IsPreAlertSound, Mode=TwoWay}"/>
+                                              IsChecked="{Binding Model.Data.Style.IsPreAlertSound, Mode=TwoWay, NotifyOnSourceUpdated=True}"/>
                                 </HeaderedContentControl>
                                 <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsPreAlertLead}">
                                     <ContentControl Content="{Binding PreAlertLead}" ContentTemplate="{StaticResource DurationInput}"
@@ -572,7 +572,7 @@
                                 </HeaderedContentControl>
                                 <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Defaultactionafterthepopup}">
                                     <ComboBox Width="200" ItemsSource="{Binding Model.PreAlertActions}" DisplayMemberPath="DisplayName"
-                                              SelectedItem="{Binding Model.SelectedPreAlertAction, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource Lang_Defaultactionafterthepopup}"/>
+                                              SelectedItem="{Binding Model.SelectedPreAlertAction, Mode=TwoWay, NotifyOnSourceUpdated=True}" AutomationProperties.Name="{DynamicResource Lang_Defaultactionafterthepopup}"/>
                                 </HeaderedContentControl>
                                 <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Icon}">
                                     <ContentControl Content="{Binding PreAlertIcon}" ContentTemplate="{StaticResource ImageFilePicker}"
@@ -580,17 +580,17 @@
                                 </HeaderedContentControl>
                                 <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsPopupTitle}">
                                     <TextBox Style="{StaticResource SettingsTextField}" Width="256"
-                                             Text="{Binding Model.Data.Style.PreAlertTitle, UpdateSourceTrigger=PropertyChanged}"
+                                             Text="{Binding Model.Data.Style.PreAlertTitle, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}"
                                              AutomationProperties.Name="{DynamicResource Lang_SettingsPopupTitle}"/>
                                 </HeaderedContentControl>
                                 <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsPopupSubtitle}">
                                     <TextBox Style="{StaticResource SettingsTextField}" Width="256"
-                                             Text="{Binding Model.Data.Style.PreAlertSubtitle, UpdateSourceTrigger=PropertyChanged}"
+                                             Text="{Binding Model.Data.Style.PreAlertSubtitle, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}"
                                              AutomationProperties.Name="{DynamicResource Lang_SettingsPopupSubtitle}"/>
                                 </HeaderedContentControl>
                                 <HeaderedContentControl Style="{StaticResource WideRow}" Header="{DynamicResource Lang_SettingsPopupMessage}">
                                     <TextBox Style="{StaticResource SettingsTextField}"
-                                             Text="{Binding Model.Data.Style.PreAlertMessage, UpdateSourceTrigger=PropertyChanged}"
+                                             Text="{Binding Model.Data.Style.PreAlertMessage, UpdateSourceTrigger=PropertyChanged, NotifyOnSourceUpdated=True}"
                                              AutomationProperties.Name="{DynamicResource Lang_SettingsPopupMessage}"
                                              TextWrapping="Wrap" AcceptsReturn="True" MinHeight="68" MaxHeight="128"
                                              VerticalContentAlignment="Top" VerticalScrollBarVisibility="Auto"/>
@@ -604,11 +604,11 @@
                         <StackPanel>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Donotdisturbwhenrunningfullscreenapplications}">
                                 <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_Donotdisturbwhenrunningfullscreenapplications}"
-                                          IsChecked="{Binding Model.Data.Behavior.IsFullScreenBreak, Mode=TwoWay}"/>
+                                          IsChecked="{Binding Model.Data.Behavior.IsFullScreenBreak, Mode=TwoWay, NotifyOnSourceUpdated=True}"/>
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Donotdisturbwhenfollowingprocessesarerunning}">
                                 <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_Donotdisturbwhenfollowingprocessesarerunning}"
-                                          IsChecked="{Binding Model.IsBreakProgressList, Mode=TwoWay}"/>
+                                          IsChecked="{Binding Model.IsBreakProgressList, Mode=TwoWay, NotifyOnSourceUpdated=True}"/>
                             </HeaderedContentControl>
                             <StackPanel Visibility="{Binding Model.BreakProgressListVisibility}">
                                 <StackPanel Margin="15,10">
@@ -658,11 +658,11 @@
                         <StackPanel>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Tomato_IsEnabledInteractiveModel}">
                                 <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_Tomato_IsEnabledInteractiveModel}"
-                                          IsChecked="{Binding Model.Data.Tomato.IsEnabledInteractiveModel, Mode=TwoWay}"/>
+                                          IsChecked="{Binding Model.Data.Tomato.IsEnabledInteractiveModel, Mode=TwoWay, NotifyOnSourceUpdated=True}"/>
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Soundforworksstart}">
                                 <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_Soundforworksstart}"
-                                          IsChecked="{Binding Model.Data.Tomato.IsWorkStartSound, Mode=TwoWay}" x:Name="WorkStartSoundEnabled"/>
+                                          IsChecked="{Binding Model.Data.Tomato.IsWorkStartSound, Mode=TwoWay, NotifyOnSourceUpdated=True}" x:Name="WorkStartSoundEnabled"/>
                             </HeaderedContentControl>
                             <Expander Style="{StaticResource SoundExpander}" Header="{DynamicResource Lang_SettingsSoundFile}"
                                       Visibility="{Binding IsChecked, ElementName=WorkStartSoundEnabled, Converter={StaticResource BooleanVisibility}}">
@@ -670,7 +670,7 @@
                             </Expander>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Soundforworksend}">
                                 <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_Soundforworksend}"
-                                          IsChecked="{Binding Model.Data.Tomato.IsWorkEndSound, Mode=TwoWay}" x:Name="WorkEndSoundEnabled"/>
+                                          IsChecked="{Binding Model.Data.Tomato.IsWorkEndSound, Mode=TwoWay, NotifyOnSourceUpdated=True}" x:Name="WorkEndSoundEnabled"/>
                             </HeaderedContentControl>
                             <Expander Style="{StaticResource SoundExpander}" Header="{DynamicResource Lang_SettingsSoundFile}"
                                       Visibility="{Binding IsChecked, ElementName=WorkEndSoundEnabled, Converter={StaticResource BooleanVisibility}}">
@@ -711,30 +711,30 @@
                                     <StackPanel>
                                         <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Theme}" Tag="{DynamicResource Lang_SettingsAppThemeHint}">
                                             <ComboBox Width="200" ItemsSource="{Binding Model.Themes}" ItemTemplate="{StaticResource ChoiceName}"
-                                                      SelectedValuePath="ThemeName" SelectedValue="{Binding Model.SelectedThemeName, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource Lang_Theme}"/>
+                                                      SelectedValuePath="ThemeName" SelectedValue="{Binding Model.SelectedThemeName, Mode=TwoWay, NotifyOnSourceUpdated=True}" AutomationProperties.Name="{DynamicResource Lang_Theme}"/>
                                         </HeaderedContentControl>
                                         <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Switchtodarkthemeautomatically}">
                                             <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_Switchtodarkthemeautomatically}"
-                                                      IsChecked="{Binding Model.IsAutoDark, Mode=TwoWay}"/>
+                                                      IsChecked="{Binding Model.IsAutoDark, Mode=TwoWay, NotifyOnSourceUpdated=True}"/>
                                         </HeaderedContentControl>
                                         <StackPanel Visibility="{Binding Model.AutoDarkConfigVisibility}">
                                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsDarkStart}">
-                                                <ui:TimeBox Hour="{Binding Model.Data.Style.AutoDarkStartH, Mode=TwoWay}"
-                                                            Minutes="{Binding Model.Data.Style.AutoDarkStartM, Mode=TwoWay}"/>
+                                                <ui:TimeBox Hour="{Binding Model.Data.Style.AutoDarkStartH, Mode=TwoWay, NotifyOnSourceUpdated=True}"
+                                                            Minutes="{Binding Model.Data.Style.AutoDarkStartM, Mode=TwoWay, NotifyOnSourceUpdated=True}"/>
                                             </HeaderedContentControl>
                                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsDarkEnd}">
-                                                <ui:TimeBox Hour="{Binding Model.Data.Style.AutoDarkEndH, Mode=TwoWay}"
-                                                            Minutes="{Binding Model.Data.Style.AutoDarkEndM, Mode=TwoWay}"/>
+                                                <ui:TimeBox Hour="{Binding Model.Data.Style.AutoDarkEndH, Mode=TwoWay, NotifyOnSourceUpdated=True}"
+                                                            Minutes="{Binding Model.Data.Style.AutoDarkEndM, Mode=TwoWay, NotifyOnSourceUpdated=True}"/>
                                             </HeaderedContentControl>
                                         </StackPanel>
                                         <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Enableanimation}">
                                             <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_Enableanimation}"
-                                                      x:Name="AnimationsEnabled" IsChecked="{Binding Model.Data.Style.IsAnimation, Mode=TwoWay}"/>
+                                                      x:Name="AnimationsEnabled" IsChecked="{Binding Model.Data.Style.IsAnimation, Mode=TwoWay, NotifyOnSourceUpdated=True}"/>
                                         </HeaderedContentControl>
                                         <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Fullscreennotificationanimation}">
                                             <ComboBox Width="200" ItemsSource="{Binding Model.Animations}" DisplayMemberPath="DisplayName"
                                                       IsEnabled="{Binding IsChecked, ElementName=AnimationsEnabled}"
-                                                      SelectedItem="{Binding Model.SelectedAnimation, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource Lang_Fullscreennotificationanimation}"/>
+                                                      SelectedItem="{Binding Model.SelectedAnimation, Mode=TwoWay, NotifyOnSourceUpdated=True}" AutomationProperties.Name="{DynamicResource Lang_Fullscreennotificationanimation}"/>
                                         </HeaderedContentControl>
                                     </StackPanel>
                                 </Border>
@@ -752,8 +752,7 @@
                                     <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Lang_SettingsReminderPreview}"
                                                VerticalAlignment="Center" Margin="1,0,8,0" TextWrapping="Wrap"/>
                                 </DockPanel>
-                                <TextBlock Style="{StaticResource Hint}" Margin="1,0,0,8" Text="{DynamicResource Lang_SettingsDraftHint}"
-                                           Visibility="{Binding ReminderPreview.HasDraft, Converter={StaticResource BooleanVisibility}}"/>
+
                                 <Border Style="{StaticResource Card}">
                                     <StackPanel>
                                         <Grid Margin="15,10,15,0">
@@ -847,11 +846,11 @@
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsResetShortcut}">
-                                <ui:Project1UIKeyboardInput Width="200" KeyText="{Binding Model.Data.KeyboardShortcuts.Reset, Mode=TwoWay}"
+                                <ui:Project1UIKeyboardInput Width="200" KeyText="{Binding Model.Data.KeyboardShortcuts.Reset, Mode=TwoWay, NotifyOnSourceUpdated=True}"
                                                             AutomationProperties.Name="{DynamicResource Lang_SettingsResetShortcut}" Placeholder="{DynamicResource Lang_Pleasepressakey}"/>
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsRestartShortcut}">
-                                <ui:Project1UIKeyboardInput Width="200" KeyText="{Binding Model.Data.KeyboardShortcuts.NoReset, Mode=TwoWay}"
+                                <ui:Project1UIKeyboardInput Width="200" KeyText="{Binding Model.Data.KeyboardShortcuts.NoReset, Mode=TwoWay, NotifyOnSourceUpdated=True}"
                                                             AutomationProperties.Name="{DynamicResource Lang_SettingsRestartShortcut}" Placeholder="{DynamicResource Lang_Pleasepressakey}"/>
                             </HeaderedContentControl>
                         </StackPanel>
@@ -869,18 +868,18 @@
                         <StackPanel>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Autostartatboot}">
                                 <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_Autostartatboot}"
-                                          IsChecked="{Binding Model.Data.General.Startup, Mode=TwoWay}"/>
+                                          IsChecked="{Binding Model.Data.General.Startup, Mode=TwoWay, NotifyOnSourceUpdated=True}"/>
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsDesktopShortcut}">
                                 <ui:Project1UIButton Content="{DynamicResource Lang_SettingsCreateShortcut}" Command="{Binding inkCommand}" Style="{StaticResource SettingsButton}" Padding="12,6"/>
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Statistics}" Tag="{DynamicResource Lang_SettingsStatisticsHint}">
                                 <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_Statistics}"
-                                          IsChecked="{Binding Model.Data.General.Data, Mode=TwoWay}"/>
+                                          IsChecked="{Binding Model.Data.General.Data, Mode=TwoWay, NotifyOnSourceUpdated=True}"/>
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Language}">
                                 <ComboBox Width="200" ItemsSource="{Binding Model.Languages}" DisplayMemberPath="DisplayName"
-                                          SelectedItem="{Binding Model.SelectedLanguage, Mode=TwoWay}" AutomationProperties.Name="{DynamicResource Lang_Language}"/>
+                                          SelectedItem="{Binding Model.SelectedLanguage, Mode=TwoWay, NotifyOnSourceUpdated=True}" AutomationProperties.Name="{DynamicResource Lang_Language}"/>
                             </HeaderedContentControl>
                         </StackPanel>
                     </Border>
@@ -902,7 +901,13 @@
                                 </TextBlock>
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsUpdates}">
-                                <ui:Project1UIButton Content="{DynamicResource Lang_Checkforupdates}" Command="{Binding updateCommand}" Style="{StaticResource SettingsButton}" Padding="12,6"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <ui:Project1UIButton Content="{DynamicResource Lang_Checkforupdates}" Command="{Binding updateCommand}"
+                                                         Style="{StaticResource SettingsButton}" Padding="12,6"/>
+                                    <ui:Project1UIButton Content="{DynamicResource Lang_SettingsReleaseHistory}" Command="{Binding openurlCommand}"
+                                                         CommandParameter="https://github.com/TextbookStyle/ProjectEye-Continued/releases"
+                                                         Style="{StaticResource SettingsButton}" Margin="8,0,0,0" Padding="12,6"/>
+                                </StackPanel>
                             </HeaderedContentControl>
                         </StackPanel>
                     </Border>
@@ -910,11 +915,11 @@
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_Contributors}">
-                                <ui:Project1UIButton Content="{DynamicResource Lang_SettingsView}" Command="{Binding openWindowCommand}" CommandParameter="ContributorsWindow" Style="{StaticResource SettingsButton}" Padding="12,6"/>
+                                <ui:Project1UIButton Content="{DynamicResource Lang_SettingsView}" Command="{Binding openurlCommand}" CommandParameter="https://github.com/TextbookStyle/ProjectEye-Continued/graphs/contributors" Style="{StaticResource SettingsButton}" Padding="12,6"/>
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsHelpLabel}">
                                 <ui:Project1UIButton Content="{DynamicResource Lang_SettingsOpen}" Command="{Binding openurlCommand}"
-                                                     CommandParameter="https://littlepanda.gitbook.io/project-eye/" Style="{StaticResource SettingsButton}" Padding="12,6"/>
+                                                     CommandParameter="https://github.com/TextbookStyle/ProjectEye-Continued#使用帮助" Style="{StaticResource SettingsButton}" Padding="12,6"/>
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsSourceLabel}">
                                 <ui:Project1UIButton Content="{DynamicResource Lang_SettingsOpen}" Command="{Binding openurlCommand}"
@@ -922,7 +927,7 @@
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsFeedbackLabel}">
                                 <ui:Project1UIButton Content="{DynamicResource Lang_SettingsOpen}" Command="{Binding openurlCommand}"
-                                                     CommandParameter="https://github.com/Planshit/ProjectEye/issues" Style="{StaticResource SettingsButton}" Padding="12,6"/>
+                                                     CommandParameter="https://github.com/TextbookStyle/ProjectEye-Continued/issues/new" Style="{StaticResource SettingsButton}" Padding="12,6"/>
                             </HeaderedContentControl>
                         </StackPanel>
                     </Border>

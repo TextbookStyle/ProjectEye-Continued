@@ -30,7 +30,7 @@
 
 ## 下载安装
 
-续作的源代码版本见[标签](https://github.com/TextbookStyle/ProjectEye-Continued/tags)。原版可在[上游 Releases](https://github.com/noberumotto/ProjectEye/releases) 下载，解压后运行 `ProjectEye.exe`。
+从 [GitHub Releases](https://github.com/TextbookStyle/ProjectEye-Continued/releases/latest) 下载 `ProjectEye.zip`，解压到可写的目录后运行 `ProjectEye.exe`。主分支每次推送通过构建和回归检查后会发布构建。同一版本的后续提交会生成独立的预发行版。程序内的更新检查使用正式发布版本。
 
 成功启动后你将在右下角的状态栏中看到 😎 图标，右键显示菜单，双击启动或关闭番茄时钟模式。
 
@@ -40,6 +40,10 @@ OS: Windows7/10
 
 Runtime: [.NET Framework 4.5+](https://dotnet.microsoft.com/download/dotnet-framework) 
 
-## 其他
+## 使用帮助
 
-[帮助文档](https://littlepanda.gitbook.io/project-eye/)
+- 右击托盘图标可打开设置、查看统计或暂时停止提醒。双击可切换番茄钟模式。
+- 在「休息提醒」里设置提醒间隔和休息时长，在「快捷键」里设置全屏提醒期间的按键。
+- 在「外观与显示器」里选择全屏提醒的主题和显示器，预览后可修改提示文字或打开布局编辑器。
+- 选中开关、选项和文件后会自动保存。时长或文字输入在短暂停顿后保存，时长范围以输入框的提示为准。
+- 在「关于」里检查更新或打开发布记录。遇到问题时可提交 [GitHub Issue](https://github.com/TextbookStyle/ProjectEye-Continued/issues/new)，附上版本号和复现步骤。

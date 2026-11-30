@@ -4,7 +4,9 @@ using ProjectEye.Models;
 using ProjectEye.ViewModels;
 using System;
 using System.IO;
+using System.ComponentModel;
 using System.Windows;
+using System.Windows.Data;
 using System.Windows.Media.Imaging;
 
 namespace ProjectEye.Views
@@ -77,6 +79,17 @@ namespace ProjectEye.Views
         {
             base.OnActivated(e);
             (DataContext as OptionsViewModel)?.RefreshPreview();
+        }
+
+        private void SettingChanged(object sender, DataTransferEventArgs e)
+        {
+            (DataContext as OptionsViewModel)?.QueueSettingsChange();
+        }
+
+        protected override void OnClosing(CancelEventArgs e)
+        {
+            base.OnClosing(e);
+            if (!e.Cancel) (DataContext as OptionsViewModel)?.SavePendingChanges();
         }
 
         protected override void OnClosed(EventArgs e)

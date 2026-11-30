@@ -39,6 +39,7 @@ namespace ProjectEye.Core
         }
         public bool Save(object data)
         {
+            string temporary = file + "." + Guid.NewGuid().ToString("N") + ".tmp";
             try
             {
                 string dir = Path.GetDirectoryName(file);
@@ -47,15 +48,24 @@ namespace ProjectEye.Core
                     Directory.CreateDirectory(dir);
                 }
                 XmlSerializer serializer = new XmlSerializer(data.GetType());
-                TextWriter writer = new StreamWriter(file);
-                serializer.Serialize(writer, data);
-                writer.Close();
+                using (var writer = new StreamWriter(temporary))
+                {
+                    serializer.Serialize(writer, data);
+                }
+                if (File.Exists(file)) File.Replace(temporary, file, null);
+                else File.Move(temporary, file);
                 return true;
             }
             catch (Exception e)
             {
                 LogHelper.Warning(e.ToString());
                 return false;
+            }
+            finally
+            {
+                try { File.Delete(temporary); }
+                catch (IOException error) { LogHelper.Warning(error.ToString()); }
+                catch (UnauthorizedAccessException error) { LogHelper.Warning(error.ToString()); }
             }
         }
     }

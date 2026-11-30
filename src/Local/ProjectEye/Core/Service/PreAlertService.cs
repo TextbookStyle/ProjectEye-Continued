@@ -181,6 +181,7 @@ namespace ProjectEye.Core.Service
         {
             var oldOptions = sender as ProjectEye.Core.Models.Options.OptionsModel;
             if (config.options.Style.IsPreAlert != oldOptions.Style.IsPreAlert ||
+                config.options.Style.PreAlertTime != oldOptions.Style.PreAlertTime ||
                 config.options.General.IsTomatoMode != oldOptions.General.IsTomatoMode)
             {
                 if (config.options.Style.IsPreAlert && !config.options.General.IsTomatoMode)

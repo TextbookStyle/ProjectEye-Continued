@@ -7,13 +7,14 @@ using System.IO;
 using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Threading;
 
 namespace ProjectEye.ViewModels
 {
     public class OptionsViewModel : UINotifyPropertyChanged
     {
         public OptionsModel Model { get; set; }
-        public Command applyCommand { get; set; }
+        public Command retrySaveCommand { get; }
         public Command openurlCommand { get; set; }
         public Command inkCommand { get; set; }
         public Command playSoundCommand { get; }
@@ -40,13 +41,29 @@ namespace ProjectEye.ViewModels
         public FileSetting RestIllustration { get; }
         public FileSetting SkipIllustration { get; }
 
-        private const int BreakReminderSection = 0;
-        private const int PomodoroSection = 1;
         private const int AppearanceSection = 2;
         private const int ReminderAppearancePage = 1;
+        private readonly DispatcherTimer saveTimer;
+        private bool settingsDirty;
+        private bool saving;
+        private string saveError;
         private bool previewPlaying;
         private int selectedSectionIndex;
         private int selectedAppearanceIndex;
+
+        public string SaveError
+        {
+            get { return saveError; }
+            private set
+            {
+                if (saveError == value) return;
+                saveError = value;
+                OnPropertyChanged(nameof(SaveError));
+                OnPropertyChanged(nameof(HasSaveError));
+            }
+        }
+
+        public bool HasSaveError => SaveError != null;
 
         public int SelectedSectionIndex
         {
@@ -108,7 +125,10 @@ namespace ProjectEye.ViewModels
             Model.Animations = systemResources.Animations;
             Model.PreAlertActions = systemResources.PreAlertActions;
             Model.Languages = systemResources.Languages;
+            saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(400) };
+            saveTimer.Tick += (sender, args) => SavePendingChanges();
             ReminderPreview = new ReminderPreview(theme, screens, Model);
+            ReminderPreview.TextEdited += RestartSaveTimer;
             previewCommand = new Command(_ =>
             {
                 SelectedAppearanceIndex = ReminderAppearancePage;
@@ -117,25 +137,25 @@ namespace ProjectEye.ViewModels
             var general = Model.Data.General;
             var tomato = Model.Data.Tomato;
             var style = Model.Data.Style;
-            ReminderInterval = new DurationSetting(general.WarnTime, 1, 420, value => general.WarnTime = value);
-            RestDuration = new DurationSetting(general.RestTime, 1, 300, value => general.RestTime = value);
-            PreAlertLead = new DurationSetting(style.PreAlertTime, 3, 60, value => style.PreAlertTime = value);
-            WorkDuration = new DurationSetting(tomato.WorkMinutes, 1, 420, value => tomato.WorkMinutes = value);
-            ShortBreakDuration = new DurationSetting(tomato.ShortRestMinutes, 1, 420, value => tomato.ShortRestMinutes = value);
-            LongBreakDuration = new DurationSetting(tomato.LongRestMinutes, 1, 420, value => tomato.LongRestMinutes = value);
-            BreakEndSound = new FileSetting(general.SoundPath, value => general.SoundPath = value);
-            WorkStartSound = new FileSetting(tomato.WorkStartSoundPath, value => tomato.WorkStartSoundPath = value);
-            WorkEndSound = new FileSetting(tomato.WorkEndSoundPath, value => tomato.WorkEndSoundPath = value);
-            PreAlertIcon = new FileSetting(style.PreAlertIcon);
-            WorkIllustration = new FileSetting(style.DataWindowWorkTimeImagePath);
-            RestIllustration = new FileSetting(style.DataWindowRestTimeImagePath);
-            SkipIllustration = new FileSetting(style.DataWindowSkipImagePath);
+            ReminderInterval = new DurationSetting(general.WarnTime, 1, 420, value => general.WarnTime = value, QueueSettingsChange);
+            RestDuration = new DurationSetting(general.RestTime, 1, 300, value => general.RestTime = value, QueueSettingsChange);
+            PreAlertLead = new DurationSetting(style.PreAlertTime, 3, 60, value => style.PreAlertTime = value, QueueSettingsChange);
+            WorkDuration = new DurationSetting(tomato.WorkMinutes, 1, 420, value => tomato.WorkMinutes = value, QueueSettingsChange);
+            ShortBreakDuration = new DurationSetting(tomato.ShortRestMinutes, 1, 420, value => tomato.ShortRestMinutes = value, QueueSettingsChange);
+            LongBreakDuration = new DurationSetting(tomato.LongRestMinutes, 1, 420, value => tomato.LongRestMinutes = value, QueueSettingsChange);
+            BreakEndSound = new FileSetting(general.SoundPath, value => { general.SoundPath = value; QueueSettingsChange(); });
+            WorkStartSound = new FileSetting(tomato.WorkStartSoundPath, value => { tomato.WorkStartSoundPath = value; QueueSettingsChange(); });
+            WorkEndSound = new FileSetting(tomato.WorkEndSoundPath, value => { tomato.WorkEndSoundPath = value; QueueSettingsChange(); });
+            PreAlertIcon = new FileSetting(style.PreAlertIcon, value => { style.PreAlertIcon = value; QueueSettingsChange(); });
+            WorkIllustration = new FileSetting(style.DataWindowWorkTimeImagePath, value => { style.DataWindowWorkTimeImagePath = value; QueueSettingsChange(); });
+            RestIllustration = new FileSetting(style.DataWindowRestTimeImagePath, value => { style.DataWindowRestTimeImagePath = value; QueueSettingsChange(); });
+            SkipIllustration = new FileSetting(style.DataWindowSkipImagePath, value => { style.DataWindowSkipImagePath = value; QueueSettingsChange(); });
 
             string[] version = Assembly.GetExecutingAssembly().GetName().Version.ToString().Split('.');
             Model.Version = version[0] + "." + version[1] + "." + version[2];
 
 
-            applyCommand = new Command(new Action<object>(applyCommand_action));
+            retrySaveCommand = new Command(_ => SavePendingChanges());
             openurlCommand = new Command(new Action<object>(openurlCommand_action));
             inkCommand = new Command(new Action<object>(inkCommand_action));
             playSoundCommand = new Command(async item => await PlaySoundAsync((FileSetting)item));
@@ -156,7 +176,7 @@ namespace ProjectEye.ViewModels
             string window = obj.ToString();
             if (window == "TipViewDesignWindow")
             {
-                if (!ReminderPreview.CanOpenDesigner) return;
+                if (!ReminderPreview.CanOpenDesigner || !SavePendingChanges()) return;
                 var designer = WindowManager.CreateWindowInScreen(window, ReminderPreview.SelectedDisplay.Screen, true, true);
                 ((TipViewDesignViewModel)designer.DataContext).EditingTheme = ReminderPreview.SelectedTheme.ThemeName;
                 designer.Resources.MergedDictionaries.Add(ReminderPreview.GetPalette(ReminderPreview.SelectedTheme.ThemeName));
@@ -174,7 +194,7 @@ namespace ProjectEye.ViewModels
         /// <param name="obj"></param>
         private void removeBreackProcessCommand_action(object obj)
         {
-            Model.Data.Behavior.BreakProgressList.Remove(Model.SelectedItem);
+            if (Model.Data.Behavior.BreakProgressList.Remove(Model.SelectedItem)) QueueSettingsChange();
         }
 
         /// <summary>
@@ -195,6 +215,7 @@ namespace ProjectEye.ViewModels
             else
             {
                 Model.Data.Behavior.BreakProgressList.Add(process);
+                QueueSettingsChange();
             }
         }
 
@@ -256,85 +277,109 @@ namespace ProjectEye.ViewModels
             Process.Start(new ProcessStartInfo(obj.ToString()));
         }
 
-        private void applyCommand_action(object obj)
+        internal void QueueSettingsChange()
         {
-            if (ReminderInterval.HasError || RestDuration.HasError || (Model.IsPreAlert && PreAlertLead.HasError))
-            {
-                SelectedSectionIndex = BreakReminderSection;
-                Modal((string)Application.Current.Resources["Lang_SettingsFixDuration"]);
-                return;
-            }
-            if (WorkDuration.HasError || ShortBreakDuration.HasError || LongBreakDuration.HasError)
-            {
-                SelectedSectionIndex = PomodoroSection;
-                Modal((string)Application.Current.Resources["Lang_SettingsFixDuration"]);
-                return;
-            }
+            if (saving) return;
+            settingsDirty = true;
+            RestartSaveTimer();
+        }
 
-            var style = Model.Data.Style;
-            string previousWorkImage = style.DataWindowWorkTimeImagePath;
-            string previousRestImage = style.DataWindowRestTimeImagePath;
-            string previousSkipImage = style.DataWindowSkipImagePath;
-            string previousPreAlertIcon = style.PreAlertIcon;
-            style.DataWindowWorkTimeImagePath = WorkIllustration.Path;
-            style.DataWindowRestTimeImagePath = RestIllustration.Path;
-            style.DataWindowSkipImagePath = SkipIllustration.Path;
-            style.PreAlertIcon = PreAlertIcon.Path;
+        private void RestartSaveTimer()
+        {
+            saveTimer.Stop();
+            saveTimer.Start();
+        }
 
-            string msg = (string)Application.Current.Resources["Lang_SettingsSaveFailed"];
-            theme.HandleDarkMode();
-            if (config.Save())
+        internal bool SavePendingChanges()
+        {
+            if (saving) return true;
+            saveTimer.Stop();
+            saving = true;
+            try
             {
-                msg = $"{Application.Current.Resources["Lang_Optionupdated"]}";
-                //处理开机启动
-                if (!ShortcutHelper.SetStartup(config.options.General.Startup))
+                if (settingsDirty && !SaveSettings()) return false;
+                if (ReminderPreview.HasPendingChanges)
                 {
-                    msg = $"{Application.Current.Resources["Lang_Optionupdated"]}";
-                }
-                //处理休息间隔调整
-                if (mainService.SetWarnTime(config.options.General.WarnTime))
-                {
-                    msg = $"{Application.Current.Resources["Lang_Optionupdated"]}";
-                }
-                //处理主题切换
-                theme.SetTheme(config.options.Style.Theme.ThemeName);
-                try
-                {
-                    if (ReminderPreview.SaveChanges()) mainService.CreateTipWindows();
-                }
-                catch (Exception error) when (error is IOException || error is UnauthorizedAccessException ||
-                    error is InvalidOperationException || error is Newtonsoft.Json.JsonException)
-                {
-                    LogHelper.Warning(error.ToString());
-                    mainService.CreateTipWindows();
-                    msg = (string)Application.Current.Resources["Lang_SettingsTextSaveFailed"];
-                }
-
-                if ((previousWorkImage ?? "") != WorkIllustration.Path ||
-                    (previousRestImage ?? "") != RestIllustration.Path ||
-                    (previousSkipImage ?? "") != SkipIllustration.Path)
-                {
-                    var statistics = WindowManager.GetWindows("StatisticWindow");
-                    if (statistics != null)
+                    try
                     {
-                        foreach (var window in statistics)
-                        {
-                            (window.DataContext as StatisticViewModel)?.LoadImages();
-                        }
+                        if (ReminderPreview.SaveChanges()) mainService.CreateTipWindows();
+                    }
+                    catch (Exception error) when (error is IOException || error is UnauthorizedAccessException ||
+                        error is InvalidOperationException || error is Newtonsoft.Json.JsonException)
+                    {
+                        LogHelper.Warning(error.ToString());
+                        mainService.CreateTipWindows();
+                        SaveError = (string)Application.Current.Resources["Lang_SettingsTextSaveFailed"];
+                        return false;
                     }
                 }
+                SaveError = null;
+                return true;
+            }
+            finally
+            {
+                saving = false;
+            }
+        }
+
+        private bool SaveSettings()
+        {
+            var previous = config.PreviousOptions;
+            var current = config.options;
+            ReminderInterval.Commit();
+            RestDuration.Commit();
+            PreAlertLead.Commit();
+            WorkDuration.Commit();
+            ShortBreakDuration.Commit();
+            LongBreakDuration.Commit();
+
+            bool startupChanged = previous.General.Startup != current.General.Startup;
+            try
+            {
+                if (startupChanged && !ShortcutHelper.SetStartup(current.General.Startup))
+                {
+                    SaveError = (string)Application.Current.Resources["Lang_SettingsStartupSaveFailed"];
+                    return false;
+                }
+            }
+            catch (Exception error) when (error is IOException || error is UnauthorizedAccessException)
+            {
+                LogHelper.Warning(error.ToString());
+                SaveError = (string)Application.Current.Resources["Lang_SettingsStartupSaveFailed"];
+                return false;
+            }
+
+            theme.HandleDarkMode();
+            if (!config.Save())
+            {
+                SaveError = (string)Application.Current.Resources["Lang_SettingsSaveFailed"];
+                return false;
+            }
+            settingsDirty = false;
+
+            if (previous.General.WarnTime != current.General.WarnTime) mainService.SetWarnTime(current.General.WarnTime);
+            theme.SetTheme(current.Style.Theme.ThemeName);
+            if (previous.Style.DataWindowWorkTimeImagePath != current.Style.DataWindowWorkTimeImagePath ||
+                previous.Style.DataWindowRestTimeImagePath != current.Style.DataWindowRestTimeImagePath ||
+                previous.Style.DataWindowSkipImagePath != current.Style.DataWindowSkipImagePath)
+            {
+                var statistics = WindowManager.GetWindows("StatisticWindow");
+                if (statistics != null)
+                {
+                    foreach (var window in statistics)
+                    {
+                        (window.DataContext as StatisticViewModel)?.LoadImages();
+                    }
+                }
+            }
+
+            if (previous.Style.Language.Value != current.Style.Language.Value)
+            {
                 Model.RefreshChoices(systemResources);
                 ReminderPreview.RefreshThemes();
-                RefreshPreview();
             }
-            else
-            {
-                style.DataWindowWorkTimeImagePath = previousWorkImage;
-                style.DataWindowRestTimeImagePath = previousRestImage;
-                style.DataWindowSkipImagePath = previousSkipImage;
-                style.PreAlertIcon = previousPreAlertIcon;
-            }
-            Modal(msg);
+            RefreshPreview();
+            return true;
         }
 
         private void Modal(string text)

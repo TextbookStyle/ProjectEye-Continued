@@ -216,7 +216,7 @@
 
     <sys:String x:Key="Lang_SettingsAbout">About</sys:String>
     <sys:String x:Key="Lang_SettingsAddProcess">Add process</sys:String>
-    <sys:String x:Key="Lang_SettingsAppThemeHint">Changes the theme for Project Eye when applied.</sys:String>
+    <sys:String x:Key="Lang_SettingsAppThemeHint">Applies the Project Eye theme automatically.</sys:String>
     <sys:String x:Key="Lang_SettingsAppearance">Appearance &amp; displays</sys:String>
     <sys:String x:Key="Lang_SettingsAskHint">Show the rest and skip buttons before a break starts.</sys:String>
     <sys:String x:Key="Lang_SettingsBreakBehavior">Reminder behavior</sys:String>
@@ -229,7 +229,6 @@
     <sys:String x:Key="Lang_SettingsDisplayLabel">{0} · {1} × {2}{3}</sys:String>
     <sys:String x:Key="Lang_SettingsPrimaryDisplay" xml:space="preserve"> · Primary</sys:String>
     <sys:String x:Key="Lang_SettingsDoNotDisturb">Do not disturb</sys:String>
-    <sys:String x:Key="Lang_SettingsDraftHint">Apply your reminder text changes to open the layout editor.</sys:String>
     <sys:String x:Key="Lang_SettingsEditLayout">Edit layout</sys:String>
     <sys:String x:Key="Lang_SettingsFeedbackLabel">Feedback</sys:String>
     <sys:String x:Key="Lang_SettingsHelpLabel">Help</sys:String>
@@ -251,14 +250,14 @@
     <sys:String x:Key="Lang_SettingsPreviewThemeHint">View and edit the reminder layout for this theme.</sys:String>
     <sys:String x:Key="Lang_SettingsReminderPreview">Break screen preview</sys:String>
     <sys:String x:Key="Lang_SettingsReminderText">Reminder text</sys:String>
-    <sys:String x:Key="Lang_SettingsReminderTextHint">{t} displays the reminder interval in minutes. Apply to save for the selected theme and display.</sys:String>
+    <sys:String x:Key="Lang_SettingsReminderTextHint">{t} displays the reminder interval in minutes. Changes are saved automatically for the selected theme and display.</sys:String>
     <sys:String x:Key="Lang_SettingsRemoveProcess">Remove selected process</sys:String>
     <sys:String x:Key="Lang_SettingsResetShortcut">Start break</sys:String>
     <sys:String x:Key="Lang_SettingsResources">Help and feedback</sys:String>
     <sys:String x:Key="Lang_SettingsRestImage">Break time illustration</sys:String>
     <sys:String x:Key="Lang_SettingsRestartShortcut">Skip break</sys:String>
     <sys:String x:Key="Lang_SettingsSaveFailed">Settings could not be saved. Make sure the Project Eye folder is writable, then try again.</sys:String>
-    <sys:String x:Key="Lang_SettingsTextSaveFailed">App settings were saved. Some reminder text could not be saved. Your drafts are still available to retry.</sys:String>
+    <sys:String x:Key="Lang_SettingsTextSaveFailed">Reminder text could not be saved. Your changes are still available to retry.</sys:String>
     <sys:String x:Key="Lang_SettingsShortBreak">Short break</sys:String>
     <sys:String x:Key="Lang_SettingsSkipImage">Skipped breaks illustration</sys:String>
     <sys:String x:Key="Lang_SettingsSoundFile">Custom sound</sys:String>
@@ -278,7 +277,6 @@
     <sys:String x:Key="Lang_SettingsResetSound">Restore default</sys:String>
     <sys:String x:Key="Lang_SettingsSoundPlaybackFailed">Could not play this sound. Choose a playable WAV file or restore the default.</sys:String>
     <sys:String x:Key="Lang_SettingsDurationRange">Enter a whole number from {0} to {1}.</sys:String>
-    <sys:String x:Key="Lang_SettingsFixDuration">Correct the highlighted timing inputs before applying.</sys:String>
     <sys:String x:Key="Lang_SettingsAppearanceTheme">Theme &amp; motion</sys:String>
     <sys:String x:Key="Lang_SettingsAppearanceReminder">Full-screen reminder</sys:String>
     <sys:String x:Key="Lang_SettingsAppearanceImages">Statistics illustrations</sys:String>
@@ -290,5 +288,8 @@
     <sys:String x:Key="Lang_SettingsRestoreImage">Use default</sys:String>
     <sys:String x:Key="Lang_SettingsImageFilter">Image files (*.png;*.jpg;*.jpeg;*.gif;*.bmp)|*.png;*.jpg;*.jpeg;*.gif;*.bmp</sys:String>
     <sys:String x:Key="Lang_SettingsImageUnreadable">Could not open this image. Choose a valid PNG, JPEG, GIF, or BMP.</sys:String>
-    <sys:String x:Key="Lang_SettingsIllustrationsHint">Choose an image for each entry. Apply to update the statistics window.</sys:String>
+    <sys:String x:Key="Lang_SettingsIllustrationsHint">Choose an image to update the statistics window automatically.</sys:String>
+    <sys:String x:Key="Lang_SettingsRetrySave">Retry saving</sys:String>
+    <sys:String x:Key="Lang_SettingsStartupSaveFailed">Could not change startup. Make sure the Windows Startup folder is writable, then retry saving.</sys:String>
+    <sys:String x:Key="Lang_SettingsReleaseHistory">Release history</sys:String>
 </ResourceDictionary>

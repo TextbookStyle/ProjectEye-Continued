@@ -50,7 +50,9 @@ namespace ProjectEye.ViewModels
         public Grid Content { get; private set; }
         public bool CanEditText => layout?.FindReminderText() != null;
         public bool HasDraft => SelectedDisplay != null && SelectedTheme != null && drafts.ContainsKey(Selection);
-        public bool CanOpenDesigner => SelectedDisplay != null && !HasDraft;
+        public bool CanOpenDesigner => SelectedDisplay != null;
+        internal event Action TextEdited;
+        internal bool HasPendingChanges => drafts.Count > 0;
 
         public Display SelectedDisplay
         {
@@ -127,6 +129,7 @@ namespace ProjectEye.ViewModels
                 }
                 Render();
                 NotifyDraft();
+                TextEdited?.Invoke();
             }
         }
 

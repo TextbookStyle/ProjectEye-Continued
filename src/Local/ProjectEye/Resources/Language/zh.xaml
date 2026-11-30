@@ -222,7 +222,7 @@
 
     <sys:String x:Key="Lang_SettingsAbout">关于</sys:String>
     <sys:String x:Key="Lang_SettingsAddProcess">添加进程</sys:String>
-    <sys:String x:Key="Lang_SettingsAppThemeHint">应用后更改 Project Eye 的界面主题。</sys:String>
+    <sys:String x:Key="Lang_SettingsAppThemeHint">选择后立即切换 Project Eye 的界面主题。</sys:String>
     <sys:String x:Key="Lang_SettingsAppearance">外观与显示器</sys:String>
     <sys:String x:Key="Lang_SettingsAskHint">在休息开始前显示「好的」和「暂时不」。</sys:String>
     <sys:String x:Key="Lang_SettingsBreakBehavior">提醒行为</sys:String>
@@ -235,7 +235,6 @@
     <sys:String x:Key="Lang_SettingsDisplayLabel">{0} · {1} × {2}{3}</sys:String>
     <sys:String x:Key="Lang_SettingsPrimaryDisplay" xml:space="preserve"> · 主显示器</sys:String>
     <sys:String x:Key="Lang_SettingsDoNotDisturb">免打扰</sys:String>
-    <sys:String x:Key="Lang_SettingsDraftHint">应用提示文字后即可打开布局编辑器。</sys:String>
     <sys:String x:Key="Lang_SettingsEditLayout">编辑布局</sys:String>
     <sys:String x:Key="Lang_SettingsFeedbackLabel">问题反馈</sys:String>
     <sys:String x:Key="Lang_SettingsHelpLabel">使用帮助</sys:String>
@@ -257,14 +256,14 @@
     <sys:String x:Key="Lang_SettingsPreviewThemeHint">用于查看和编辑所选主题下的布局。</sys:String>
     <sys:String x:Key="Lang_SettingsReminderPreview">休息界面预览</sys:String>
     <sys:String x:Key="Lang_SettingsReminderText">提示文字</sys:String>
-    <sys:String x:Key="Lang_SettingsReminderTextHint">{t} 会显示为提醒间隔（分钟）。应用后保存到所选主题和显示器。</sys:String>
+    <sys:String x:Key="Lang_SettingsReminderTextHint">{t} 会显示为提醒间隔（分钟）。停止输入后自动保存到所选主题和显示器。</sys:String>
     <sys:String x:Key="Lang_SettingsRemoveProcess">移除选中进程</sys:String>
     <sys:String x:Key="Lang_SettingsResetShortcut">开始休息</sys:String>
     <sys:String x:Key="Lang_SettingsResources">帮助与反馈</sys:String>
     <sys:String x:Key="Lang_SettingsRestImage">休息时长插图</sys:String>
     <sys:String x:Key="Lang_SettingsRestartShortcut">跳过休息</sys:String>
     <sys:String x:Key="Lang_SettingsSaveFailed">设置保存失败。请确认 Project Eye 所在目录可写，然后重试。</sys:String>
-    <sys:String x:Key="Lang_SettingsTextSaveFailed">应用设置已保存。部分提示文字保存失败，草稿仍在，可再次应用。</sys:String>
+    <sys:String x:Key="Lang_SettingsTextSaveFailed">提示文字保存失败。修改仍在，可重试保存。</sys:String>
     <sys:String x:Key="Lang_SettingsShortBreak">短休息</sys:String>
     <sys:String x:Key="Lang_SettingsSkipImage">跳过次数插图</sys:String>
     <sys:String x:Key="Lang_SettingsSoundFile">自定义提示音</sys:String>
@@ -284,7 +283,6 @@
     <sys:String x:Key="Lang_SettingsResetSound">恢复默认</sys:String>
     <sys:String x:Key="Lang_SettingsSoundPlaybackFailed">无法播放提示音。请选择可播放的 WAV 文件，或恢复默认提示音。</sys:String>
     <sys:String x:Key="Lang_SettingsDurationRange">请输入 {0}–{1} 之间的整数。</sys:String>
-    <sys:String x:Key="Lang_SettingsFixDuration">请修正标出的计时输入后再应用。</sys:String>
     <sys:String x:Key="Lang_SettingsAppearanceTheme">主题与动画</sys:String>
     <sys:String x:Key="Lang_SettingsAppearanceReminder">全屏提醒</sys:String>
     <sys:String x:Key="Lang_SettingsAppearanceImages">统计插图</sys:String>
@@ -296,5 +294,8 @@
     <sys:String x:Key="Lang_SettingsRestoreImage">恢复默认</sys:String>
     <sys:String x:Key="Lang_SettingsImageFilter">图片文件 (*.png;*.jpg;*.jpeg;*.gif;*.bmp)|*.png;*.jpg;*.jpeg;*.gif;*.bmp</sys:String>
     <sys:String x:Key="Lang_SettingsImageUnreadable">无法读取这张图片。请选择可打开的 PNG、JPEG、GIF 或 BMP 文件。</sys:String>
-    <sys:String x:Key="Lang_SettingsIllustrationsHint">点击图片按钮更换文件。应用后更新统计窗口。</sys:String>
+    <sys:String x:Key="Lang_SettingsIllustrationsHint">点击图片按钮更换文件，统计窗口会自动更新。</sys:String>
+    <sys:String x:Key="Lang_SettingsRetrySave">重试保存</sys:String>
+    <sys:String x:Key="Lang_SettingsStartupSaveFailed">无法更改开机启动。请确认 Windows 启动文件夹可写，然后重试保存。</sys:String>
+    <sys:String x:Key="Lang_SettingsReleaseHistory">发布记录</sys:String>
 </ResourceDictionary>
