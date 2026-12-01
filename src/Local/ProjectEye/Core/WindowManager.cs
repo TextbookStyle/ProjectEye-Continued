@@ -368,7 +368,7 @@ namespace ProjectEye.Core
         #endregion
 
         #region 获取viewmodel实例，不存在时创建
-        private static object GetCreateViewModel(string windowName, bool newViewmodel = false)
+        internal static object GetCreateViewModel(string windowName, bool newViewmodel = false)
         {
             var viewModel = GetViewModel(windowName);
             if (viewModel == null || newViewmodel)

@@ -173,8 +173,10 @@ namespace ProjectEye.ViewModels
             RestIllustration = new FileSetting(style.DataWindowRestTimeImagePath, value => { style.DataWindowRestTimeImagePath = value; QueueSettingsChange(); });
             SkipIllustration = new FileSetting(style.DataWindowSkipImagePath, value => { style.DataWindowSkipImagePath = value; QueueSettingsChange(); });
 
-            string[] version = Assembly.GetExecutingAssembly().GetName().Version.ToString().Split('.');
-            Model.Version = version[0] + "." + version[1] + "." + version[2];
+            var assembly = Assembly.GetExecutingAssembly();
+            Model.Version = ((AssemblyInformationalVersionAttribute)Attribute.GetCustomAttribute(
+                assembly, typeof(AssemblyInformationalVersionAttribute)))?.InformationalVersion
+                ?? assembly.GetName().Version.ToString(3);
 
 
             retrySaveCommand = new Command(_ => SavePendingChanges());
@@ -266,7 +268,7 @@ namespace ProjectEye.ViewModels
 
         }
 
-        private async Task PlaySoundAsync(FileSetting setting)
+        internal async Task PlaySoundAsync(FileSetting setting)
         {
             if (previewPlaying) return;
             previewPlaying = true;

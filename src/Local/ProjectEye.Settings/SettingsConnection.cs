@@ -1,0 +1,103 @@
+using System.IO;
+using System.IO.Pipes;
+using System.Text;
+using System.Text.Json;
+
+namespace ProjectEye.Settings;
+
+internal sealed class SettingsConnection : IDisposable
+{
+    private readonly NamedPipeClientStream pipe;
+    private readonly StreamReader reader;
+    private readonly StreamWriter writer;
+    private readonly SemaphoreSlim requests = new(1);
+    private readonly CancellationTokenSource lifetime = new();
+
+    public SettingsConnection(string pipeName)
+    {
+        pipe = new NamedPipeClientStream(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
+        var encoding = new UTF8Encoding(false);
+        reader = new StreamReader(pipe, encoding, false, 4096, leaveOpen: true);
+        writer = new StreamWriter(pipe, encoding, 4096, leaveOpen: true);
+    }
+
+    public Task ConnectAsync() => pipe.ConnectAsync(6000, lifetime.Token);
+
+    public async Task<SettingsSnapshot> SendAsync(string operation, int page, string? id = null, object? value = null)
+    {
+        var cancellation = lifetime.Token;
+        await requests.WaitAsync(cancellation);
+        try
+        {
+            var json = JsonSerializer.Serialize(new { Operation = operation, Page = page, Id = id, Value = value });
+            await writer.WriteLineAsync(json.AsMemory(), cancellation);
+            await writer.FlushAsync(cancellation);
+            string message = await reader.ReadLineAsync(cancellation) ?? throw new EndOfStreamException();
+            return JsonSerializer.Deserialize<SettingsSnapshot>(message) ?? throw new InvalidDataException();
+        }
+        finally
+        {
+            requests.Release();
+        }
+    }
+
+    public async Task DrainAsync()
+    {
+        await requests.WaitAsync();
+        requests.Release();
+    }
+
+    public void Dispose()
+    {
+        lifetime.Cancel();
+        pipe.Dispose();
+    }
+}
+
+internal sealed class SettingsSnapshot
+{
+    public int Page { get; set; }
+    public string[] Pages { get; set; } = [];
+    public SettingField[] Fields { get; set; } = [];
+    public string? Error { get; set; }
+    public string? Notice { get; set; }
+    public bool CanRetry { get; set; }
+    public bool Dark { get; set; }
+    public string? Preview { get; set; }
+    public string Play { get; set; } = "";
+    public string Restore { get; set; } = "";
+    public string Retry { get; set; } = "";
+    public string ChooseAudio { get; set; } = "";
+    public string ChooseImage { get; set; } = "";
+    public string Empty { get; set; } = "";
+    public string Add { get; set; } = "";
+    public string Remove { get; set; } = "";
+    public string Confirm { get; set; } = "OK";
+    public string ShortcutPrompt { get; set; } = "";
+}
+
+internal sealed class SettingField
+{
+    public string Id { get; set; } = "";
+    public string Group { get; set; } = "";
+    public string Title { get; set; } = "";
+    public string? Hint { get; set; }
+    public string Kind { get; set; } = "";
+    public bool Enabled { get; set; }
+    public JsonElement Value { get; set; }
+    public SettingChoice[]? Choices { get; set; }
+    public int Minimum { get; set; }
+    public int Maximum { get; set; }
+    public int[]? Presets { get; set; }
+    public string? Unlimited { get; set; }
+    public string? ActionLabel { get; set; }
+
+    public string StringValue => Value.ValueKind == JsonValueKind.String ? Value.GetString() ?? "" : "";
+    public int IntValue => Value.ValueKind == JsonValueKind.Number && Value.TryGetInt32(out int value) ? value : 0;
+    public bool IsOn => Value.ValueKind == JsonValueKind.True;
+}
+
+internal sealed record SettingChoice(string Id, string Title)
+{
+    public override string ToString() => Title;
+}

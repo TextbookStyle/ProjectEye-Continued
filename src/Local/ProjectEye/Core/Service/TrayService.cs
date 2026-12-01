@@ -23,6 +23,7 @@ namespace ProjectEye.Core.Service
         private readonly ConfigService config;
         private readonly BackgroundWorkerService backgroundWorker;
         private readonly ThemeService theme;
+        private readonly SettingsWindowHost settingsWindow = new SettingsWindowHost();
         //托盘菜单项
         private ContextMenu contextMenu;
         private MenuItem menuItem_NoReset;
@@ -64,6 +65,7 @@ namespace ProjectEye.Core.Service
             this.config.Changed += new EventHandler(config_Changed);
             this.theme.OnChangedTheme += Theme_OnChangedTheme;
             app.Exit += new ExitEventHandler(app_Exit);
+            app.Exit += (sender, args) => settingsWindow.Dispose();
             mainService.OnLeaveEvent += MainService_OnLeaveEvent;
             mainService.OnStart += MainService_OnStart;
             mainService.OnLoadedLanguage += MainService_OnLoadedLanguage;
@@ -239,6 +241,13 @@ namespace ProjectEye.Core.Service
         }
 
         private void menuItem_Options_Click(object sender, EventArgs e)
+        {
+            var options = WindowManager.GetWindows("OptionsWindow")?.FirstOrDefault();
+            if (options == null && settingsWindow.Show(ShowClassicSettings)) return;
+            ShowClassicSettings();
+        }
+
+        private void ShowClassicSettings()
         {
             var options = WindowManager.GetWindows("OptionsWindow")?.FirstOrDefault()
                 ?? WindowManager.CreateWindowInScreen("OptionsWindow");

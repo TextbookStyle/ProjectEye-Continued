@@ -11,6 +11,7 @@ $solution = Join-Path $PWD 'src\Local\ProjectEye\ProjectEye.Local.sln'
 $debug = Join-Path $root 'debug'
 $release = Join-Path $root 'release'
 $publish = Join-Path $root 'publish'
+$settings = Join-Path $root ('winui-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force $root, $publish | Out-Null
 
 if (!$ReferenceRoot) {
@@ -34,9 +35,15 @@ if ($LASTEXITCODE -ne 0) { throw 'Debug build failed.' }
 & $msbuild $solution "/p:TargetFrameworkRootPath=$ReferenceRoot" /p:Configuration=Release "/p:OutDir=$release" /nologo /v:minimal /m:1
 if ($LASTEXITCODE -ne 0) { throw 'Release build failed.' }
 
+$winUiRestore = @()
+if ($SkipRestore) { $winUiRestore = @('--no-restore') }
+& dotnet publish 'src/Local/ProjectEye.Settings/ProjectEye.Settings.csproj' -c Release -o $settings @winUiRestore
+if ($LASTEXITCODE -ne 0) { throw 'WinUI settings build failed.' }
+
 $fixture = Join-Path $root ('smoke-' + [Guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Force $fixture | Out-Null
 Copy-Item -Path (Join-Path $debug '*') -Destination $fixture -Recurse
+Copy-Item -LiteralPath $settings -Destination (Join-Path $fixture 'Settings') -Recurse
 $standard = @('mscorlib.dll','System.dll','System.Core.dll','WindowsBase.dll','PresentationCore.dll',
     'PresentationFramework.dll','System.Xaml.dll','System.Windows.Forms.dll','System.Drawing.dll','System.Xml.dll','System.Xml.Linq.dll') |
     ForEach-Object { "/reference:$(Join-Path $references $_)" }
@@ -46,14 +53,14 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not compile settings smoke tests.' }
 
 $app = Join-Path $release 'ProjectEye.exe'
 $version = [Diagnostics.FileVersionInfo]::GetVersionInfo($app).ProductVersion
-if ($version -notmatch '^\d+\.\d+\.\d+$' -or
-    [Reflection.AssemblyName]::GetAssemblyName($app).Version.ToString(3) -ne $version) {
+if ($version -notmatch '^\d+\.\d+\.\d+(?:-beta)?$' -or
+    [Reflection.AssemblyName]::GetAssemblyName($app).Version.ToString(3) -ne ($version -split '-', 2)[0]) {
     throw 'Release executable has inconsistent version information.'
 }
 $stdout = Join-Path $root 'smoke-results.log'
 $stderr = Join-Path $root 'smoke-errors.log'
 $process = Start-Process -FilePath $test -ArgumentList $version -WorkingDirectory $fixture -WindowStyle Hidden -PassThru -RedirectStandardOutput $stdout -RedirectStandardError $stderr
-if (!$process.WaitForExit(45000)) {
+if (!$process.WaitForExit(75000)) {
     Stop-Process -Id $process.Id
     throw 'Settings smoke tests timed out.'
 }
@@ -73,6 +80,7 @@ foreach ($file in $files) {
 foreach ($file in Get-ChildItem -LiteralPath $release -Filter '*.exe.config') {
     Copy-Item -LiteralPath $file.FullName -Destination $stage
 }
+Copy-Item -LiteralPath $settings -Destination (Join-Path $stage 'Settings') -Recurse
 Copy-Item -LiteralPath 'LICENSE','README.md' -Destination $stage
 $archive = Join-Path $publish 'ProjectEye.zip'
 Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $archive -Force

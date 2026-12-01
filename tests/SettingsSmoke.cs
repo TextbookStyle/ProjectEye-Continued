@@ -10,6 +10,7 @@ using ProjectEye.Views;
 using Microsoft.Win32;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Reflection;
@@ -34,6 +35,7 @@ internal static class SettingsSmoke
         {
             try
             {
+                await VerifyWinUiSettings();
                 await VerifySettings(args.Single());
                 await VerifyWorkSchedule();
                 await VerifyReminderFeatures();
@@ -53,6 +55,37 @@ internal static class SettingsSmoke
         return result;
     }
 
+    private static async Task VerifyWinUiSettings()
+    {
+        const BindingFlags InstancePrivate = BindingFlags.Instance | BindingFlags.NonPublic;
+        var tray = Service<TrayService>();
+        Service<MainService>().Pause();
+        var host = (IDisposable)tray.GetType().GetField("settingsWindow", InstancePrivate).GetValue(tray);
+        string config = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "config.xml");
+
+        Environment.SetEnvironmentVariable("PROJECTEYE_WINUI_SMOKE", "1");
+        try
+        {
+            tray.GetType().GetMethod("menuItem_Options_Click", InstancePrivate).Invoke(tray, new object[] { null, EventArgs.Empty });
+            var child = (Process)host.GetType().GetField("process", InstancePrivate).GetValue(host);
+            Check(child != null, "the tray launches the packaged WinUI settings process");
+            var completion = (Task<int>)host.GetType().GetProperty("SmokeCompletion", InstancePrivate).GetValue(host);
+            bool finished = await Task.WhenAny(completion, Task.Delay(18000)) == completion;
+            Check(finished && await completion == 0,
+                "WinUI opens all six pages and saves changes through the running host");
+            Check(Stored(config, "Behavior", "ResumeTimerAfterUnlock") == "true",
+                "the WinUI switch writes through to the original config.xml");
+            var configuration = Service<ConfigService>();
+            configuration.options.Behavior.ResumeTimerAfterUnlock = false;
+            Check(configuration.Save(), "the WinUI smoke test restores the previous setting");
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable("PROJECTEYE_WINUI_SMOKE", null);
+            host.Dispose();
+        }
+    }
+
     private static async Task VerifySettings(string version)
     {
         Service<MainService>().Pause();
@@ -63,6 +96,8 @@ internal static class SettingsSmoke
         window.UpdateLayout();
         var model = (OptionsViewModel)window.DataContext;
         var tabs = Visuals<TabControl>(window).Single(tab => tab.Name == "Sections");
+        tabs.SelectedIndex = 0;
+        window.UpdateLayout();
 
         Check(model.Model.Version == version && model.Model.VersionLink.EndsWith("/" + version),
             "About page version and tag link match the release");

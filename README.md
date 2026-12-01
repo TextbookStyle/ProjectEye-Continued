@@ -37,6 +37,10 @@
 
 ## 运行环境
 
+3.0.0-beta 的 WinUI 3 设置窗口在 Windows 10 2004 或 Windows 11 x64 上运行。解压时保留 `Settings` 子目录，从托盘打开设置。无法启动 WinUI 窗口时，程序会打开原有设置窗口。全屏提醒布局编辑器仍使用 WPF。
+
+开发构建使用 .NET SDK 10 或更新版本和 Visual Studio Build Tools，运行 `./scripts/BuildRelease.ps1` 编译旧程序和 WinUI 设置程序并生成便携包。旧版运行环境如下。
+
 OS: Windows7/10
 
 Runtime: [.NET Framework 4.5+](https://dotnet.microsoft.com/download/dotnet-framework) 
