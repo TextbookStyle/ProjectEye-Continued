@@ -63,8 +63,11 @@ internal sealed class SettingsSnapshot
     public string? Notice { get; set; }
     public bool CanRetry { get; set; }
     public bool Dark { get; set; }
+    public int LayoutRevision { get; set; }
+    public bool IsLayoutEditorOpen { get; set; }
     public string? Preview { get; set; }
     public string Play { get; set; } = "";
+    public string SoundPlaybackFailed { get; set; } = "";
     public string Restore { get; set; } = "";
     public string Retry { get; set; } = "";
     public string ChooseAudio { get; set; } = "";
@@ -72,7 +75,7 @@ internal sealed class SettingsSnapshot
     public string Empty { get; set; } = "";
     public string Add { get; set; } = "";
     public string Remove { get; set; } = "";
-    public string Confirm { get; set; } = "OK";
+    public string NextDay { get; set; } = "";
     public string ShortcutPrompt { get; set; } = "";
 }
 
@@ -88,8 +91,9 @@ internal sealed class SettingField
     public SettingChoice[]? Choices { get; set; }
     public int Minimum { get; set; }
     public int Maximum { get; set; }
-    public int[]? Presets { get; set; }
-    public string? Unlimited { get; set; }
+    public string? Unit { get; set; }
+    public bool IsSubSetting { get; set; }
+    public bool IsNextDay { get; set; }
     public string? ActionLabel { get; set; }
 
     public string StringValue => Value.ValueKind == JsonValueKind.String ? Value.GetString() ?? "" : "";

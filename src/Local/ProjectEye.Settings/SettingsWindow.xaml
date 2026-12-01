@@ -1,0 +1,42 @@
+<Window
+    x:Class="ProjectEye.Settings.SettingsWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid x:Name="shellRoot">
+        <Grid.Background>
+            <SolidColorBrush Color="{ThemeResource SettingsPaneBackgroundColor}" />
+        </Grid.Background>
+        <NavigationView x:Name="navigation"
+                        Background="{Binding Background, ElementName=shellRoot}"
+                        IsBackButtonVisible="Collapsed"
+                        IsSettingsVisible="False"
+                        PaneDisplayMode="Auto"
+                        ExpandedModeThresholdWidth="880"
+                        OpenPaneLength="220">
+            <NavigationView.Resources>
+                <SolidColorBrush x:Key="NavigationViewExpandedPaneBackground" Color="{ThemeResource SettingsPaneBackgroundColor}" />
+                <SolidColorBrush x:Key="NavigationViewDefaultPaneBackground" Color="{ThemeResource SettingsPaneBackgroundColor}" />
+                <SolidColorBrush x:Key="NavigationViewContentBackground" Color="{ThemeResource SettingsContentBackgroundColor}" />
+                <SolidColorBrush x:Key="NavigationViewContentGridBorderBrush" Color="{ThemeResource SettingsDividerColor}" />
+                <SolidColorBrush x:Key="NavigationViewSelectionIndicatorForeground" Color="Transparent" />
+                <CornerRadius x:Key="NavigationViewContentGridCornerRadius">0</CornerRadius>
+                <Thickness x:Key="NavigationViewContentGridBorderThickness">1,0,0,0</Thickness>
+            </NavigationView.Resources>
+            <Grid x:Name="contentSurface">
+                <Grid.Background>
+                    <SolidColorBrush Color="{ThemeResource SettingsContentBackgroundColor}" />
+                </Grid.Background>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <InfoBar x:Name="status" IsClosable="True" Margin="22,8,22,0" />
+                <ScrollViewer x:Name="scroll" Grid.Row="1"
+                              HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled"
+                              HorizontalContentAlignment="Left">
+                    <StackPanel x:Name="pageBody" Padding="28,20,28,28" Spacing="8" HorizontalAlignment="Left" />
+                </ScrollViewer>
+            </Grid>
+        </NavigationView>
+    </Grid>
+</Window>

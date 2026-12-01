@@ -1,5 +1,6 @@
 using Project1.UI.Controls;
 using Project1.UI.Controls.ChartControl;
+using Project1.UI.Controls.Models;
 using ProjectEye;
 using ProjectEye.Core;
 using ProjectEye.Core.Net;
@@ -70,6 +71,7 @@ internal static class SettingsSmoke
             var child = (Process)host.GetType().GetField("process", InstancePrivate).GetValue(host);
             Check(child != null, "the tray launches the packaged WinUI settings process");
             var completion = (Task<int>)host.GetType().GetProperty("SmokeCompletion", InstancePrivate).GetValue(host);
+            await VerifyAdvancedLayoutEditor(completion);
             bool finished = await Task.WhenAny(completion, Task.Delay(18000)) == completion;
             Check(finished && await completion == 0,
                 "WinUI opens all six pages and saves changes through the running host");
@@ -84,6 +86,47 @@ internal static class SettingsSmoke
             Environment.SetEnvironmentVariable("PROJECTEYE_WINUI_SMOKE", null);
             host.Dispose();
         }
+    }
+
+    private static async Task VerifyAdvancedLayoutEditor(Task<int> settingsCompletion)
+    {
+        var timeout = Stopwatch.StartNew();
+        TipViewDesignViewModel editor = null;
+        while (!settingsCompletion.IsCompleted && timeout.Elapsed < TimeSpan.FromSeconds(12))
+        {
+            var window = WindowManager.GetWindows("TipViewDesignWindow")?.SingleOrDefault();
+            editor = window?.DataContext as TipViewDesignViewModel;
+            if (editor?.Container != null && editor.Container.ActualWidth > 0) break;
+            await Task.Delay(40);
+        }
+        Check(editor?.Container != null && editor.EditingScope.Contains(editor.ScreenName.TrimStart('.')) &&
+              editor.EditingTheme == "Dark", "advanced layout displays the selected monitor and its preview theme");
+
+        var container = editor.Container;
+        string path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "UI", editor.EditingTheme + "_" + editor.ScreenName + ".json");
+        string previous = File.ReadAllText(path);
+        var rest = container.Children.OfType<Project1UIDesignItem>()
+            .Single(item => ((DesignItemModel)item.DataContext).Command == "rest");
+        container.Children.Remove(rest);
+        editor.saveCommand.Execute(null);
+        Check(editor.ShowModal && editor.ModalText.Contains((string)Application.Current.Resources["Lang_DefaultBreakStart"]) &&
+              File.ReadAllText(path) == previous, "advanced layout rejects a missing rest button without changing the saved layout");
+
+        editor.restoreCommand.Execute(null);
+        Check(container.GetElements().Any(item => item.Text == "ProjectEye layout smoke text") &&
+              container.GetElements().Any(item => item.Command == "rest") &&
+              File.ReadAllText(path) == previous, "restoring the default layout preserves reminder text and stays in the draft");
+        editor.ShowModal = false;
+        var image = container.Children.OfType<Project1UIDesignItem>()
+            .First(item => item.Content is Image);
+        ((TranslateTransform)image.RenderTransform).X += 25;
+        container.UpdateLayout();
+        editor.saveCommand.Execute(null);
+        Check(editor.ModalText == (string)Application.Current.Resources["Lang_LayoutSaved"] &&
+              File.ReadAllText(path).Contains("ProjectEye layout smoke text"),
+              "the advanced layout saves restored controls and custom text (" + editor.ModalText + ")");
+        await Task.Delay(600);
+        WindowManager.Close("TipViewDesignWindow");
     }
 
     private static async Task VerifySettings(string version)
@@ -107,6 +150,22 @@ internal static class SettingsSmoke
         Check(!update.IsCanUpdate(), "update checker rejects a downgrade");
         update.Info.Version = version;
         Check(!update.IsCanUpdate(), "update checker ignores the current version");
+        if (version.EndsWith("-dev"))
+        {
+            update.Info.Version = version.Replace("-dev", "-alpha");
+            Check(update.IsCanUpdate(), "update checker recognizes alpha after dev");
+            update.Info.Version = version.Replace("-dev", "-beta");
+            Check(update.IsCanUpdate(), "update checker recognizes beta after dev");
+            update.Info.Version = version.Split('-')[0];
+            Check(update.IsCanUpdate(), "update checker recognizes stable release after dev");
+        }
+        if (version.EndsWith("-alpha"))
+        {
+            update.Info.Version = version.Replace("-alpha", "-beta");
+            Check(update.IsCanUpdate(), "update checker recognizes beta after alpha");
+            update.Info.Version = version.Split('-')[0];
+            Check(update.IsCanUpdate(), "update checker recognizes stable release after alpha");
+        }
 
         Check(Visuals<Project1UIButton>(window).All(button =>
             !Equals(button.Content, Application.Current.Resources["Lang_Apply"])), "no Apply button");
@@ -116,6 +175,8 @@ internal static class SettingsSmoke
         Check(bounds.Width > 100 && bounds.Height >= 42 && bounds.Bottom < tabs.ActualHeight,
             "selected navigation border is fully arranged (" + bounds + ")");
 
+        Check(config.options.Style.Language.Value == "zh" && model.Model.SelectedLanguage.Value == "zh",
+            "the language list order does not change the default language");
         var configDefaults = config.options.Behavior;
         Check(!configDefaults.UseCompactReminder && !configDefaults.ResumeTimerAfterUnlock &&
             configDefaults.ReminderWaitSeconds == 30, "existing reminder settings have compatible defaults");
@@ -138,11 +199,14 @@ internal static class SettingsSmoke
             "unlimited wait is a separate named choice");
         TurnWheel(wait, "FiniteChoice");
         Check(wait.Value == 47, "selecting the finite value restores the last timeout");
+        await Settle();
         TurnWheel(wait, "UnlimitedChoice");
         await Settle();
         Check(Stored(configFile, "Behavior", "ResumeTimerAfterUnlock") == "true" &&
             Stored(configFile, "Behavior", "UseCompactReminder") == "true" &&
             Stored(configFile, "Behavior", "ReminderWaitSeconds") == "0", "lock policy, reminder mode and unlimited wait save automatically");
+        Check(Stored(configFile, "Behavior", "LastFiniteReminderWaitSeconds") == "47",
+            "unlimited waiting preserves the last finite timeout in the configuration");
 
         var reminder = Named<TimeWheel>(window, "Lang_Notificationinterval");
         reminder.SetCurrentValue(TimeWheel.ValueProperty, 31);
@@ -190,7 +254,9 @@ internal static class SettingsSmoke
         const string text = "CI reminder text {t}";
         model.ReminderPreview.Text = text;
         await Settle();
-        var path = Directory.GetFiles(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "UI"), "*.json").Single();
+        var preview = model.ReminderPreview;
+        string screenName = preview.SelectedDisplay.Screen.DeviceName.Replace("\\", "");
+        var path = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "UI", preview.SelectedThemeName + "_" + screenName + ".json");
         Check(File.ReadAllText(path).Contains(text) && !model.ReminderPreview.HasDraft,
             "reminder layout text saves automatically");
 
@@ -274,7 +340,7 @@ internal static class SettingsSmoke
         var language = Named<ComboBox>(window, "Lang_Language");
         var locales = new[]
         {
-            new { Id = "zh-TW", Tag = "zh-tw", Name = "繁體中文（台灣）", Display = "外觀與熒幕" },
+            new { Id = "zh-TW", Tag = "zh-tw", Name = "繁體中文", Display = "外觀與熒幕" },
             new { Id = "ja", Tag = "ja-jp", Name = "日本語", Display = "外観とディスプレイ" },
             new { Id = "ko", Tag = "ko-kr", Name = "한국어", Display = "모양 및 디스플레이" },
             new { Id = "en", Tag = "en-us", Name = "English", Display = "Appearance & displays" },

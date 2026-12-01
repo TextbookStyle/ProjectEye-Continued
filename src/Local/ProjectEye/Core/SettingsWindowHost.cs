@@ -138,9 +138,9 @@ namespace ProjectEye.Core
                             var operation = dispatcher.InvokeAsync(() =>
                             {
                                 markReady();
-                                return settings.HandleAsync(request);
+                                return settings.Handle(request);
                             });
-                            response = JsonConvert.SerializeObject(await await operation.Task);
+                            response = JsonConvert.SerializeObject(await operation.Task);
                         }
                         catch (Exception error) when (error is ArgumentException || error is InvalidDataException ||
                             error is InvalidOperationException || error is JsonException || error is FormatException ||

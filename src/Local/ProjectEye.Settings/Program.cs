@@ -18,7 +18,6 @@ public sealed partial class SettingsApplication : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        Resources.MergedDictionaries.Add(new Microsoft.UI.Xaml.Controls.XamlControlsResources());
         window = new SettingsWindow(pipeName, smokeTest);
         window.Activate();
     }
@@ -36,8 +35,8 @@ internal static class Program
         WinRT.ComWrappersSupport.InitializeComWrappers();
         try
         {
-            Application.Start(callback =>
-        {
+            Application.Start(_ =>
+            {
                 var queue = DispatcherQueue.GetForCurrentThread();
                 SynchronizationContext.SetSynchronizationContext(new DispatcherQueueSynchronizationContext(queue));
                 var app = new SettingsApplication(args[0], args.Length == 2 && args[1] == "--smoke");

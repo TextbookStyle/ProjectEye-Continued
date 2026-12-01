@@ -143,6 +143,23 @@ namespace ProjectEye.Core.Service
         {
             screenName = screenName.Replace("\\", "");
 
+            var screenSize = GetTipLayoutSize(screenName);
+            var layout = ReadTipWindowUI(themeName, screenName);
+            if (layout != null)
+            {
+                layout.FitToScreen(screenSize.Width, screenSize.Height);
+                return layout;
+            }
+            return CreateDefaultTipWindowUI(themeName, screenSize);
+        }
+
+        internal UIDesignModel CreateDefaultTipWindowUI(string themeName, string screenName)
+        {
+            return CreateDefaultTipWindowUI(themeName, GetTipLayoutSize(screenName.Replace("\\", "")));
+        }
+
+        private static WindowManager.Size GetTipLayoutSize(string screenName)
+        {
             var screen = System.Windows.Forms.Screen.PrimaryScreen;
             if (screenName != string.Empty)
             {
@@ -157,14 +174,7 @@ namespace ProjectEye.Core.Service
                 }
             }
 
-            var screenSize = WindowManager.GetSize(screen);
-            var layout = ReadTipWindowUI(themeName, screenName);
-            if (layout != null)
-            {
-                layout.FitToScreen(screenSize.Width, screenSize.Height);
-                return layout;
-            }
-            return CreateDefaultTipWindowUI(themeName, screenSize);
+            return WindowManager.GetSize(screen);
         }
 
         internal void SaveReminderText(string themeName, string screenName, string text)
@@ -184,6 +194,12 @@ namespace ProjectEye.Core.Service
                 throw new InvalidOperationException("The layout no longer contains a reminder text element.");
             }
             textElement.Text = text;
+            SaveTipWindowUI(themeName, screenName, layout);
+        }
+
+        internal void SaveTipWindowUI(string themeName, string screenName, UIDesignModel layout)
+        {
+            var path = GetTipLayoutPath(themeName, screenName.Replace("\\", ""));
             string destination = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, path);
             Directory.CreateDirectory(Path.GetDirectoryName(destination));
             string temporary = destination + "." + Guid.NewGuid().ToString("N") + ".tmp";

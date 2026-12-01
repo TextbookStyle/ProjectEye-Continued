@@ -4,6 +4,7 @@ using ProjectEye.Models;
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows;
@@ -26,6 +27,8 @@ namespace ProjectEye.ViewModels
         public Command openWindowCommand { get; set; }
         public Command previewCommand { get; }
         public ReminderPreview ReminderPreview { get; }
+        internal int LayoutRevision { get; private set; }
+        internal bool IsLayoutEditorOpen => WindowManager.GetWindows("TipViewDesignWindow") != null;
 
         public WorkScheduleSetting WorkSchedule { get; }
         public DurationSetting ReminderInterval { get; }
@@ -200,10 +203,24 @@ namespace ProjectEye.ViewModels
             string window = obj.ToString();
             if (window == "TipViewDesignWindow")
             {
+                var existing = WindowManager.GetWindows(window)?.FirstOrDefault();
+                if (existing != null)
+                {
+                    existing.Activate();
+                    return;
+                }
                 if (!ReminderPreview.CanOpenDesigner || !SavePendingChanges()) return;
-                var designer = WindowManager.CreateWindowInScreen(window, ReminderPreview.SelectedDisplay.Screen, true, true);
-                ((TipViewDesignViewModel)designer.DataContext).EditingTheme = ReminderPreview.SelectedTheme.ThemeName;
-                designer.Resources.MergedDictionaries.Add(ReminderPreview.GetPalette(ReminderPreview.SelectedTheme.ThemeName));
+                var display = ReminderPreview.SelectedDisplay;
+                var theme = ReminderPreview.SelectedTheme;
+                var designer = WindowManager.CreateWindowInScreen(window, display.Screen, true, true);
+                designer.Resources.MergedDictionaries.Add(ReminderPreview.GetPalette(theme.ThemeName));
+                var editor = (TipViewDesignViewModel)designer.DataContext;
+                editor.Edit(theme.ThemeName, theme.DisplayName, display.Label);
+                editor.LayoutSaved += () =>
+                {
+                    ReminderPreview.Refresh();
+                    LayoutRevision++;
+                };
             }
             else
             {

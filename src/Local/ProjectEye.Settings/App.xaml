@@ -7,6 +7,272 @@
             <ResourceDictionary.MergedDictionaries>
                 <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
             </ResourceDictionary.MergedDictionaries>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="SettingsDayBackgroundBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="SettingsDayBorderBrush" Color="#FF787878" />
+                    <SolidColorBrush x:Key="SettingsDaySelectedBackgroundBrush" Color="#FFE4F0FB" />
+                    <SolidColorBrush x:Key="SettingsDaySelectedBorderBrush" Color="#FF346493" />
+                    <SolidColorBrush x:Key="SettingsDaySelectedTextBrush" Color="#FF15395B" />
+                    <Color x:Key="SettingsPaneBackgroundColor">#FFF3F3F3</Color>
+                    <Color x:Key="SettingsContentBackgroundColor">#FFF9F9F9</Color>
+                    <Color x:Key="SettingsDividerColor">#FFE5E5E5</Color>
+                    <SolidColorBrush x:Key="SettingsCardBackgroundBrush" Color="#FFFFFFFF" />
+                    <SolidColorBrush x:Key="SettingsCardBorderBrush" Color="#FFE5E5E5" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="Dark">
+                    <SolidColorBrush x:Key="SettingsDayBackgroundBrush" Color="#FF262626" />
+                    <SolidColorBrush x:Key="SettingsDayBorderBrush" Color="#FF7A7A7A" />
+                    <SolidColorBrush x:Key="SettingsDaySelectedBackgroundBrush" Color="#FF274B73" />
+                    <SolidColorBrush x:Key="SettingsDaySelectedBorderBrush" Color="#FF86B7F5" />
+                    <SolidColorBrush x:Key="SettingsDaySelectedTextBrush" Color="#FFFFFFFF" />
+                    <Color x:Key="SettingsPaneBackgroundColor">#FF202020</Color>
+                    <Color x:Key="SettingsContentBackgroundColor">#FF262626</Color>
+                    <Color x:Key="SettingsDividerColor">#FF383838</Color>
+                    <SolidColorBrush x:Key="SettingsCardBackgroundBrush" Color="#FF2E2E2E" />
+                    <SolidColorBrush x:Key="SettingsCardBorderBrush" Color="#FF3D3D3D" />
+                </ResourceDictionary>
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="SettingsDayBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="SettingsDayBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="SettingsDaySelectedBackgroundBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="SettingsDaySelectedBorderBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                    <SolidColorBrush x:Key="SettingsDaySelectedTextBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                    <StaticResource x:Key="SettingsPaneBackgroundColor" ResourceKey="SystemColorWindowColor" />
+                    <StaticResource x:Key="SettingsContentBackgroundColor" ResourceKey="SystemColorWindowColor" />
+                    <StaticResource x:Key="SettingsDividerColor" ResourceKey="SystemColorWindowTextColor" />
+                    <SolidColorBrush x:Key="SettingsCardBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="SettingsCardBorderBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <Style x:Key="SettingsCardStyle" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource SettingsCardBackgroundBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource SettingsCardBorderBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="6" />
+            </Style>
+            <Style x:Key="SettingsRowDividerStyle" TargetType="Border">
+                <Setter Property="Height" Value="1" />
+                <Setter Property="Margin" Value="16,0" />
+                <Setter Property="Background">
+                    <Setter.Value>
+                        <SolidColorBrush Color="{ThemeResource SettingsDividerColor}" />
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="SettingsSpinButtonStyle" TargetType="RepeatButton">
+                <Setter Property="Width" Value="22" />
+                <Setter Property="MinHeight" Value="0" />
+                <Setter Property="MinWidth" Value="0" />
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="IsTabStop" Value="False" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="RepeatButton">
+                            <Border x:Name="Surface" Background="Transparent">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="Surface.Background" Value="{ThemeResource SubtleFillColorSecondaryBrush}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="Surface.Background" Value="{ThemeResource SubtleFillColorTertiaryBrush}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="Surface.Opacity" Value="0.35" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <ContentPresenter Content="{TemplateBinding Content}" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                            </Border>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="SettingsCompactEditorStyle" TargetType="TextBox">
+                <Setter Property="MinHeight" Value="32" />
+                <Setter Property="Padding" Value="6,2" />
+                <Setter Property="TextAlignment" Value="Center" />
+                <Setter Property="IsSpellCheckEnabled" Value="False" />
+                <Setter Property="VerticalAlignment" Value="Center" />
+                <Setter Property="Background" Value="{ThemeResource TextControlBackground}" />
+                <Setter Property="Foreground" Value="{ThemeResource TextControlForeground}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource TextControlBorderBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="TextBox">
+                            <Grid>
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="EditorFrame.BorderBrush" Value="{ThemeResource TextControlBorderBrushPointerOver}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Focused">
+                                            <VisualState.Setters>
+                                                <Setter Target="EditorFrame.BorderBrush" Value="{ThemeResource TextControlBorderBrushFocused}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="ContentElement.Foreground" Value="{ThemeResource TextControlForegroundDisabled}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <Border x:Name="EditorFrame" CornerRadius="5" Background="{TemplateBinding Background}"
+                                        BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" />
+                                <ScrollViewer x:Name="ContentElement" VerticalAlignment="Center"
+                                              Padding="{TemplateBinding Padding}" Foreground="{TemplateBinding Foreground}"
+                                              HorizontalScrollBarVisibility="Hidden" VerticalScrollMode="Disabled"
+                                              VerticalScrollBarVisibility="Disabled" ZoomMode="Disabled" IsTabStop="False"
+                                              AutomationProperties.AccessibilityView="Raw" />
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="SettingsNumberBoxStyle" TargetType="NumberBox">
+                <Setter Property="IsTabStop" Value="False" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="NumberBox">
+                            <Grid x:Name="InputSurface" ColumnDefinitions="*,Auto,Auto" MinHeight="38">
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="Disabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="InputSurface.Opacity" Value="0.55" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                    <VisualStateGroup x:Name="EditorFocusStates">
+                                        <VisualState x:Name="EditorNormal" />
+                                        <VisualState x:Name="EditorFocused">
+                                            <VisualState.Setters>
+                                                <Setter Target="InputFrame.BorderBrush" Value="{ThemeResource TextControlBorderBrushFocused}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                    <VisualStateGroup x:Name="UpSpinButtonEnabledStates">
+                                        <VisualState x:Name="UpSpinButtonEnabled" />
+                                        <VisualState x:Name="UpSpinButtonDisabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="UpSpinButton.IsEnabled" Value="False" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                    <VisualStateGroup x:Name="DownSpinButtonEnabledStates">
+                                        <VisualState x:Name="DownSpinButtonEnabled" />
+                                        <VisualState x:Name="DownSpinButtonDisabled">
+                                            <VisualState.Setters>
+                                                <Setter Target="DownSpinButton.IsEnabled" Value="False" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <Border x:Name="InputFrame" Grid.ColumnSpan="3" CornerRadius="5"
+                                        Background="{ThemeResource TextControlBackground}"
+                                        BorderBrush="{ThemeResource TextControlBorderBrush}" BorderThickness="1" />
+                                <TextBox x:Name="InputBox" InputScope="Number" Style="{StaticResource SettingsCompactEditorStyle}"
+                                         FontSize="{TemplateBinding FontSize}" MinHeight="0"
+                                         Padding="4,0,0,0" Background="Transparent" BorderThickness="0" />
+                                <TextBlock x:Name="UnitLabel" Grid.Column="1" Margin="0,0,4,0" VerticalAlignment="Center"
+                                           FontSize="{TemplateBinding FontSize}"
+                                           Text="{Binding Tag, RelativeSource={RelativeSource TemplatedParent}}" />
+                                <Grid Grid.Column="2" Margin="0,1,1,1" RowDefinitions="*,*">
+                                    <RepeatButton x:Name="UpSpinButton" Style="{StaticResource SettingsSpinButtonStyle}">
+                                        <FontIcon Glyph="&#xE70E;" FontSize="10" />
+                                    </RepeatButton>
+                                    <RepeatButton x:Name="DownSpinButton" Grid.Row="1" Style="{StaticResource SettingsSpinButtonStyle}">
+                                        <FontIcon Glyph="&#xE70D;" FontSize="10" />
+                                    </RepeatButton>
+                                </Grid>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="SettingsWeekdayStyle" TargetType="ToggleButton">
+                <Setter Property="MinHeight" Value="34" />
+                <Setter Property="MinWidth" Value="56" />
+                <Setter Property="UseSystemFocusVisuals" Value="True" />
+                <Setter Property="Template">
+                    <Setter.Value>
+                        <ControlTemplate TargetType="ToggleButton">
+                            <Grid>
+                                <VisualStateManager.VisualStateGroups>
+                                    <VisualStateGroup x:Name="CommonStates">
+                                        <VisualState x:Name="Normal" />
+                                        <VisualState x:Name="PointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="Surface.BorderBrush" Value="{ThemeResource SettingsDaySelectedBorderBrush}" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Pressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="Surface.Opacity" Value="0.85" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="Checked">
+                                            <VisualState.Setters>
+                                                <Setter Target="Surface.Background" Value="{ThemeResource SettingsDaySelectedBackgroundBrush}" />
+                                                <Setter Target="Surface.BorderBrush" Value="{ThemeResource SettingsDaySelectedBorderBrush}" />
+                                                <Setter Target="Label.Foreground" Value="{ThemeResource SettingsDaySelectedTextBrush}" />
+                                                <Setter Target="CheckMark.Opacity" Value="1" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="CheckedPointerOver">
+                                            <VisualState.Setters>
+                                                <Setter Target="Surface.Background" Value="{ThemeResource SettingsDaySelectedBackgroundBrush}" />
+                                                <Setter Target="Surface.BorderBrush" Value="{ThemeResource SettingsDaySelectedBorderBrush}" />
+                                                <Setter Target="Label.Foreground" Value="{ThemeResource SettingsDaySelectedTextBrush}" />
+                                                <Setter Target="CheckMark.Opacity" Value="1" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                        <VisualState x:Name="CheckedPressed">
+                                            <VisualState.Setters>
+                                                <Setter Target="Surface.Background" Value="{ThemeResource SettingsDaySelectedBackgroundBrush}" />
+                                                <Setter Target="Surface.BorderBrush" Value="{ThemeResource SettingsDaySelectedBorderBrush}" />
+                                                <Setter Target="Label.Foreground" Value="{ThemeResource SettingsDaySelectedTextBrush}" />
+                                                <Setter Target="CheckMark.Opacity" Value="1" />
+                                                <Setter Target="Surface.Opacity" Value="0.85" />
+                                            </VisualState.Setters>
+                                        </VisualState>
+                                    </VisualStateGroup>
+                                </VisualStateManager.VisualStateGroups>
+                                <Border x:Name="Surface" Background="{ThemeResource SettingsDayBackgroundBrush}"
+                                        BorderBrush="{ThemeResource SettingsDayBorderBrush}" BorderThickness="1" CornerRadius="5" />
+                                <StackPanel Orientation="Horizontal" Spacing="3" Margin="6,0" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                    <FontIcon x:Name="CheckMark" Glyph="&#xE73E;" FontSize="10" Opacity="0"
+                                              Foreground="{ThemeResource SettingsDaySelectedTextBrush}"
+                                              AutomationProperties.AccessibilityView="Raw" />
+                                    <TextBlock x:Name="Label"
+                                               Foreground="{TemplateBinding Foreground}"
+                                               Text="{Binding Content, RelativeSource={RelativeSource TemplatedParent}}" />
+                                </StackPanel>
+                            </Grid>
+                        </ControlTemplate>
+                    </Setter.Value>
+                </Setter>
+            </Style>
+            <Style x:Key="SettingsHintStyle" TargetType="TextBlock">
+                <Setter Property="FontSize" Value="12" />
+                <Setter Property="Foreground" Value="{ThemeResource TextFillColorSecondaryBrush}" />
+                <Setter Property="TextWrapping" Value="Wrap" />
+            </Style>
         </ResourceDictionary>
     </Application.Resources>
 </Application>

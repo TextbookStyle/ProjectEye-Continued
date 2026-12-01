@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [string]$ReferenceRoot,
-    [switch]$SkipRestore
+    [switch]$SkipRestore,
+    [switch]$SkipArchive
 )
 
 $ErrorActionPreference = 'Stop'
@@ -53,7 +54,7 @@ if ($LASTEXITCODE -ne 0) { throw 'Could not compile settings smoke tests.' }
 
 $app = Join-Path $release 'ProjectEye.exe'
 $version = [Diagnostics.FileVersionInfo]::GetVersionInfo($app).ProductVersion
-if ($version -notmatch '^\d+\.\d+\.\d+(?:-beta)?$' -or
+if ($version -notmatch '^\d+\.\d+\.\d+(?:-(?:dev|alpha|beta))?$' -or
     [Reflection.AssemblyName]::GetAssemblyName($app).Version.ToString(3) -ne ($version -split '-', 2)[0]) {
     throw 'Release executable has inconsistent version information.'
 }
@@ -82,6 +83,10 @@ foreach ($file in Get-ChildItem -LiteralPath $release -Filter '*.exe.config') {
 }
 Copy-Item -LiteralPath $settings -Destination (Join-Path $stage 'Settings') -Recurse
 Copy-Item -LiteralPath 'LICENSE','README.md' -Destination $stage
+if ($SkipArchive) {
+    Write-Output "Staged ProjectEye $version at $stage"
+    return
+}
 $archive = Join-Path $publish 'ProjectEye.zip'
 Compress-Archive -Path (Join-Path $stage '*') -DestinationPath $archive -Force
 $version | Set-Content -LiteralPath (Join-Path $publish 'version.txt') -Encoding ascii

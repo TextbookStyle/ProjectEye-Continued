@@ -252,6 +252,7 @@
     <sys:String x:Key="Lang_SettingsCompactReminder">右下に小さいウィンドウで通知する</sys:String>
     <sys:String x:Key="Lang_SettingsCompactReminderHint">メインディスプレイの右下に休憩を通知します。使用中のアプリはそのまま操作できます。</sys:String>
     <sys:String x:Key="Lang_SettingsAskBeforeBreak">休憩を始める前に確認する</sys:String>
+    <sys:String x:Key="Lang_SettingsMinuteUnit">分</sys:String>
     <sys:String x:Key="Lang_SettingsReminderWait">最大待ち時間</sys:String>
     <sys:String x:Key="Lang_SettingsReminderWaitHint">待つ秒数を設定するか、「応答があるまで待つ」を選択します。</sys:String>
     <sys:String x:Key="Lang_SettingsTimeoutBehaviorHint">オフの場合は待ち時間が過ぎると計時を一時停止し、操作を検知したら再開します。</sys:String>
@@ -267,7 +268,12 @@
     <sys:String x:Key="Lang_SettingsDisplayLabel">{0} · {1} × {2}{3}</sys:String>
     <sys:String x:Key="Lang_SettingsPrimaryDisplay" xml:space="preserve"> · メインディスプレイ</sys:String>
     <sys:String x:Key="Lang_SettingsDoNotDisturb">通知の一時停止</sys:String>
-    <sys:String x:Key="Lang_SettingsEditLayout">レイアウトを編集</sys:String>
+    <sys:String x:Key="Lang_SettingsEditLayout">詳細レイアウト…</sys:String>
+    <sys:String x:Key="Lang_LayoutEditingScope">編集中 {0} · {1}</sys:String>
+    <sys:String x:Key="Lang_LayoutRestoreDefaults">既定のレイアウトに戻す</sys:String>
+    <sys:String x:Key="Lang_LayoutDefaultsDraft">既定のレイアウトに戻しました。保存すると適用されます。</sys:String>
+    <sys:String x:Key="Lang_LayoutSaveFailed">レイアウトを保存できませんでした。もう一度お試しください。</sys:String>
+    <sys:String x:Key="Lang_LayoutRequiredAction">「{0}」ボタンは表示し、押せる状態にしてください。</sys:String>
     <sys:String x:Key="Lang_SettingsFeedbackLabel">問題を報告</sys:String>
     <sys:String x:Key="Lang_SettingsHelpLabel">使い方</sys:String>
     <sys:String x:Key="Lang_SettingsLongBreak">長い休憩</sys:String>
@@ -299,6 +305,9 @@
     <sys:String x:Key="Lang_SettingsShortBreak">短い休憩</sys:String>
     <sys:String x:Key="Lang_SettingsSkipImage">スキップ回数のイラスト</sys:String>
     <sys:String x:Key="Lang_SettingsSoundFile">カスタム通知音</sys:String>
+    <sys:String x:Key="Lang_SettingsCustomWorkStartSound">カスタム作業開始音</sys:String>
+    <sys:String x:Key="Lang_SettingsCustomWorkEndSound">カスタム作業終了音</sys:String>
+    <sys:String x:Key="Lang_SettingsCustomBreakEndSound">カスタム休憩終了音</sys:String>
     <sys:String x:Key="Lang_SettingsSourceLabel">ソースコード</sys:String>
     <sys:String x:Key="Lang_SettingsStatisticsHint">画面使用時間、休憩時間、スキップ回数を記録します。</sys:String>
     <sys:String x:Key="Lang_SettingsSystem">システムと言語</sys:String>

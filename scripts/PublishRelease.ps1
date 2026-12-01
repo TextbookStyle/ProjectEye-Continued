@@ -5,7 +5,7 @@ $ErrorActionPreference = 'Stop'
 $version = (Get-Content -LiteralPath (Join-Path $PackageDirectory 'version.txt') -Raw).Trim()
 $commit = $env:GITHUB_SHA
 $repository = $env:GITHUB_REPOSITORY
-if ($version -notmatch '^\d+\.\d+\.\d+(?:-beta)?$' -or $commit -notmatch '^[a-f0-9]{40}$' -or !$repository) {
+if ($version -notmatch '^\d+\.\d+\.\d+(?:-(?:dev|alpha|beta))?$' -or $commit -notmatch '^[a-f0-9]{40}$' -or !$repository) {
     throw 'Invalid build metadata.'
 }
 
@@ -29,7 +29,7 @@ if (!$stableCommit) {
 if ($stableCommit -eq $commit) {
     $tag = $version
     $releaseFlags = @('--verify-tag')
-    if ($version.EndsWith('-beta')) { $releaseFlags += @('--prerelease', '--latest=false') }
+    if ($version -match '-(?:dev|alpha|beta)$') { $releaseFlags += @('--prerelease', '--latest=false') }
 }
 else {
     $tag = "$version-ci.$($commit.Substring(0,12))"

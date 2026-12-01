@@ -69,7 +69,11 @@ namespace ProjectEye.Models
 
         public ComboxModel SelectedLanguage
         {
-            get { return Languages.FirstOrDefault(item => item.Value == Data.Style.Language?.Value) ?? Languages[0]; }
+            get
+            {
+                return Languages.Find(item => item.Value == Data.Style.Language?.Value) ??
+                    Languages.Find(item => item.Value == SystemResourcesService.DefaultLanguageId);
+            }
             set { if (value != null) Data.Style.Language = value; }
         }
 

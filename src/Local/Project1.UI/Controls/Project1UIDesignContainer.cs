@@ -403,6 +403,15 @@ namespace Project1.UI.Controls
         }
         #endregion
 
+        public void ReplaceElements(List<ElementModel> elements)
+        {
+            foreach (var item in Children.OfType<Project1UIDesignItem>().ToArray())
+            {
+                Children.Remove(item);
+            }
+            ImportElements(elements);
+        }
+
         #region 加载元素信息
         public void ImportElements(List<ElementModel> elements)
         {
@@ -410,7 +419,7 @@ namespace Project1.UI.Controls
             {
                 foreach (var element in elements)
                 {
-                    var item = new Project1UIDesignItem();
+                    var item = new Project1UIDesignItem { ItemType = element.Type };
                     var itemModel = item.DataContext as DesignItemModel;
                     var controlPoint = item.RenderTransform as TranslateTransform;
                     //分配共用的属性

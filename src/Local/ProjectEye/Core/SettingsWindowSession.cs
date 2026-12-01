@@ -6,7 +6,6 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
@@ -29,7 +28,7 @@ namespace ProjectEye.Core
             m = model;
         }
 
-        internal async Task<object> HandleAsync(JObject request)
+        internal object Handle(JObject request)
         {
             int page = request.Value<int>("Page");
             if (page < 0 || page >= PageTitles.Length) throw new ArgumentException("Unknown settings page.");
@@ -37,6 +36,11 @@ namespace ProjectEye.Core
             if (operation == "preview" && page == 2)
             {
                 return new { Preview = RenderPreview() };
+            }
+
+            if (operation == "layoutStatus" && page == 2)
+            {
+                return new { m.LayoutRevision, m.IsLayoutEditorOpen };
             }
 
             string error = null;
@@ -48,30 +52,16 @@ namespace ProjectEye.Core
                 if (page == 2 && m.ReminderPreview.Displays == null) m.ReminderPreview.Refresh();
             }
             var fields = Build(page).ToArray();
-            if (operation == "set" || operation == "action" || operation == "play")
+            if (operation == "set" || operation == "action")
             {
                 var field = fields.SingleOrDefault(f => f.Id == request.Value<string>("Id"));
                 if (field == null || !field.Enabled) throw new ArgumentException("Unknown settings field.");
                 var value = request["Value"];
                 m.Model.ShowModal = false;
-                if (operation == "play" && field.Sound != null)
-                {
-                    await m.PlaySoundAsync(field.Sound);
-                }
-                else
-                {
-                    if (field.Write == null) throw new ArgumentException("Field is read-only.");
-                    field.Write(value);
-                    if (operation == "set")
-                    {
-                        m.QueueSettingsChange();
-                        if (!m.SavePendingChanges()) error = m.SaveError;
-                    }
-                    else
-                    {
-                        if (!m.SavePendingChanges()) error = m.SaveError;
-                    }
-                }
+                if (field.Write == null) throw new ArgumentException("Field is read-only.");
+                field.Write(value);
+                if (operation == "set") m.QueueSettingsChange();
+                if (!m.SavePendingChanges()) error = m.SaveError;
                 if (m.Model.ShowModal)
                 {
                     notice = m.Model.ModalText;
@@ -83,7 +73,7 @@ namespace ProjectEye.Core
             {
                 if (!m.SavePendingChanges()) error = m.SaveError;
             }
-            else if (operation != "load")
+            else if (operation != "load" && !(page == 2 && operation == "refreshLayout"))
             {
                 throw new ArgumentException("Unknown settings operation.");
             }
@@ -98,6 +88,8 @@ namespace ProjectEye.Core
             return new
             {
                 Page = page,
+                m.LayoutRevision,
+                m.IsLayoutEditorOpen,
                 Pages = PageTitles.Select(Text).ToArray(),
                 Fields = fields,
                 Error = error,
@@ -106,6 +98,7 @@ namespace ProjectEye.Core
                 Dark = m.Model.SelectedThemeName == "Dark",
                 Version = m.Model.Version,
                 Play = Text("SettingsPlaySound"),
+                SoundPlaybackFailed = Text("SettingsSoundPlaybackFailed"),
                 Restore = Text("SettingsResetSound"),
                 Retry = Text("SettingsRetrySave"),
                 ChooseAudio = Text("SettingsChooseAudio"),
@@ -113,7 +106,7 @@ namespace ProjectEye.Core
                 Empty = Text("None"),
                 Add = Text("Add"),
                 Remove = Text("Remove"),
-                Confirm = Text("Yes"),
+                NextDay = Text("SettingsNextDay"),
                 ShortcutPrompt = Text("Pleasepressakey")
             };
         }
@@ -154,8 +147,9 @@ namespace ProjectEye.Core
                             Write = change => setDays[ReadInt(change["Index"], 0, 6)](ReadBool(change["Selected"]))
                         };
                         yield return Clock("scheduleStart", "WorkSchedule", "WorkScheduleStart", s.StartMinute, x => s.StartMinute = x);
-                        yield return Clock("scheduleEnd", "WorkSchedule", "WorkScheduleEnd", s.EndMinute, x => s.EndMinute = x,
-                            s.IsOvernight ? "SettingsNextDay" : "WorkScheduleTimeHint");
+                        var end = Clock("scheduleEnd", "WorkSchedule", "WorkScheduleEnd", s.EndMinute, x => s.EndMinute = x);
+                        end.IsNextDay = s.IsOvernight;
+                        yield return end;
                     }
                     yield return Toggle("compact", "SettingsBreakBehavior", "SettingsCompactReminder", o.UseCompactReminder, x => o.UseCompactReminder = x, "SettingsCompactReminderHint");
                     yield return Toggle("ask", "SettingsBreakBehavior", "SettingsAskBeforeBreak", o.IsTipAsk, x => o.IsTipAsk = x, "SettingsAskHint");
@@ -165,12 +159,18 @@ namespace ProjectEye.Core
                     }
                     if (o.IsTipAsk)
                     {
-                    yield return Number("wait", "SettingsBreakBehavior", "SettingsReminderWait", m.ReminderWait);
+                    bool unlimited = m.ReminderWait.Value == 0;
+                    yield return Number("wait", "SettingsBreakBehavior", "SettingsReminderWait",
+                        m.ReminderWait, b.LastFiniteReminderWaitSeconds);
+                    var waitUnlimited = Toggle("waitUnlimited", "SettingsBreakBehavior", "WheelUnlimited", unlimited,
+                        enabled => m.ReminderWait.Value = enabled ? 0 : b.LastFiniteReminderWaitSeconds);
+                    waitUnlimited.IsSubSetting = true;
+                    yield return waitUnlimited;
                     yield return Toggle("timeout", "SettingsBreakBehavior", "HandleTimeoutAutoRest", b.IsHandleTimeoutRest, x => b.IsHandleTimeoutRest = x, "SettingsTimeoutBehaviorHint");
                     }
                     yield return Toggle("disableSkip", "SettingsBreakBehavior", "Breakscannotbeskipped", b.IsDisabledSkip, x => b.IsDisabledSkip = x);
                     yield return Toggle("breakSound", "SettingsBreakBehavior", "Soundforbreakend", g.Sound, x => g.Sound = x);
-                    if (g.Sound) yield return FileField("breakAudio", "SettingsBreakBehavior", "SettingsSoundFile", m.BreakEndSound, true);
+                    if (g.Sound) yield return FileField("breakAudio", "SettingsBreakBehavior", "SettingsCustomBreakEndSound", m.BreakEndSound, true);
                     yield return Toggle("preAlert", "SettingsPreAlert", "SettingsPreAlert", o.IsPreAlert, x => o.IsPreAlert = x, "SettingsPreAlertHint");
                     if (o.IsPreAlert)
                     {
@@ -205,9 +205,9 @@ namespace ProjectEye.Core
                     yield return Number("longBreak", "SettingsTiming", "SettingsLongBreak", m.LongBreakDuration);
                     yield return Toggle("interactive", "SettingsPomodoroBehavior", "Tomato_IsEnabledInteractiveModel", t.IsEnabledInteractiveModel, x => t.IsEnabledInteractiveModel = x, "SettingsInteractionHint");
                     yield return Toggle("soundStart", "SettingsPomodoroBehavior", "Soundforworksstart", t.IsWorkStartSound, x => t.IsWorkStartSound = x);
+                    if (t.IsWorkStartSound) yield return FileField("startAudio", "SettingsPomodoroBehavior", "SettingsCustomWorkStartSound", m.WorkStartSound, true);
                     yield return Toggle("soundEnd", "SettingsPomodoroBehavior", "Soundforworksend", t.IsWorkEndSound, x => t.IsWorkEndSound = x);
-                    if (t.IsWorkStartSound) yield return FileField("startAudio", "SettingsPomodoroBehavior", "Soundforworksstart", m.WorkStartSound, true);
-                    if (t.IsWorkEndSound) yield return FileField("endAudio", "SettingsPomodoroBehavior", "Soundforworksend", m.WorkEndSound, true);
+                    if (t.IsWorkEndSound) yield return FileField("endAudio", "SettingsPomodoroBehavior", "SettingsCustomWorkEndSound", m.WorkEndSound, true);
                     break;
                 case 2:
                     yield return ChoiceField("theme", "Theme", "Theme", o.SelectedThemeName,
@@ -233,12 +233,12 @@ namespace ProjectEye.Core
                         yield return ChoiceField("previewState", fullscreen, "SettingsPreviewState", preview.PreviewStateIndex.ToString(),
                             new[] { new Choice("0", Text("SettingsPreviewWaiting")), new Choice("1", Text("SettingsPreviewCountdown")) },
                             x => preview.PreviewStateIndex = int.Parse(x));
-                        yield return new Field { Id = "preview", Group = Text(fullscreen), Title = Text("SettingsOpenPreview"), Kind = "preview" };
+                        yield return new Field { Id = "preview", Group = Text(fullscreen), Title = Text("SettingsReminderPreview"), Kind = "preview" };
                         if (preview.CanEditText)
                         {
                             yield return Input("reminderText", fullscreen, "SettingsReminderText", preview.Text, x => preview.Text = x, true);
                         }
-                        yield return ActionField("layout", fullscreen, "SettingsEditLayout", "SettingsOpen",
+                        yield return ActionField("layout", fullscreen, "SettingsEditLayout", "SettingsEditLayout",
                             () => m.openWindowCommand.Execute("TipViewDesignWindow"));
                     }
                     yield return FileField("workImage", "SettingsAppearanceImages", "SettingsWorkImage", m.WorkIllustration, false);
@@ -298,14 +298,22 @@ namespace ProjectEye.Core
             => new Field { Id = id, Group = Text(group), Title = Text(title), Hint = hint == null ? null : Text(hint),
                 Kind = "toggle", Value = value, Write = x => write(ReadBool(x)) };
 
-        private static Field Number(string id, string group, string title, DurationSetting value)
-            => new Field { Id = id, Group = Text(group), Title = Text(title), Kind = "number", Value = value.Value,
-                Minimum = value.Minimum, Maximum = value.Maximum, Presets = value.Presets,
-                Hint = Text(value.UsesSeconds ? "Seconds" : "Minutes"), Unlimited = value.AllowsUnlimited ? Text("WheelUnlimited") : null,
-                Write = x => value.Value = ReadInt(x, value.Minimum, value.Maximum) };
+        private static Field Number(string id, string group, string title, DurationSetting duration, int? lastFiniteValue = null)
+        {
+            bool unlimited = lastFiniteValue.HasValue && duration.Value == 0;
+            int minimum = lastFiniteValue.HasValue ? 1 : duration.Minimum;
+            return new Field
+            {
+                Id = id, Group = Text(group), Title = Text(title), Kind = "number",
+                Value = unlimited ? lastFiniteValue.Value : duration.Value,
+                Enabled = !unlimited, Minimum = minimum, Maximum = duration.Maximum,
+                Unit = Text(duration.UsesSeconds ? "Seconds_n" : "SettingsMinuteUnit"),
+                Write = x => duration.Value = ReadInt(x, minimum, duration.Maximum)
+            };
+        }
 
-        private static Field Clock(string id, string group, string title, int value, Action<int> write, string hint = null)
-            => new Field { Id = id, Group = Text(group), Title = Text(title), Hint = hint == null ? null : Text(hint),
+        private static Field Clock(string id, string group, string title, int value, Action<int> write)
+            => new Field { Id = id, Group = Text(group), Title = Text(title),
                 Kind = "time", Value = value, Write = x => write(ReadInt(x, 0, 1439)) };
 
         private static Field Input(string id, string group, string title, string value, Action<string> write, bool multiline = false)
@@ -326,7 +334,7 @@ namespace ProjectEye.Core
 
         private static Field FileField(string id, string group, string title, FileSetting file, bool sound)
             => new Field { Id = id, Group = Text(group), Title = Text(title), Value = file.Path, Kind = sound ? "audio" : "image",
-                Sound = sound ? file : null, Write = x =>
+                Write = x =>
                 {
                     string path = ReadText(x);
                     if (path.Length != 0)
@@ -406,12 +414,12 @@ namespace ProjectEye.Core
             public Choice[] Choices { get; set; }
             public int Minimum { get; set; }
             public int Maximum { get; set; }
-            public int[] Presets { get; set; }
             public bool Enabled { get; set; } = true;
-            public string Unlimited { get; set; }
+            public string Unit { get; set; }
+            public bool IsSubSetting { get; set; }
+            public bool IsNextDay { get; set; }
             public string ActionLabel { get; set; }
             internal Action<JToken> Write { get; set; }
-            internal FileSetting Sound { get; set; }
         }
 
         private sealed class Choice

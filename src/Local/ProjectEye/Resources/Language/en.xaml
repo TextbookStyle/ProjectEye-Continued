@@ -247,6 +247,7 @@
     <sys:String x:Key="Lang_SettingsCompactReminder">Show a corner reminder</sys:String>
     <sys:String x:Key="Lang_SettingsCompactReminderHint">Show the break in the lower-right corner of the primary display while you continue using your app.</sys:String>
     <sys:String x:Key="Lang_SettingsAskBeforeBreak">Ask before starting a break</sys:String>
+    <sys:String x:Key="Lang_SettingsMinuteUnit">min</sys:String>
     <sys:String x:Key="Lang_SettingsReminderWait">Time to respond</sys:String>
     <sys:String x:Key="Lang_SettingsReminderWaitHint">Choose a timeout in seconds or wait indefinitely.</sys:String>
     <sys:String x:Key="Lang_SettingsTimeoutBehaviorHint">When off, the timer pauses at timeout and starts again when you return.</sys:String>
@@ -262,7 +263,12 @@
     <sys:String x:Key="Lang_SettingsDisplayLabel">{0} · {1} × {2}{3}</sys:String>
     <sys:String x:Key="Lang_SettingsPrimaryDisplay" xml:space="preserve"> · Primary</sys:String>
     <sys:String x:Key="Lang_SettingsDoNotDisturb">Do not disturb</sys:String>
-    <sys:String x:Key="Lang_SettingsEditLayout">Edit layout</sys:String>
+    <sys:String x:Key="Lang_SettingsEditLayout">Advanced layout…</sys:String>
+    <sys:String x:Key="Lang_LayoutEditingScope">Editing {0} · {1}</sys:String>
+    <sys:String x:Key="Lang_LayoutRestoreDefaults">Restore default layout</sys:String>
+    <sys:String x:Key="Lang_LayoutDefaultsDraft">Default layout restored. Save to apply it.</sys:String>
+    <sys:String x:Key="Lang_LayoutSaveFailed">Could not save the layout. Try again.</sys:String>
+    <sys:String x:Key="Lang_LayoutRequiredAction">Keep the “{0}” button visible and clickable.</sys:String>
     <sys:String x:Key="Lang_SettingsFeedbackLabel">Feedback</sys:String>
     <sys:String x:Key="Lang_SettingsHelpLabel">Help</sys:String>
     <sys:String x:Key="Lang_SettingsLongBreak">Long break</sys:String>
@@ -294,6 +300,9 @@
     <sys:String x:Key="Lang_SettingsShortBreak">Short break</sys:String>
     <sys:String x:Key="Lang_SettingsSkipImage">Skipped breaks illustration</sys:String>
     <sys:String x:Key="Lang_SettingsSoundFile">Custom sound</sys:String>
+    <sys:String x:Key="Lang_SettingsCustomWorkStartSound">Custom work start sound</sys:String>
+    <sys:String x:Key="Lang_SettingsCustomWorkEndSound">Custom work end sound</sys:String>
+    <sys:String x:Key="Lang_SettingsCustomBreakEndSound">Custom break end sound</sys:String>
     <sys:String x:Key="Lang_SettingsSourceLabel">Source code</sys:String>
     <sys:String x:Key="Lang_SettingsStatisticsHint">Record screen time, break time, and skipped breaks.</sys:String>
     <sys:String x:Key="Lang_SettingsSystem">System and language</sys:String>

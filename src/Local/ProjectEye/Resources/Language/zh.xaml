@@ -253,6 +253,7 @@
     <sys:String x:Key="Lang_SettingsCompactReminder">使用右下角小窗提醒</sys:String>
     <sys:String x:Key="Lang_SettingsCompactReminderHint">在主显示器右下角提示休息，当前应用可以继续操作。</sys:String>
     <sys:String x:Key="Lang_SettingsAskBeforeBreak">开始休息前询问</sys:String>
+    <sys:String x:Key="Lang_SettingsMinuteUnit">分</sys:String>
     <sys:String x:Key="Lang_SettingsReminderWait">最长等待时间</sys:String>
     <sys:String x:Key="Lang_SettingsReminderWaitHint">可设置等待秒数，或选择「一直等待」。</sys:String>
     <sys:String x:Key="Lang_SettingsTimeoutBehaviorHint">关闭后，超时时暂停计时，检测到你回来后再继续。</sys:String>
@@ -268,7 +269,12 @@
     <sys:String x:Key="Lang_SettingsDisplayLabel">{0} · {1} × {2}{3}</sys:String>
     <sys:String x:Key="Lang_SettingsPrimaryDisplay" xml:space="preserve"> · 主显示器</sys:String>
     <sys:String x:Key="Lang_SettingsDoNotDisturb">免打扰</sys:String>
-    <sys:String x:Key="Lang_SettingsEditLayout">编辑布局</sys:String>
+    <sys:String x:Key="Lang_SettingsEditLayout">高级布局…</sys:String>
+    <sys:String x:Key="Lang_LayoutEditingScope">正在编辑 {0} · {1}</sys:String>
+    <sys:String x:Key="Lang_LayoutRestoreDefaults">恢复默认布局</sys:String>
+    <sys:String x:Key="Lang_LayoutDefaultsDraft">已恢复默认布局，保存后生效。</sys:String>
+    <sys:String x:Key="Lang_LayoutSaveFailed">无法保存布局，请重试。</sys:String>
+    <sys:String x:Key="Lang_LayoutRequiredAction">请保留可见且可点击的「{0}」按钮。</sys:String>
     <sys:String x:Key="Lang_SettingsFeedbackLabel">问题反馈</sys:String>
     <sys:String x:Key="Lang_SettingsHelpLabel">使用帮助</sys:String>
     <sys:String x:Key="Lang_SettingsLongBreak">长休息</sys:String>
@@ -300,6 +306,9 @@
     <sys:String x:Key="Lang_SettingsShortBreak">短休息</sys:String>
     <sys:String x:Key="Lang_SettingsSkipImage">跳过次数插图</sys:String>
     <sys:String x:Key="Lang_SettingsSoundFile">自定义提示音</sys:String>
+    <sys:String x:Key="Lang_SettingsCustomWorkStartSound">自定义工作开始提示音</sys:String>
+    <sys:String x:Key="Lang_SettingsCustomWorkEndSound">自定义工作结束提示音</sys:String>
+    <sys:String x:Key="Lang_SettingsCustomBreakEndSound">自定义休息结束提示音</sys:String>
     <sys:String x:Key="Lang_SettingsSourceLabel">源代码</sys:String>
     <sys:String x:Key="Lang_SettingsStatisticsHint">记录用眼时长、休息时长和跳过次数。</sys:String>
     <sys:String x:Key="Lang_SettingsSystem">系统与语言</sys:String>

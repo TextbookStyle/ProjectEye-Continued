@@ -252,6 +252,7 @@
     <sys:String x:Key="Lang_SettingsCompactReminder">오른쪽 아래에 작은 창으로 알림 표시</sys:String>
     <sys:String x:Key="Lang_SettingsCompactReminderHint">기본 디스플레이 오른쪽 아래에 휴식 알림을 표시합니다. 사용 중인 앱을 계속 조작할 수 있습니다.</sys:String>
     <sys:String x:Key="Lang_SettingsAskBeforeBreak">휴식 시작 전에 확인</sys:String>
+    <sys:String x:Key="Lang_SettingsMinuteUnit">분</sys:String>
     <sys:String x:Key="Lang_SettingsReminderWait">최대 대기 시간</sys:String>
     <sys:String x:Key="Lang_SettingsReminderWaitHint">대기 시간을 초 단위로 설정하거나 ‘응답할 때까지 대기’를 선택하세요.</sys:String>
     <sys:String x:Key="Lang_SettingsTimeoutBehaviorHint">끄면 대기 시간이 지났을 때 타이머를 일시 중지합니다. 사용자 입력이 감지되면 다시 시작합니다.</sys:String>
@@ -267,7 +268,12 @@
     <sys:String x:Key="Lang_SettingsDisplayLabel">{0} · {1} × {2}{3}</sys:String>
     <sys:String x:Key="Lang_SettingsPrimaryDisplay" xml:space="preserve"> · 기본 디스플레이</sys:String>
     <sys:String x:Key="Lang_SettingsDoNotDisturb">방해 금지</sys:String>
-    <sys:String x:Key="Lang_SettingsEditLayout">레이아웃 편집</sys:String>
+    <sys:String x:Key="Lang_SettingsEditLayout">고급 레이아웃…</sys:String>
+    <sys:String x:Key="Lang_LayoutEditingScope">편집 중 {0} · {1}</sys:String>
+    <sys:String x:Key="Lang_LayoutRestoreDefaults">기본 레이아웃 복원</sys:String>
+    <sys:String x:Key="Lang_LayoutDefaultsDraft">기본 레이아웃을 복원했습니다. 저장하면 적용됩니다.</sys:String>
+    <sys:String x:Key="Lang_LayoutSaveFailed">레이아웃을 저장하지 못했습니다. 다시 시도하세요.</sys:String>
+    <sys:String x:Key="Lang_LayoutRequiredAction">‘{0}’ 버튼이 보이고 클릭할 수 있어야 합니다.</sys:String>
     <sys:String x:Key="Lang_SettingsFeedbackLabel">문제 신고</sys:String>
     <sys:String x:Key="Lang_SettingsHelpLabel">사용 방법</sys:String>
     <sys:String x:Key="Lang_SettingsLongBreak">긴 휴식</sys:String>
@@ -299,6 +305,9 @@
     <sys:String x:Key="Lang_SettingsShortBreak">짧은 휴식</sys:String>
     <sys:String x:Key="Lang_SettingsSkipImage">건너뛴 횟수 이미지</sys:String>
     <sys:String x:Key="Lang_SettingsSoundFile">사용자 지정 알림음</sys:String>
+    <sys:String x:Key="Lang_SettingsCustomWorkStartSound">사용자 지정 작업 시작음</sys:String>
+    <sys:String x:Key="Lang_SettingsCustomWorkEndSound">사용자 지정 작업 종료음</sys:String>
+    <sys:String x:Key="Lang_SettingsCustomBreakEndSound">사용자 지정 휴식 종료음</sys:String>
     <sys:String x:Key="Lang_SettingsSourceLabel">소스 코드</sys:String>
     <sys:String x:Key="Lang_SettingsStatisticsHint">화면 사용 시간, 휴식 시간, 건너뛴 횟수를 기록합니다.</sys:String>
     <sys:String x:Key="Lang_SettingsSystem">시스템 및 언어</sys:String>

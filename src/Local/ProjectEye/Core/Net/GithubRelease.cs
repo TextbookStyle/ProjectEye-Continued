@@ -62,10 +62,28 @@ namespace ProjectEye.Core.Net
         public bool IsCanUpdate()
         {
             return !string.IsNullOrEmpty(Info.DownloadUrl) &&
-                Version.TryParse(nowVersion, out var current) &&
-                Version.TryParse(Info.Version?.TrimStart('v', 'V'), out var latest) &&
-                latest > current;
+                TryParseRelease(nowVersion, out var current, out var currentStage) &&
+                TryParseRelease(Info.Version, out var latest, out var latestStage) &&
+                (latest > current || (latest == current && latestStage > currentStage));
         }
+
+        private static bool TryParseRelease(string text, out Version version, out int stage)
+        {
+            var parts = (text ?? "").Trim().TrimStart('v', 'V').Split(new[] { '-' }, 2);
+            stage = 3;
+            if (parts.Length == 2)
+            {
+                switch (parts[1])
+                {
+                    case "dev": stage = 0; break;
+                    case "alpha": stage = 1; break;
+                    case "beta": stage = 2; break;
+                    default: stage = -1; break;
+                }
+            }
+            return Version.TryParse(parts[0], out version) && stage >= 0;
+        }
+
         public void GetRequest()
         {
             new Thread(requestThread).Start();

@@ -34,22 +34,21 @@
         <ui:Project1UIDesignContainer Name="Container" Instance="{Binding Container,Mode=TwoWay}" >
 
         </ui:Project1UIDesignContainer>
-        <Grid VerticalAlignment="Top" HorizontalAlignment="Right" Margin="5">
-            <StackPanel Orientation="Horizontal">
-                <ui:Project1UIButton 
-                                             Content="{DynamicResource Lang_Save}"
-                                             Command="{Binding saveCommand}"
-                                                 CommandParameter="{Binding ElementName=Container}"
-                                             Style="{DynamicResource basic}"/>
-                <ui:Project1UIButton 
-                                             Content="{DynamicResource Lang_Quit}"
-                                             Command="{Binding commonCommand}"
-                                                 CommandParameter="quit"
-                                             
-                    Margin="10,0,0,0"/>
-
-            </StackPanel>
-        </Grid>
+        <Border VerticalAlignment="Top" Margin="12" Padding="12,8" CornerRadius="6"
+                Background="{DynamicResource WindowBackground}">
+            <DockPanel LastChildFill="True">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                    <ui:Project1UIButton Content="{DynamicResource Lang_LayoutRestoreDefaults}" Command="{Binding restoreCommand}"
+                                         Style="{DynamicResource basic}"/>
+                    <ui:Project1UIButton Content="{DynamicResource Lang_Save}" Command="{Binding saveCommand}"
+                                         Style="{DynamicResource basic}" Margin="8,0,0,0"/>
+                    <ui:Project1UIButton Content="{DynamicResource Lang_Quit}" Command="{Binding commonCommand}"
+                                         CommandParameter="quit" Margin="8,0,0,0"/>
+                </StackPanel>
+                <TextBlock Text="{Binding EditingScope}" FontSize="15" FontWeight="SemiBold"
+                           VerticalAlignment="Center" Margin="0,0,12,0" TextWrapping="Wrap"/>
+            </DockPanel>
+        </Border>
         <!--休息提示UI-->
         <!--<Grid VerticalAlignment="Center"
               Width="400"

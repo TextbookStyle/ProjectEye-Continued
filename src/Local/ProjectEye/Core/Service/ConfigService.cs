@@ -94,7 +94,7 @@ namespace ProjectEye.Core.Service
             options.Style.Theme = systemResources.Themes[0];
             options.Style.TipContent = StyleModel.DefaultBreakMessage;
             options.Style.TipWindowAnimation = systemResources.Animations[0];
-            options.Style.Language = systemResources.Languages[0];
+            options.Style.Language = systemResources.Languages.Find(item => item.Value == SystemResourcesService.DefaultLanguageId);
 
             options.KeyboardShortcuts = new KeyboardShortcutModel();
 

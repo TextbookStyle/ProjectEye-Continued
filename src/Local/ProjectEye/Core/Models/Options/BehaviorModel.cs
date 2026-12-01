@@ -10,7 +10,9 @@ namespace ProjectEye.Core.Models.Options
     public class BehaviorModel
     {
         public const int MaximumReminderWaitSeconds = 300;
-        private int reminderWaitSeconds = 30;
+        private const int DefaultReminderWaitSeconds = 30;
+        private int reminderWaitSeconds = DefaultReminderWaitSeconds;
+        private int lastFiniteReminderWaitSeconds = DefaultReminderWaitSeconds;
 
         public bool ResumeTimerAfterUnlock { get; set; }
         public bool UseCompactReminder { get; set; }
@@ -19,7 +21,22 @@ namespace ProjectEye.Core.Models.Options
         public int ReminderWaitSeconds
         {
             get => reminderWaitSeconds;
-            set => reminderWaitSeconds = value >= 0 && value <= MaximumReminderWaitSeconds ? value : 30;
+            set
+            {
+                reminderWaitSeconds = value == 0 ? 0 : ValidFiniteReminderWait(value);
+                if (reminderWaitSeconds > 0) lastFiniteReminderWaitSeconds = reminderWaitSeconds;
+            }
+        }
+
+        public int LastFiniteReminderWaitSeconds
+        {
+            get => reminderWaitSeconds == 0 ? lastFiniteReminderWaitSeconds : reminderWaitSeconds;
+            set => lastFiniteReminderWaitSeconds = ValidFiniteReminderWait(value);
+        }
+
+        private static int ValidFiniteReminderWait(int value)
+        {
+            return value > 0 && value <= MaximumReminderWaitSeconds ? value : DefaultReminderWaitSeconds;
         }
 
         /// <summary>
