@@ -391,4 +391,14 @@
     <sys:String x:Key="Lang_TrayOutcome_PreAlertSkip">건너뜀 · 사전 알림에서 선택함</sys:String>
     <sys:String x:Key="Lang_TrayOutcome_ManualSkip">건너뜀 · 알림에서 직접 선택함</sys:String>
     <sys:String x:Key="Lang_TrayOutcome_TimedOut">알림 표시됨 · 대기 시간이 지나 자리 비움으로 전환</sys:String>
+    <sys:String x:Key="Lang_QuickStart">빠른 시작</sys:String>
+    <sys:String x:Key="Lang_QuickStartWelcome">알림을 클릭해 설정을 열고 타이머를 확인하거나 오른쪽 아래 작은 창 알림을 체험해 보세요.</sys:String>
+    <sys:String x:Key="Lang_QuickStartTimer">알림 타이머 확인</sys:String>
+    <sys:String x:Key="Lang_QuickStartFindCompact">작은 창 알림 스위치로 이동</sys:String>
+    <sys:String x:Key="Lang_QuickStartPractice">작은 창 알림 체험</sys:String>
+    <sys:String x:Key="Lang_QuickStartHint">오른쪽 아래에 체험 알림이 바로 표시됩니다. 3초 동안 쉬거나 건너뛸 수 있습니다. 기존 타이머와 통계에는 영향이 없습니다.</sys:String>
+    <sys:String x:Key="Lang_QuickStartBusy">현재 휴식 알림을 처리한 뒤 작은 창 알림을 체험해 보세요.</sys:String>
+    <sys:String x:Key="Lang_QuickStartPracticePrompt">체험 알림입니다. 3초 동안 쉬거나 건너뛰세요.</sys:String>
+    <sys:String x:Key="Lang_QuickStartPracticeRest">체험 휴식 중입니다. 시간이 끝나면 창이 자동으로 닫힙니다.</sys:String>
+    <sys:String x:Key="Lang_QuickStartPracticeDone">체험이 끝났습니다. 일반 알림은 설정대로 작동합니다.</sys:String>
 </ResourceDictionary>

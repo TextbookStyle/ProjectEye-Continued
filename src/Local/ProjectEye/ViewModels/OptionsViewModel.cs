@@ -111,6 +111,7 @@ namespace ProjectEye.ViewModels
 
         private readonly ConfigService config;
         private readonly MainService mainService;
+        private readonly TrayService trayService;
         private readonly SystemResourcesService systemResources;
         private readonly SoundService sound;
         private readonly ThemeService theme;
@@ -119,10 +120,12 @@ namespace ProjectEye.ViewModels
             SystemResourcesService systemResources,
             SoundService sound,
             ThemeService theme,
-            ScreenService screens)
+            ScreenService screens,
+            TrayService trayService)
         {
             this.config = config;
             this.mainService = mainService;
+            this.trayService = trayService;
             this.systemResources = systemResources;
             this.sound = sound;
             this.theme = theme;
@@ -193,6 +196,10 @@ namespace ProjectEye.ViewModels
             removeBreackProcessCommand = new Command(new Action<object>(removeBreackProcessCommand_action));
             openWindowCommand = new Command(new Action<object>(openWindowCommand_action));
         }
+
+        public bool IsFirstRun => config.IsFirstRun;
+        public string QuickStartStatus => trayService.GetCurrentReminderText();
+        internal bool TryPracticeReminder() => mainService.TryShowPracticeReminder();
 
         /// <summary>
         /// 打开窗口命令

@@ -8,6 +8,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Data;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 
 namespace ProjectEye.Views
 {
@@ -16,9 +17,40 @@ namespace ProjectEye.Views
     /// </summary>
     public partial class OptionsWindow : Project1UIWindow
     {
+        private readonly DispatcherTimer quickStartTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+
         public OptionsWindow()
         {
             InitializeComponent();
+            quickStartTimer.Tick += (sender, args) => RefreshQuickStart();
+            Closed += (sender, args) => quickStartTimer.Stop();
+        }
+
+        private void QuickStartVisibility_Changed(object sender, DependencyPropertyChangedEventArgs e) => RefreshQuickStart();
+
+        private void QuickStartExpansion_Changed(object sender, RoutedEventArgs e) => RefreshQuickStart();
+
+        private void RefreshQuickStart()
+        {
+            if (QuickStartGuide?.IsVisible == true && QuickStartGuide.IsExpanded && QuickStartState != null &&
+                DataContext is OptionsViewModel model)
+            {
+                QuickStartState.Text = model.QuickStartStatus;
+                quickStartTimer.Start();
+            }
+            else quickStartTimer.Stop();
+        }
+
+        private void QuickStartFindCompact_Click(object sender, RoutedEventArgs e)
+        {
+            CompactReminderToggle.BringIntoView();
+            CompactReminderToggle.Focus();
+        }
+
+        private void QuickStartPractice_Click(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is OptionsViewModel model && !model.TryPracticeReminder())
+                MessageBox.Show(this, (string)FindResource("Lang_QuickStartBusy"), "Project Eye");
         }
 
         private void ChooseSound_Click(object sender, RoutedEventArgs e)

@@ -38,6 +38,7 @@ internal static class SettingsSmoke
             try
             {
                 await VerifyWinUiSettings();
+                await VerifyQuickStartPractice();
                 await VerifySettings(args.Single());
                 await VerifyWorkSchedule();
                 await VerifyReminderFeatures();
@@ -60,18 +61,29 @@ internal static class SettingsSmoke
     private static async Task VerifyWinUiSettings()
     {
         var tray = Service<TrayService>();
-        Service<MainService>().Pause();
+        Service<ConfigService>().options.General.LeaveListener = false;
+        Service<MainService>().Start();
         var host = (IDisposable)tray.GetType().GetField("settingsWindow", InstancePrivate).GetValue(tray);
         string config = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "config.xml");
 
         Environment.SetEnvironmentVariable("PROJECTEYE_WINUI_SMOKE", "1");
         try
         {
+            var onboardingTime = Stopwatch.StartNew();
             tray.GetType().GetMethod("menuItem_Options_Click", InstancePrivate).Invoke(tray, new object[] { null, EventArgs.Empty });
             var child = (Process)host.GetType().GetField("process", InstancePrivate).GetValue(host);
             Check(child != null, "the tray launches the packaged WinUI settings process");
             var completion = (Task<int>)host.GetType().GetProperty("SmokeCompletion", InstancePrivate).GetValue(host);
+            var practice = await WaitForPracticeReminder(completion);
+            Check(practice != null, "the WinUI first-run guide finds the corner switch and launches the real practice window");
+            var practiceClosed = new TaskCompletionSource<TimeSpan>();
+            practice.Closed += (sender, args) => practiceClosed.TrySetResult(onboardingTime.Elapsed);
+            ((Project1UIButton)practice.FindName("RestButton")).Command.Execute(null);
             await VerifyAdvancedLayoutEditor(completion);
+            var elapsed = await Task.WhenAny(practiceClosed.Task, Task.Delay(8000)) == practiceClosed.Task
+                ? await practiceClosed.Task : TimeSpan.MaxValue;
+            Check(elapsed < TimeSpan.FromMinutes(2),
+                "the first-run WinUI path completes a practice break (" + elapsed.TotalSeconds.ToString("F1") + " s)");
             bool finished = await Task.WhenAny(completion, Task.Delay(18000)) == completion;
             Check(finished && await completion == 0,
                 "WinUI opens all six pages and saves changes through the running host");
@@ -86,6 +98,77 @@ internal static class SettingsSmoke
             Environment.SetEnvironmentVariable("PROJECTEYE_WINUI_SMOKE", null);
             host.Dispose();
         }
+    }
+
+    private static async Task<CompactTipWindow> WaitForPracticeReminder(Task<int> smokeCompletion)
+    {
+        var stopwatch = Stopwatch.StartNew();
+        while (stopwatch.Elapsed < TimeSpan.FromSeconds(12) && !smokeCompletion.IsCompleted)
+        {
+            var practice = Application.Current.Windows.OfType<CompactTipWindow>().FirstOrDefault(window => window.IsVisible);
+            if (practice != null) return practice;
+            await Task.Delay(30);
+        }
+        return null;
+    }
+
+    private static async Task VerifyQuickStartPractice()
+    {
+        var config = Service<ConfigService>();
+        var main = Service<MainService>();
+        var tray = Service<TrayService>();
+        var configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "config.xml");
+        var firstRun = typeof(ConfigService).GetProperty("IsFirstRun", InstancePrivate);
+        var returning = new ConfigService(Service<SystemResourcesService>());
+        returning.Init();
+        Check((bool)firstRun.GetValue(config) && !(bool)firstRun.GetValue(returning),
+            "the welcome guide expands for a fresh configuration and not for an existing install");
+
+        main.Start();
+        string state = (string)TrayCall(tray, "GetCurrentReminderText");
+        Check(ReminderStateOf(main) == "Counting" &&
+            state.Contains((string)Application.Current.Resources["Lang_TrayState_Counting"]),
+            "the guide reports the running reminder timer from the same source as the tray");
+
+        var data = Service<StatisticService>().GetTodayData();
+        double restTime = data.ResetTime;
+        int skips = data.SkipCount;
+        string xml = File.ReadAllText(configPath);
+        string outcome = ReminderOutcomeOf(main);
+        double remaining = main.GetRestCountdownMinutes();
+        var elapsed = Stopwatch.StartNew();
+        var show = typeof(MainService).GetMethod("TryShowPracticeReminder", InstancePrivate);
+        Check((bool)show.Invoke(main, null) && (bool)show.Invoke(main, null),
+            "creating a practice reminder again while it is open succeeds without queueing another");
+        var practice = Application.Current.Windows.OfType<CompactTipWindow>().Single(window => window.IsVisible);
+        var begin = (Project1UIButton)practice.FindName("RestButton");
+        begin.Command.Execute(null);
+        Check(((TextBlock)practice.FindName("CountdownLabel")).Visibility == Visibility.Visible &&
+            ((System.Windows.Documents.Run)practice.FindName("CountdownNumber")).Text == "3",
+            "the practice window starts a three-second break through the normal compact surface");
+        await Task.Delay(3400);
+        Check(((TextBlock)practice.FindName("ReminderMessage")).Text ==
+            (string)Application.Current.Resources["Lang_QuickStartPracticeDone"],
+            "the practice break completes with explicit feedback");
+        await Task.Delay(2200);
+        Check(!practice.IsVisible && elapsed.Elapsed < TimeSpan.FromMinutes(2),
+            "the scripted first-use practice closes well within two minutes");
+        Check(main.IsWorkTimerRun() && main.GetRestCountdownMinutes() < remaining &&
+            ReminderOutcomeOf(main) == outcome && File.ReadAllText(configPath) == xml &&
+            data.ResetTime == restTime && data.SkipCount == skips,
+            "the practice leaves the real timer, last reminder outcome, saved settings and statistics intact");
+
+        Check((bool)show.Invoke(main, null), "the practice can be opened again after completing it");
+        practice = Application.Current.Windows.OfType<CompactTipWindow>().Single(window => window.IsVisible);
+        ((Project1UIButton)practice.FindName("SkipButton")).Command.Execute(null);
+        Check(((TextBlock)practice.FindName("ReminderMessage")).Text ==
+            (string)Application.Current.Resources["Lang_QuickStartPracticeDone"] &&
+            ReminderOutcomeOf(main) == outcome && data.SkipCount == skips,
+            "skipping the practice completes it without recording a real skip");
+        SessionChange(main, SessionSwitchReason.SessionLock);
+        Check(!practice.IsVisible && !(bool)show.Invoke(main, null),
+            "locking closes a practice reminder and prevents it from reopening");
+        SessionChange(main, SessionSwitchReason.SessionUnlock);
     }
 
     private static async Task VerifyAdvancedLayoutEditor(Task<int> settingsCompletion)
@@ -708,9 +791,15 @@ internal static class SettingsSmoke
         }
 
         Service<KeyboardShortcutsService>().SetBindings("F10", tip.resetCommand, "F11", tip.busyCommand);
+        var showPractice = typeof(MainService).GetMethod("TryShowPracticeReminder", InstancePrivate);
+        Check((bool)showPractice.Invoke(main, null), "a practice can be started while the normal timer is counting");
+        var overlappingPractice = Application.Current.Windows.OfType<CompactTipWindow>().Single(window => window.IsVisible);
         FireWorkTimer(main);
         await Task.Delay(200);
         var compact = Application.Current.Windows.OfType<CompactTipWindow>().Single();
+        Check(!overlappingPractice.IsVisible && !ReferenceEquals(compact, overlappingPractice) &&
+            !(bool)showPractice.Invoke(main, null),
+            "a due reminder closes the practice and prevents overlap until the user responds");
         Check(compact.IsVisible && !compact.ShowActivated && Math.Abs(compact.ActualWidth - 330) < 2 &&
             fullWindows.All(window => !window.IsVisible), "corner reminder shows without invoking fullscreen or activating itself (" +
             compact.IsVisible + ", " + compact.ShowActivated + ", " + compact.ActualWidth + ", " +

@@ -391,4 +391,14 @@
     <sys:String x:Key="Lang_TrayOutcome_PreAlertSkip">スキップ · 事前通知で選択</sys:String>
     <sys:String x:Key="Lang_TrayOutcome_ManualSkip">スキップ · リマインダーで手動操作</sys:String>
     <sys:String x:Key="Lang_TrayOutcome_TimedOut">リマインダーを表示 · 操作待ちの時間切れで離席状態に移行</sys:String>
+    <sys:String x:Key="Lang_QuickStart">クイックスタート</sys:String>
+    <sys:String x:Key="Lang_QuickStartWelcome">クリックして設定を開き、タイマーの確認と右下の小窓通知の試用ができます。</sys:String>
+    <sys:String x:Key="Lang_QuickStartTimer">リマインダーのタイマーを確認</sys:String>
+    <sys:String x:Key="Lang_QuickStartFindCompact">小窓通知のスイッチへ移動</sys:String>
+    <sys:String x:Key="Lang_QuickStartPractice">小窓通知を試す</sys:String>
+    <sys:String x:Key="Lang_QuickStartHint">右下に試用通知がすぐ表示されます。3 秒休憩するかスキップできます。通常のタイマーと統計には影響しません。</sys:String>
+    <sys:String x:Key="Lang_QuickStartBusy">表示中の休憩通知を処理してから、小窓通知を試してください。</sys:String>
+    <sys:String x:Key="Lang_QuickStartPracticePrompt">試用通知です。3 秒休憩するか、スキップしてください。</sys:String>
+    <sys:String x:Key="Lang_QuickStartPracticeRest">お試し休憩中です。カウントダウンが終わると小窓が閉じます。</sys:String>
+    <sys:String x:Key="Lang_QuickStartPracticeDone">試用が完了しました。通常の通知は設定どおりに動作します。</sys:String>
 </ResourceDictionary>

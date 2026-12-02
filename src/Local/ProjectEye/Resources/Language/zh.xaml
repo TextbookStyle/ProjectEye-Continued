@@ -392,4 +392,14 @@
     <sys:String x:Key="Lang_TrayOutcome_PreAlertSkip">已跳过 · 在预提醒时选择跳过</sys:String>
     <sys:String x:Key="Lang_TrayOutcome_ManualSkip">已跳过 · 在提醒时手动跳过</sys:String>
     <sys:String x:Key="Lang_TrayOutcome_TimedOut">已显示提醒 · 等待超时后进入离开状态</sys:String>
+    <sys:String x:Key="Lang_QuickStart">快速上手</sys:String>
+    <sys:String x:Key="Lang_QuickStartWelcome">点击通知打开设置，确认计时并试用右下角小窗提醒。</sys:String>
+    <sys:String x:Key="Lang_QuickStartTimer">确认提醒正在计时</sys:String>
+    <sys:String x:Key="Lang_QuickStartFindCompact">前往小窗提醒开关</sys:String>
+    <sys:String x:Key="Lang_QuickStartPractice">试用小窗提醒</sys:String>
+    <sys:String x:Key="Lang_QuickStartHint">试提醒会立即出现在右下角。你可以开始 3 秒休息，也可以跳过，正式计时和统计不受影响。</sys:String>
+    <sys:String x:Key="Lang_QuickStartBusy">请先处理正在显示的休息提醒，再试用小窗提醒。</sys:String>
+    <sys:String x:Key="Lang_QuickStartPracticePrompt">这是一次试提醒。请开始 3 秒休息，或选择跳过。</sys:String>
+    <sys:String x:Key="Lang_QuickStartPracticeRest">试用休息中。倒计时结束后，小窗会自动关闭。</sys:String>
+    <sys:String x:Key="Lang_QuickStartPracticeDone">试用完成。你的正式提醒仍按原设置运行。</sys:String>
 </ResourceDictionary>

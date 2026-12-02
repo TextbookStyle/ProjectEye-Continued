@@ -2,6 +2,7 @@
 using Microsoft.Win32;
 using ProjectEye.Core.Models.Options;
 using ProjectEye.ViewModels;
+using ProjectEye.Views;
 using System;
 using System.Diagnostics;
 using System.Linq;
@@ -40,6 +41,7 @@ namespace ProjectEye.Core.Service
         private int waitingSeconds;
         private bool reminderActive;
         private bool restInProgress;
+        private CompactTipWindow practiceReminder;
         private bool sessionLocked;
         private bool systemSleeping;
         private bool resumeLeaveDetection;
@@ -355,6 +357,7 @@ namespace ProjectEye.Core.Service
             RefreshWorkSchedule(startIfAllowed: false);
             if (IsSystemUnavailable)
             {
+                practiceReminder?.Close();
                 resumeReturnDetection = back_timer.IsEnabled;
                 resumeLeaveDetection = leave_timer.IsEnabled;
                 resumeStatistics = useeye_timer.IsEnabled;
@@ -682,6 +685,19 @@ namespace ProjectEye.Core.Service
             return true;
         }
 
+        internal bool TryShowPracticeReminder()
+        {
+            if (IsSystemUnavailable || reminderActive) return false;
+            if (practiceReminder != null) return true;
+
+            practiceReminder = new CompactTipWindow();
+            practiceReminder.Closed += (sender, args) => practiceReminder = null;
+            practiceReminder.PreparePractice();
+            practiceReminder.Show();
+            practiceReminder.Position();
+            return true;
+        }
+
         internal void FinishReminder()
         {
             if (!reminderActive) return;
@@ -716,6 +732,7 @@ namespace ProjectEye.Core.Service
                 return;
             }
 
+            practiceReminder?.Close();
             reminderActive = true;
             RecordReminderOutcome(ReminderOutcome.Shown);
             waitingSeconds = config.options.Behavior.ReminderWaitSeconds;

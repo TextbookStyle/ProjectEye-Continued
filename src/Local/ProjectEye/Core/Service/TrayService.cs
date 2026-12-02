@@ -44,6 +44,7 @@ namespace ProjectEye.Core.Service
 
         private readonly DispatcherTimer noresetTimer = new DispatcherTimer();
         private DateTime? reminderPauseUntil;
+        private Action balloonClick;
 
         private string lastIcon = string.Empty;
 
@@ -142,7 +143,20 @@ namespace ProjectEye.Core.Service
             notifyIcon.MouseMove += NotifyIcon_MouseMove;
             notifyIcon.MouseClick += notifyIcon_MouseClick;
             notifyIcon.MouseDoubleClick += NotifyIcon_MouseDoubleClick;
-
+            notifyIcon.BalloonTipClicked += (sender, args) =>
+            {
+                var action = balloonClick;
+                balloonClick = null;
+                action?.Invoke();
+            };
+            if (config.IsFirstRun)
+            {
+                app.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
+                {
+                    BalloonTipIcon("Project Eye", (string)app.FindResource("Lang_QuickStartWelcome"));
+                    balloonClick = () => menuItem_Options_Click(null, EventArgs.Empty);
+                }));
+            }
         }
         #endregion
 
@@ -157,6 +171,9 @@ namespace ProjectEye.Core.Service
         }
 
         private static string TrayText(string key) => (string)Application.Current.Resources["Lang_Tray" + key];
+
+        internal string GetCurrentReminderText() =>
+            string.Format(TrayText("Current"), FormatReminderState(DateTime.Now, includeTime: true));
 
         private string FormatReminderState(DateTime now, bool includeTime)
         {
@@ -196,7 +213,7 @@ namespace ProjectEye.Core.Service
 
         private void RefreshReminderStatus()
         {
-            currentReminderStatus.Header = string.Format(TrayText("Current"), FormatReminderState(DateTime.Now, includeTime: true));
+            currentReminderStatus.Header = GetCurrentReminderText();
             lastReminderStatus.Header = string.Format(TrayText("Last"), FormatLastReminder());
         }
 
@@ -517,6 +534,7 @@ namespace ProjectEye.Core.Service
         /// </summary>
         public void BalloonTipIcon(string title, string content, System.Windows.Forms.ToolTipIcon icon = System.Windows.Forms.ToolTipIcon.None)
         {
+            balloonClick = null;
             notifyIcon.BalloonTipTitle = title;
             notifyIcon.BalloonTipText = content;
             notifyIcon.BalloonTipIcon = icon;

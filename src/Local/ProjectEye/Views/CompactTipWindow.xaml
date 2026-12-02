@@ -14,18 +14,18 @@
     </Window.Resources>
     <Border BorderBrush="{DynamicResource SettingsLineBrush}" BorderThickness="1" Padding="18,14">
         <StackPanel>
-            <TextBlock FontSize="17" FontWeight="SemiBold" Text="{DynamicResource Lang_SettingsBreaks}"/>
-            <TextBlock Margin="0,6,0,0" TextWrapping="Wrap" Text="{DynamicResource Lang_ReminderCompactMessage}"/>
-            <TextBlock Margin="0,8,0,0" Foreground="{DynamicResource SettingsMutedBrush}"
+            <TextBlock x:Name="ReminderTitle" FontSize="17" FontWeight="SemiBold" Text="{DynamicResource Lang_SettingsBreaks}"/>
+            <TextBlock x:Name="ReminderMessage" Margin="0,6,0,0" TextWrapping="Wrap" Text="{DynamicResource Lang_ReminderCompactMessage}"/>
+            <TextBlock x:Name="WaitingLabel" Margin="0,8,0,0" Foreground="{DynamicResource SettingsMutedBrush}"
                        Visibility="{Binding WaitingVisibility}" Text="{Binding WaitingText}"/>
-            <TextBlock Margin="0,8,0,0" FontSize="20" FontWeight="SemiBold" Visibility="{Binding CountDownVisibility}">
-                <Run Text="{Binding COUNTDOWN, Mode=OneWay}"/><Run Text=" "/><Run Text="{DynamicResource Lang_Seconds_n}"/>
+            <TextBlock x:Name="CountdownLabel" Margin="0,8,0,0" FontSize="20" FontWeight="SemiBold" Visibility="{Binding CountDownVisibility}">
+                <Run x:Name="CountdownNumber" Text="{Binding COUNTDOWN, Mode=OneWay}"/><Run Text=" "/><Run Text="{DynamicResource Lang_Seconds_n}"/>
             </TextBlock>
-            <StackPanel Orientation="Horizontal" Margin="0,12,0,0" HorizontalAlignment="Right"
+            <StackPanel x:Name="ChoiceButtons" Orientation="Horizontal" Margin="0,12,0,0" HorizontalAlignment="Right"
                         Visibility="{Binding IsAwaitingChoice, Converter={StaticResource BooleanVisibility}}">
-                <ui:Project1UIButton Content="{DynamicResource Lang_Skip}" Command="{Binding busyCommand}"
+                <ui:Project1UIButton x:Name="SkipButton" Content="{DynamicResource Lang_Skip}" Command="{Binding busyCommand}"
                                      Style="{DynamicResource default}" Padding="12,5" Width="Auto" MinWidth="74" MinHeight="30"/>
-                <ui:Project1UIButton Content="{DynamicResource Lang_SettingsResetShortcut}" Command="{Binding resetCommand}"
+                <ui:Project1UIButton x:Name="RestButton" Content="{DynamicResource Lang_SettingsResetShortcut}" Command="{Binding resetCommand}"
                                      Style="{DynamicResource default}" Padding="12,5" Width="Auto" MinWidth="74" MinHeight="30" Margin="8,0,0,0"/>
             </StackPanel>
         </StackPanel>

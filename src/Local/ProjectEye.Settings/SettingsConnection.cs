@@ -66,6 +66,8 @@ internal sealed class SettingsSnapshot
     public int LayoutRevision { get; set; }
     public bool IsLayoutEditorOpen { get; set; }
     public string? Preview { get; set; }
+    public QuickStartInfo? QuickStart { get; set; }
+    public string? QuickStartStatus { get; set; }
     public string Play { get; set; } = "";
     public string SoundPlaybackFailed { get; set; } = "";
     public string Restore { get; set; } = "";
@@ -78,6 +80,8 @@ internal sealed class SettingsSnapshot
     public string NextDay { get; set; } = "";
     public string ShortcutPrompt { get; set; } = "";
 }
+
+internal sealed record QuickStartInfo(string Title, string TimerTitle, string Status, string FindCompact, string Practice, string Hint, bool Expanded);
 
 internal sealed class SettingField
 {

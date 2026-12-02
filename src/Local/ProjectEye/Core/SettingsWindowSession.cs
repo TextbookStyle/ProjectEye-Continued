@@ -33,6 +33,16 @@ namespace ProjectEye.Core
             int page = request.Value<int>("Page");
             if (page < 0 || page >= PageTitles.Length) throw new ArgumentException("Unknown settings page.");
             string operation = request.Value<string>("Operation");
+            if (page == 0 && operation == "quickStartStatus")
+            {
+                return new { QuickStartStatus = m.QuickStartStatus };
+            }
+
+            if (page == 0 && operation == "quickStartTrial")
+            {
+                return new { Notice = m.TryPracticeReminder() ? null : Text("QuickStartBusy") };
+            }
+
             if (operation == "preview" && page == 2)
             {
                 return new { Preview = RenderPreview() };
@@ -97,6 +107,16 @@ namespace ProjectEye.Core
                 CanRetry = m.HasSaveError,
                 Dark = m.Model.SelectedThemeName == "Dark",
                 Version = m.Model.Version,
+                QuickStart = page == 0 ? new
+                {
+                    Title = Text("QuickStart"),
+                    TimerTitle = Text("QuickStartTimer"),
+                    Status = m.QuickStartStatus,
+                    FindCompact = Text("QuickStartFindCompact"),
+                    Practice = Text("QuickStartPractice"),
+                    Hint = Text("QuickStartHint"),
+                    Expanded = m.IsFirstRun
+                } : null,
                 Play = Text("SettingsPlaySound"),
                 SoundPlaybackFailed = Text("SettingsSoundPlaybackFailed"),
                 Restore = Text("SettingsResetSound"),

@@ -23,6 +23,7 @@ namespace ProjectEye.Core.Service
         private OptionsModel oldOptions_;
         public OptionsModel options { get; set; }
         internal OptionsModel PreviousOptions => oldOptions_;
+        internal bool IsFirstRun { get; private set; }
         /// <summary>
         /// 配置文件被修改时发生
         /// </summary>
@@ -38,7 +39,8 @@ namespace ProjectEye.Core.Service
         }
         public void Init()
         {
-            if (File.Exists(configPath))
+            IsFirstRun = !File.Exists(configPath);
+            if (!IsFirstRun)
             {
                 var obj = xmlExtensions.ToModel(typeof(OptionsModel));
                 if (obj != null)
