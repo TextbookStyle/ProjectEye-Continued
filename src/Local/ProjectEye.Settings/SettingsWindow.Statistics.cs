@@ -3,6 +3,7 @@ using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
+using Microsoft.UI.Xaml.Automation.Provider;
 using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Controls.Primitives;
 using Microsoft.UI.Windowing;
@@ -39,18 +40,18 @@ public sealed partial class SettingsWindow
         if (!data.Recording)
             timeline.Children.Add(StatisticsText(labels["StatsRecordingOff"], foreground: palette.Secondary));
 
-        var calendar = new CalendarView
-        {
-            Name = "StatisticsDatePicker", SelectionMode = CalendarViewSelectionMode.Single,
-            MinDate = new DateTimeOffset(new DateTime(1900, 1, 1)), MaxDate = new DateTimeOffset(DateTime.Today),
-            FirstDayOfWeek = Windows.Globalization.DayOfWeek.Monday, Height = 295, MaxWidth = 310,
-            IsTodayHighlighted = true, HorizontalAlignment = HorizontalAlignment.Stretch,
-            Background = palette.Surface, Foreground = palette.Primary
-        };
-        AutomationProperties.SetName(calendar, labels["StatsCalendarDate"]);
         var dates = new StackPanel { Spacing = 8 };
-        dates.Children.Add(StatisticsText(labels["StatsCalendarDate"], 16, emphasis: true));
-        dates.Children.Add(calendar);
+        var dateCardTitle = StatisticsText(labels["StatsCalendarDate"], 16, emphasis: true);
+        var returnToday = new Button { Name = "StatisticsReturnToday", Content = labels["StatsReturnToday"] };
+        returnToday.Click += async (_, _) => await Request("statisticsPeriod", StatisticsPage, value: "today");
+        var calendarHeader = new Grid { ColumnSpacing = 6 };
+        calendarHeader.ColumnDefinitions.Add(new ColumnDefinition());
+        calendarHeader.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        dateCardTitle.VerticalAlignment = VerticalAlignment.Center;
+        calendarHeader.Children.Add(dateCardTitle);
+        Grid.SetColumn(returnToday, 1);
+        calendarHeader.Children.Add(returnToday);
+        dates.Children.Add(calendarHeader);
         var timelineCard = StatisticsCard(timeline, 14, palette);
         var dateCard = StatisticsCard(dates, 12, palette);
         var upper = new Grid { Name = "StatisticsDaySection", ColumnSpacing = 10, RowSpacing = 10 };
@@ -96,9 +97,18 @@ public sealed partial class SettingsWindow
             details.Children.Add(item);
         AutomationProperties.SetLiveSetting(detailDate, AutomationLiveSetting.Polite);
 
-        static DateTimeOffset DateOf(StatisticsDay day) =>
-            new(DateTime.ParseExact(day.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture));
-        bool updatingCalendar = false;
+        void SelectCalendarDate(DateTime date)
+        {
+            string key = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            if (key == selectedDay.Date) return;
+            var datesGrid = FindVisual(pageBody, "StatisticsWeekBars") as Grid;
+            var bar = datesGrid?.Children.OfType<RadioButton>()
+                .FirstOrDefault(button => button.CommandParameter is StatisticsDay day && day.Date == key);
+            if (bar != null) bar.IsChecked = true;
+            else _ = Request("statisticsSelectDate", StatisticsPage, value: key);
+        }
+        var calendar = new StatisticsCalendar(data, palette, SelectCalendarDate);
+        dates.Children.Add(calendar.View);
         int timelineRequest = 0;
         async Task ShowTimeline(StatisticsDay day)
         {
@@ -117,15 +127,7 @@ public sealed partial class SettingsWindow
         void SelectDay(StatisticsDay day)
         {
             selectedDay = day;
-            var date = DateOf(day);
-            if (calendar.SelectedDates.Count == 0 || calendar.SelectedDates[0].Date != date.Date)
-            {
-                updatingCalendar = true;
-                calendar.SelectedDates.Clear();
-                calendar.SelectedDates.Add(date);
-                calendar.SetDisplayDate(date);
-                updatingCalendar = false;
-            }
+            calendar.Select(DateTime.ParseExact(day.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture));
             detailDate.Text = day.Detail + (day.Today ? " · " + labels["today"] : "");
             detailDuration.Text = labels["StatsLongest"] + "  " + day.Longest;
             detailAverage.Text = labels["StatsAverage"] + "  " + day.Average;
@@ -139,17 +141,6 @@ public sealed partial class SettingsWindow
         week.Children.Add(details);
         pageBody.Children.Add(StatisticsCard(week, 14, palette));
 
-        calendar.SelectedDatesChanged += async (_, args) =>
-        {
-            if (updatingCalendar || args.AddedDates.Count == 0) return;
-            string date = args.AddedDates[0].Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-            if (date == selectedDay.Date) return;
-            var datesGrid = FindVisual(plot, "StatisticsWeekBars") as Grid;
-            var bar = datesGrid?.Children.OfType<RadioButton>()
-                .FirstOrDefault(button => button.CommandParameter is StatisticsDay day && day.Date == date);
-            if (bar != null) bar.IsChecked = true;
-            else await Request("statisticsSelectDate", StatisticsPage, value: date);
-        };
         refreshTimeline.Click += async (_, _) => await ShowTimeline(selectedDay);
         SelectDay(selectedDay);
     }
@@ -448,36 +439,66 @@ public sealed partial class SettingsWindow
         shellRoot.UpdateLayout();
         if (snapshot.Statistics is not { Days.Length: 7 } week ||
             FindVisual(pageBody, "StatisticsWeekBars") is not Grid { Children.Count: 7 } ||
-            FindVisual(pageBody, "StatisticsDatePicker") is not CalendarView { SelectedDates.Count: 1 } calendar ||
             FindVisual(pageBody, "StatisticsDaySection") is not Grid upper || pageBody.Children[1] != upper ||
             FindVisual(pageBody, "StatisticsLongestWarning") is not TextBlock { Foreground: SolidColorBrush warning } ||
             (!new AccessibilitySettings().HighContrast && warning.Color.R <= warning.Color.B) ||
             snapshot.Fields.Length != 0)
             throw new InvalidOperationException("The calendar, timeline and weekly chart did not mount.");
 
+        Grid CalendarDays() => (Grid)FindVisual(pageBody, "StatisticsCalendarDays")!;
+        void VerifyMonth(DateTime date)
+        {
+            var culture = CultureInfo.GetCultureInfo(week.Culture);
+            var heading = (TextBlock)FindVisual(pageBody, "StatisticsCalendarMonth")!;
+            if (heading.Text != date.ToString("Y", culture) ||
+                CalendarDays().Children.OfType<RadioButton>().Count() != DateTime.DaysInMonth(date.Year, date.Month))
+                throw new InvalidOperationException("The displayed month or its day cells are out of sync.");
+        }
+
+        async Task WaitForDate(string expected)
+        {
+            for (int attempt = 0; attempt < 40 && snapshot.Statistics?.SelectedDate != expected; attempt++)
+                await Task.Delay(50);
+            shellRoot.UpdateLayout();
+            if (snapshot.Statistics?.SelectedDate != expected ||
+                FindVisual(pageBody, "StatisticsTimelineDate") is not TextBlock selectedDay ||
+                selectedDay.Text != snapshot.Statistics.Days.Single(day => day.Date == expected).Detail)
+                throw new InvalidOperationException("Selecting a date did not update the timeline and week.");
+        }
+
+        void Invoke(string name) =>
+            ((IInvokeProvider)new ButtonAutomationPeer((Button)FindVisual(pageBody, name)!)).Invoke();
+
+        DateTime today = DateTime.ParseExact(week.SelectedDate, "yyyy-MM-dd", CultureInfo.InvariantCulture);
+        VerifyMonth(today);
         if ((await Request("statisticsTimeline", StatisticsPage, value: week.SelectedDate))?.Timeline?.Date != week.SelectedDate)
             throw new InvalidOperationException("The daily timeline did not load the selected date.");
 
         var past = await Request("statisticsPeriod", StatisticsPage, value: "previous");
         if (past?.Statistics is not { CanNext: true } previous || previous.Days[^1].Date.CompareTo(week.Days[0].Date) >= 0)
             throw new InvalidOperationException("The previous week did not load.");
-        var current = await Request("statisticsPeriod", StatisticsPage, value: "today");
-        if (current?.Statistics?.SelectedDate != week.SelectedDate)
-            throw new InvalidOperationException("The current week did not return to today's timeline.");
+        await Request("statisticsPeriod", StatisticsPage, value: "today");
+        await WaitForDate(week.SelectedDate);
+        VerifyMonth(today);
 
+        Invoke("StatisticsPreviousMonth");
+        await Task.Delay(100);
         shellRoot.UpdateLayout();
-        calendar = (CalendarView)FindVisual(pageBody, "StatisticsDatePicker")!;
-        var date = calendar.SelectedDates[0].AddDays(-9);
-        calendar.SelectedDates.Clear();
-        calendar.SelectedDates.Add(date);
-        string expected = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
-        for (int attempt = 0; attempt < 40 && snapshot.Statistics?.SelectedDate != expected; attempt++)
-            await Task.Delay(50);
-        shellRoot.UpdateLayout();
-        if (snapshot.Statistics?.SelectedDate != expected ||
-            FindVisual(pageBody, "StatisticsTimelineDate") is not TextBlock selectedDay ||
-            selectedDay.Text != snapshot.Statistics?.Days.Single(day => day.Date == expected).Detail)
-            throw new InvalidOperationException("Selecting a date did not update the timeline and week.");
+        VerifyMonth(today.AddMonths(-1));
+        if (snapshot.Statistics?.SelectedDate != week.SelectedDate)
+            throw new InvalidOperationException("Browsing a month should leave the selected day intact.");
+        var earlierDay = CalendarDays().Children.OfType<RadioButton>().First();
+        earlierDay.IsChecked = true;
+        await WaitForDate(((DateTime)earlierDay.Tag).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        Invoke("StatisticsReturnToday");
+        await WaitForDate(week.SelectedDate);
+        VerifyMonth(today);
+
+        // May 2021 spans six rows in a Monday-first calendar.
+        await Request("statisticsSelectDate", StatisticsPage, value: "2021-05-31");
+        await WaitForDate("2021-05-31");
+        if (CalendarDays().RowDefinitions.Count != 7)
+            throw new InvalidOperationException("The calendar omitted the sixth date row.");
 
         var presenter = (OverlappedPresenter)AppWindow.Presenter;
         var previousSize = AppWindow.Size;
@@ -489,13 +510,20 @@ public sealed partial class SettingsWindow
                 else AppWindow.Resize(new SizeInt32(720, 580));
                 await Task.Delay(120);
                 shellRoot.UpdateLayout();
-                calendar = (CalendarView)FindVisual(pageBody, "StatisticsDatePicker")!;
+                var picker = (StackPanel)FindVisual(pageBody, "StatisticsDatePicker")!;
                 upper = (Grid)FindVisual(pageBody, "StatisticsDaySection")!;
-                var origin = calendar.TransformToVisual(scroll).TransformPoint(new Point());
+                var origin = picker.TransformToVisual(scroll).TransformPoint(new Point());
                 bool sideBySide = Grid.GetColumn((FrameworkElement)upper.Children[1]) == 1;
-                if (origin.X < 0 || origin.X + calendar.ActualWidth > scroll.ActualWidth + 1 ||
+                if (origin.X < 0 || origin.X + picker.ActualWidth > scroll.ActualWidth + 1 ||
                     sideBySide != (upper.ActualWidth >= 650))
                     throw new InvalidOperationException("The date picker is clipped or did not reflow.");
+                foreach (var cell in CalendarDays().Children.OfType<RadioButton>())
+                {
+                    var position = cell.TransformToVisual(picker).TransformPoint(new Point());
+                    if (position.X < -1 || position.X + cell.ActualWidth > picker.ActualWidth + 1 ||
+                        position.Y + cell.ActualHeight > picker.ActualHeight + 1)
+                        throw new InvalidOperationException("A calendar date is outside the picker.");
+                }
             }
         }
         finally

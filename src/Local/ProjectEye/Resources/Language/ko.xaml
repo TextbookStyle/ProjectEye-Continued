@@ -438,4 +438,7 @@
     <sys:String x:Key="Lang_StatsTimelineActive">진행 중</sys:String>
     <sys:String x:Key="Lang_StatsTimelineMidnight">24:00</sys:String>
     <sys:String x:Key="Lang_StatsCalendarDate">날짜 선택</sys:String>
+    <sys:String x:Key="Lang_StatsReturnToday">오늘로 이동</sys:String>
+    <sys:String x:Key="Lang_StatsPreviousMonth">이전 달</sys:String>
+    <sys:String x:Key="Lang_StatsNextMonth">다음 달</sys:String>
 </ResourceDictionary>

@@ -60,6 +60,9 @@
                                 </Style>
                             </Calendar.CalendarItemStyle>
                         </Calendar>
+                        <Button x:Name="ReturnToday" Content="{DynamicResource Lang_StatsReturnToday}"
+                                Style="{StaticResource StatisticsButton}" HorizontalAlignment="Center" Margin="0,6,0,0"
+                                Click="Current_Click"/>
                     </StackPanel>
                 </Border>
             </Grid>

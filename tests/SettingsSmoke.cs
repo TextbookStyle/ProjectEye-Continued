@@ -575,6 +575,12 @@ internal static class SettingsSmoke
             calendar.SelectedDate = DateTime.Today.AddDays(-9);
             Check(range.Text != thisWeek && week.Children.Count == 7,
                 "classic date selection updates the timeline and weekly chart");
+            var today = (Button)window.FindName("ReturnToday");
+            calendar.DisplayMode = CalendarMode.Year;
+            today.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, today));
+            Check(calendar.SelectedDate == DateTime.Today && calendar.DisplayDate == DateTime.Today &&
+                calendar.DisplayMode == CalendarMode.Month && range.Text == thisWeek,
+                "classic Go to today restores the selected date, calendar month and week");
             Check(records.GetTodayData().WorkingTime == 0.51 && records.GetTodayData().SkipCount == 1,
                 "hidden statistics continue to be collected");
             var tray = Service<TrayService>();

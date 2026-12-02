@@ -83,7 +83,7 @@ internal sealed class SettingsSnapshot
     public string ShortcutPrompt { get; set; } = "";
 }
 
-internal sealed record StatisticsSnapshot(string Title, string SelectedDate, bool CanNext, bool CanPrevious,
+internal sealed record StatisticsSnapshot(string Title, string SelectedDate, string Culture, bool CanNext, bool CanPrevious,
     StatisticsDay[] Days, bool Recording, int ReminderMinutes, long CompletedBreaks, Dictionary<string, string> Labels);
 
 internal sealed record StatisticsDay(string Date, string Label, string Detail, bool Today, bool Future,

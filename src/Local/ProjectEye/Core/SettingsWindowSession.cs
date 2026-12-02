@@ -448,6 +448,7 @@ namespace ProjectEye.Core
             {
                 Title = start.ToString("d", culture) + " – " + end.AddDays(-1).ToString("d", culture),
                 SelectedDate = statisticsDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                Culture = culture.Name,
                 CanNext = start < StartOfStatisticsWeek(today),
                 CanPrevious = start > StartOfStatisticsWeek(FirstStatisticsDate),
                 Days = days,
@@ -455,6 +456,7 @@ namespace ProjectEye.Core
                 ReminderMinutes = m.Model.Data.General.WarnTime,
                 CompletedBreaks = rows.SelectMany(group => group).Sum(row => (long)row.CompletedIntervals),
                 Labels = new[] { "StatsWeek", "StatsPrevious", "StatsNext", "StatsCurrent", "StatsCalendarDate",
+                    "StatsReturnToday", "StatsPreviousMonth", "StatsNextMonth",
                     "StatsLongest", "StatsAverage", "StatsEmpty", "StatsRecordingOff", "today", "StatsDailyLongest",
                     "StatsCompletedBreaks", "StatsBreakCount", "StatsDayBreaks", "StatsCurrentInterval",
                     "SettingsMinuteUnit", "Seconds_n", "StatsTimelineTitle", "StatsTimelineEmpty", "StatsTimelineRefresh",

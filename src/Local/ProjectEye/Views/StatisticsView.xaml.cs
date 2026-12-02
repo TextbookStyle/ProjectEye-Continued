@@ -62,7 +62,11 @@ namespace ProjectEye.Views
         }
 
         private void Refresh_Click(object sender, RoutedEventArgs e) => ShowDate(selected);
-        private void Current_Click(object sender, RoutedEventArgs e) => ShowDate(DateTime.Today);
+        private void Current_Click(object sender, RoutedEventArgs e)
+        {
+            StatisticsCalendar.DisplayMode = CalendarMode.Month;
+            ShowDate(DateTime.Today);
+        }
         private void Previous_Click(object sender, RoutedEventArgs e) => ShowDate(selected.AddDays(-7));
         private void Next_Click(object sender, RoutedEventArgs e) => ShowDate(selected.AddDays(7));
 
