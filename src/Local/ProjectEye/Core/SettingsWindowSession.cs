@@ -119,6 +119,7 @@ namespace ProjectEye.Core
                     Title = Text("QuickStart"),
                     Heading = Text("WelcomeHeading"),
                     Purpose = Text("WelcomePurpose"),
+                    Example = Text("WelcomeExample"),
                     SettingsHint = Text("WelcomeSettingsHint"),
                     PreviewTitle = Text("WelcomePreview"),
                     Practice = Text("QuickStartPractice"),

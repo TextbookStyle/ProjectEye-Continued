@@ -81,7 +81,7 @@ internal sealed class SettingsSnapshot
     public string ShortcutPrompt { get; set; } = "";
 }
 
-internal sealed record WelcomeInfo(string Title, string Heading, string Purpose, string SettingsHint,
+internal sealed record WelcomeInfo(string Title, string Heading, string Purpose, string Example, string SettingsHint,
     string PreviewTitle, string Practice, string FullScreen, string Compact, string OpenSettings, string Skip,
     string PreviewUnavailable, bool ShowOnLaunch, QuickStartProgress Progress);
 

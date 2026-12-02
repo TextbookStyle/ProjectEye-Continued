@@ -214,6 +214,8 @@ public sealed partial class SettingsWindow : Window
 
         if (welcomeView == null || navigation.Visibility != Visibility.Collapsed)
             throw new InvalidOperationException("Fresh startup did not open the welcome view.");
+        if (snapshot.Welcome is not { Title.Length: > 0, Purpose.Length: > 0, Example.Length: > 0, SettingsHint.Length: > 0 })
+            throw new InvalidOperationException("The guide did not include the purpose, example and settings instructions.");
         shellRoot.UpdateLayout();
         await Until(() => FindVisual(welcomeView, "WelcomePreviewImage") is Image { Source: BitmapImage { PixelWidth: > 0 } },
             "The first preview was not rendered on startup.");
@@ -885,6 +887,8 @@ public sealed partial class SettingsWindow : Window
         body.Children.Add(heading);
         var purpose = new TextBlock { Name = "WelcomePurpose", Text = guide.Purpose, TextWrapping = TextWrapping.Wrap };
         body.Children.Add(purpose);
+        var example = new TextBlock { Text = guide.Example, TextWrapping = TextWrapping.Wrap };
+        body.Children.Add(example);
         var hint = new TextBlock
         {
             Text = guide.SettingsHint, TextWrapping = TextWrapping.Wrap,
@@ -965,6 +969,7 @@ public sealed partial class SettingsWindow : Window
             footer.Padding = new Thickness(layout.Padding, 8, layout.Padding, 12);
             heading.FontSize = layout.HeadingSize;
             purpose.FontSize = layout.BodySize;
+            example.FontSize = layout.DetailSize;
             hint.FontSize = feedback.FontSize = layout.DetailSize;
             preview.Height = layout.PreviewHeight;
             mode.MaxColumns = width < 440 ? 1 : 2;

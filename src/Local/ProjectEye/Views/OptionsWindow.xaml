@@ -1039,6 +1039,7 @@
             <StackPanel Margin="0,0,8,8">
                 <TextBlock x:Name="WelcomeHeading" Style="{StaticResource PageTitle}" Text="{DynamicResource Lang_WelcomeHeading}" TextWrapping="Wrap"/>
                 <TextBlock x:Name="WelcomePurpose" Text="{DynamicResource Lang_WelcomePurpose}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="WelcomeExample" Margin="0,8,0,0" Text="{DynamicResource Lang_WelcomeExample}" TextWrapping="Wrap"/>
                 <TextBlock x:Name="WelcomeHint" Margin="0,8,0,0" Text="{DynamicResource Lang_WelcomeSettingsHint}" TextWrapping="Wrap"/>
                 <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Lang_WelcomePreview}"/>
                 <ComboBox x:Name="WelcomeMode" HorizontalAlignment="Left" MinWidth="200" Margin="0,0,0,8"

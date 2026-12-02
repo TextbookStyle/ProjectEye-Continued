@@ -386,10 +386,11 @@
     <sys:String x:Key="Lang_TrayOutcome_PreAlertSkip">Skipped · You chose to skip at the advance notice</sys:String>
     <sys:String x:Key="Lang_TrayOutcome_ManualSkip">Skipped · You dismissed the reminder</sys:String>
     <sys:String x:Key="Lang_TrayOutcome_TimedOut">Reminder shown · Waiting timed out and the timer paused while away</sys:String>
-    <sys:String x:Key="Lang_QuickStart">Welcome guide</sys:String>
+    <sys:String x:Key="Lang_QuickStart">Getting started</sys:String>
     <sys:String x:Key="Lang_WelcomeHeading">Welcome to Project Eye</sys:String>
-    <sys:String x:Key="Lang_WelcomePurpose">Project Eye runs in the background and reminds you to rest your eyes at regular intervals.</sys:String>
-    <sys:String x:Key="Lang_WelcomeSettingsHint">Right-click the Project Eye tray icon and choose Settings to change the reminder interval, break length, or reminder style.</sys:String>
+    <sys:String x:Key="Lang_WelcomePurpose">Project Eye runs in the background and reminds you to take eye breaks when you spend long periods at your computer.</sys:String>
+    <sys:String x:Key="Lang_WelcomeExample">For example, it can prompt you after 20 minutes to look away from the screen for a short break, then begin timing again.</sys:String>
+    <sys:String x:Key="Lang_WelcomeSettingsHint">Project Eye stays in the system tray after you close the settings window. Right-click its tray icon and choose Settings to change the reminder interval, break length, or reminder style.</sys:String>
     <sys:String x:Key="Lang_WelcomePreview">Preview a reminder</sys:String>
     <sys:String x:Key="Lang_WelcomeOpenSettings">Open settings</sys:String>
     <sys:String x:Key="Lang_WelcomeSkip">Skip guide</sys:String>

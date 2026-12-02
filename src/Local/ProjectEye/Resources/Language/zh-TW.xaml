@@ -391,10 +391,11 @@
     <sys:String x:Key="Lang_TrayOutcome_PreAlertSkip">已略過 · 在預先提醒時選擇略過</sys:String>
     <sys:String x:Key="Lang_TrayOutcome_ManualSkip">已略過 · 在提醒時手動略過</sys:String>
     <sys:String x:Key="Lang_TrayOutcome_TimedOut">已顯示提醒 · 等候逾時後進入離開狀態</sys:String>
-    <sys:String x:Key="Lang_QuickStart">歡迎導覽</sys:String>
+    <sys:String x:Key="Lang_QuickStart">新手導覽</sys:String>
     <sys:String x:Key="Lang_WelcomeHeading">歡迎使用 Project Eye</sys:String>
-    <sys:String x:Key="Lang_WelcomePurpose">Project Eye 會在背景計時，定時提醒你讓眼睛休息。</sys:String>
-    <sys:String x:Key="Lang_WelcomeSettingsHint">日後可在系統匣的 Project Eye 圖示按一下滑鼠右鍵，選擇「設定」，調整提醒間隔、休息時間和提醒方式。</sys:String>
+    <sys:String x:Key="Lang_WelcomePurpose">Project Eye 會在背景計時，提醒長時間使用電腦的你停下來讓眼睛休息。</sys:String>
+    <sys:String x:Key="Lang_WelcomeExample">例如連續使用電腦 20 分鐘後，它可提醒你暫時把視線移開。休息結束後便開始新一輪計時。</sys:String>
+    <sys:String x:Key="Lang_WelcomeSettingsHint">關閉設定視窗後，應用程式仍會在系統匣執行。在 Project Eye 圖示按滑鼠右鍵，選擇「設定」，即可調整提醒間隔、休息時間和提醒方式。</sys:String>
     <sys:String x:Key="Lang_WelcomePreview">預覽提醒樣式</sys:String>
     <sys:String x:Key="Lang_WelcomeOpenSettings">開啟設定</sys:String>
     <sys:String x:Key="Lang_WelcomeSkip">略過導覽</sys:String>

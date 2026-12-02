@@ -391,10 +391,11 @@
     <sys:String x:Key="Lang_TrayOutcome_PreAlertSkip">スキップ · 事前通知で選択</sys:String>
     <sys:String x:Key="Lang_TrayOutcome_ManualSkip">スキップ · リマインダーで手動操作</sys:String>
     <sys:String x:Key="Lang_TrayOutcome_TimedOut">リマインダーを表示 · 操作待ちの時間切れで離席状態に移行</sys:String>
-    <sys:String x:Key="Lang_QuickStart">はじめに</sys:String>
+    <sys:String x:Key="Lang_QuickStart">はじめての使い方</sys:String>
     <sys:String x:Key="Lang_WelcomeHeading">Project Eye へようこそ</sys:String>
-    <sys:String x:Key="Lang_WelcomePurpose">Project Eye はバックグラウンドで時間を計測し、目を休めるタイミングを定期的にお知らせします。</sys:String>
-    <sys:String x:Key="Lang_WelcomeSettingsHint">通知領域の Project Eye アイコンを右クリックして「設定」を選ぶと、通知間隔、休憩時間、通知方法を変更できます。</sys:String>
+    <sys:String x:Key="Lang_WelcomePurpose">Project Eye はバックグラウンドで時間を計測し、長時間パソコンを使っているときに目を休めるようお知らせします。</sys:String>
+    <sys:String x:Key="Lang_WelcomeExample">たとえば、20 分間使い続けると画面から目を離すよう通知し、休憩が終わると次の計測を始めます。</sys:String>
+    <sys:String x:Key="Lang_WelcomeSettingsHint">設定を閉じても通知領域で動作します。Project Eye アイコンを右クリックして「設定」を選ぶと、通知間隔、休憩時間、通知方法を変更できます。</sys:String>
     <sys:String x:Key="Lang_WelcomePreview">通知のプレビュー</sys:String>
     <sys:String x:Key="Lang_WelcomeOpenSettings">設定を開く</sys:String>
     <sys:String x:Key="Lang_WelcomeSkip">ガイドをスキップ</sys:String>

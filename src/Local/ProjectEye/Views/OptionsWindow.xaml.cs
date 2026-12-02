@@ -58,7 +58,7 @@ namespace ProjectEye.Views
             WelcomeView.VerticalAlignment = layout.Spacious ? VerticalAlignment.Center : VerticalAlignment.Stretch;
             WelcomeHeading.FontSize = layout.HeadingSize;
             WelcomePurpose.FontSize = layout.BodySize;
-            WelcomeHint.FontSize = WelcomeFeedback.FontSize = layout.DetailSize;
+            WelcomeExample.FontSize = WelcomeHint.FontSize = WelcomeFeedback.FontSize = layout.DetailSize;
             WelcomePreviewFrame.Height = layout.PreviewHeight;
         }
 
