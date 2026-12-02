@@ -9,8 +9,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using System.Windows.Threading;
 using Screen = System.Windows.Forms.Screen;
 
 namespace ProjectEye.ViewModels
@@ -259,6 +261,63 @@ namespace ProjectEye.ViewModels
         {
             OnPropertyChanged(nameof(HasDraft));
             OnPropertyChanged(nameof(CanOpenDesigner));
+        }
+
+        internal Window CreateTrialWindow(Action<ReminderPracticeState> report)
+        {
+            if (layout == null) return null;
+            var screen = SelectedDisplay.Screen;
+            var window = new Window
+            {
+                Name = "FullscreenReminderPreview", Title = SettingsWindowSession.Text("QuickStartPractice"),
+                WindowStyle = WindowStyle.None, ResizeMode = ResizeMode.NoResize, ShowInTaskbar = false,
+                Topmost = true, Background = Brushes.Black
+            };
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(45) };
+            void Finish(ReminderPracticeState outcome)
+            {
+                report(outcome);
+                window.Close();
+            }
+            void BeginRest()
+            {
+                state.COUNTDOWN = 3;
+                state.CountDownVisibility = Visibility.Visible;
+                state.TakeButtonVisibility = Visibility.Hidden;
+                timer.Stop();
+                timer.Interval = TimeSpan.FromSeconds(1);
+                timer.Start();
+            }
+
+            var panel = TipLayoutRenderer.Create(layout, state,
+                rest: new Command(_ => BeginRest()),
+                skip: new Command(_ => Finish(ReminderPracticeState.Skipped)),
+                previewTheme: GetPalette(SelectedTheme.ThemeName));
+            var close = new Button
+            {
+                Content = SettingsWindowSession.Text("WelcomeClosePreview"), Padding = new Thickness(12, 6, 12, 6),
+                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top,
+                Margin = new Thickness(16)
+            };
+            close.Click += (sender, args) => Finish(ReminderPracticeState.Skipped);
+            panel.Children.Add(close);
+            window.Content = panel;
+            window.PreviewKeyDown += (sender, args) =>
+            {
+                if (args.Key != Key.Escape) return;
+                args.Handled = true;
+                Finish(ReminderPracticeState.Skipped);
+            };
+            timer.Tick += (sender, args) =>
+            {
+                if (state.CountDownVisibility != Visibility.Visible) Finish(ReminderPracticeState.Expired);
+                else if (--state.COUNTDOWN <= 0) Finish(ReminderPracticeState.Completed);
+            };
+            window.Closed += (sender, args) => timer.Stop();
+            WindowManager.SetScreenBounds(window, screen);
+            window.SourceInitialized += (sender, args) => WindowManager.SetScreenBounds(window, screen);
+            timer.Start();
+            return window;
         }
 
         internal static BitmapSource Capture(FrameworkElement content, bool focusReminder = false)

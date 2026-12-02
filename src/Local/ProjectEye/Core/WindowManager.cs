@@ -256,7 +256,7 @@ namespace ProjectEye.Core
         [DllImport("user32.dll")]
         private static extern bool GetWindowRect(IntPtr hwnd, out WindowRect rect);
 
-        private static void SetScreenBounds(Window window, Screen screen)
+        internal static void SetScreenBounds(Window window, Screen screen)
         {
             var bounds = screen.Bounds;
             var size = GetSize(screen);

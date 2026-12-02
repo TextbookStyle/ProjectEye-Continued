@@ -77,7 +77,17 @@ internal static class SettingsSmoke
                 await Task.Delay(30);
             Check(processField.GetValue(host) is Process, "fresh startup automatically launches the packaged WinUI welcome");
             var completion = (Task<int>)host.GetType().GetProperty("SmokeCompletion", InstancePrivate).GetValue(host);
-            var practice = await WaitForPracticeReminder(completion);
+            var fullscreen = await WaitForPracticeReminder(completion, window => window.Name == "FullscreenReminderPreview");
+            var primaryBounds = System.Windows.Forms.Screen.PrimaryScreen.Bounds;
+            var physicalSize = fullscreen == null ? new Vector() :
+                PresentationSource.FromVisual(fullscreen).CompositionTarget.TransformToDevice.Transform(
+                    new Vector(fullscreen.ActualWidth, fullscreen.ActualHeight));
+            Check(fullscreen != null && fullscreen.WindowStyle == WindowStyle.None && fullscreen.Topmost &&
+                Math.Abs(physicalSize.X - primaryBounds.Width) <= 2 && Math.Abs(physicalSize.Y - primaryBounds.Height) <= 2,
+                "the full-screen preview uses the actual display and a separate topmost window");
+            Visuals<Project1UIButton>(fullscreen).Single(button =>
+                Equals(button.Content, Application.Current.Resources["Lang_DefaultBreakStart"])).Command.Execute(null);
+            var practice = (CompactTipWindow)await WaitForPracticeReminder(completion, window => window is CompactTipWindow);
             Check(practice != null, "the welcome guide can launch the real practice window on request");
             var practiceClosed = new TaskCompletionSource<TimeSpan>();
             practice.Closed += (sender, args) => practiceClosed.TrySetResult(onboardingTime.Elapsed);
@@ -89,7 +99,7 @@ internal static class SettingsSmoke
                 "the first-run WinUI path completes a practice break (" + elapsed.TotalSeconds.ToString("F1") + " s)");
             bool finished = await Task.WhenAny(completion, Task.Delay(18000)) == completion;
             Check(finished && await completion == 0,
-                "WinUI verifies welcome layout at narrow, wide and maximized sizes, previews, skip, and settings navigation");
+                "WinUI verifies welcome layout at narrow, wide and maximized sizes, both previews, and confirmation");
             Check(Stored(config, "General", "QuickStartCompleted") == "true",
                 "WinUI saves welcome dismissal in the original configuration");
             Check(Stored(config, "Behavior", "ResumeTimerAfterUnlock") == "true",
@@ -105,12 +115,12 @@ internal static class SettingsSmoke
         }
     }
 
-    private static async Task<CompactTipWindow> WaitForPracticeReminder(Task<int> smokeCompletion)
+    private static async Task<Window> WaitForPracticeReminder(Task<int> smokeCompletion, Func<Window, bool> match)
     {
         var stopwatch = Stopwatch.StartNew();
         while (stopwatch.Elapsed < TimeSpan.FromSeconds(18) && !smokeCompletion.IsCompleted)
         {
-            var practice = Application.Current.Windows.OfType<CompactTipWindow>().FirstOrDefault(window => window.IsVisible);
+            var practice = Application.Current.Windows.OfType<Window>().FirstOrDefault(window => window.IsVisible && match(window));
             if (practice != null) return practice;
             await Task.Delay(30);
         }
@@ -133,8 +143,12 @@ internal static class SettingsSmoke
         mode.SelectedIndex = compact ? 0 : 1;
         Check(HasVisiblePreview(preview.Source as BitmapSource) && config.options.Behavior.UseCompactReminder == compact,
             "the second classic welcome preview renders without changing the reminder style");
-        var skip = (Project1UIButton)window.FindName("WelcomeSkip");
-        skip.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, skip));
+        var confirm = (Project1UIButton)window.FindName("WelcomeSettings");
+        Check(window.FindName("WelcomeSkip") == null &&
+            Equals(confirm.Content, Application.Current.Resources["Lang_WelcomeConfirm"]) &&
+            ((Project1UIButton)window.FindName("WelcomePractice")).HorizontalAlignment == HorizontalAlignment.Center,
+            "classic settings centers Preview and displays a single confirmation button");
+        confirm.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, confirm));
         Check(welcome.Visibility == Visibility.Collapsed && navigation.Visibility == Visibility.Visible,
             "one click returns from a reopened classic welcome to settings");
         window.Close();

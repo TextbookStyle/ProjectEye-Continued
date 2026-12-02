@@ -20,7 +20,6 @@ namespace ProjectEye.Views
     public partial class OptionsWindow : Project1UIWindow
     {
         private readonly DispatcherTimer quickStartTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        private bool welcomeAtLaunch;
 
         public OptionsWindow()
         {
@@ -35,7 +34,6 @@ namespace ProjectEye.Views
             if (!(DataContext is OptionsViewModel model)) return;
             if (firstLaunch && !model.ShouldShowWelcome) return;
 
-            welcomeAtLaunch = firstLaunch;
             Sections.Visibility = Visibility.Collapsed;
             WelcomeView.Visibility = Visibility.Visible;
             ArrangeWelcome();
@@ -85,23 +83,23 @@ namespace ProjectEye.Views
 
         private void WelcomePractice_Click(object sender, RoutedEventArgs e)
         {
-            if (DataContext is OptionsViewModel model) model.TryPracticeReminder();
+            if (DataContext is OptionsViewModel model) model.TryPracticeReminder(WelcomeMode.SelectedIndex == 1);
             RefreshWelcomeFeedback();
         }
 
-        private void WelcomeSettings_Click(object sender, RoutedEventArgs e) => CloseWelcome(openSettings: true);
-
-        private void WelcomeSkip_Click(object sender, RoutedEventArgs e) => CloseWelcome(openSettings: false);
-
-        private void CloseWelcome(bool openSettings)
+        private void WelcomeSettings_Click(object sender, RoutedEventArgs e)
         {
-            if (DataContext is OptionsViewModel model) model.CompleteQuickStart();
+            if (DataContext is OptionsViewModel model && !model.CompleteQuickStart())
+            {
+                WelcomeFeedback.Text = model.SaveError;
+                WelcomeFeedback.Visibility = Visibility.Visible;
+                return;
+            }
             quickStartTimer.Stop();
             WelcomePreview.Source = null;
             WelcomeView.Visibility = Visibility.Collapsed;
             Sections.Visibility = Visibility.Visible;
-            if (openSettings) Sections.SelectedIndex = 0;
-            else if (welcomeAtLaunch) Close();
+            Sections.SelectedIndex = 0;
         }
 
         private void ChooseSound_Click(object sender, RoutedEventArgs e)

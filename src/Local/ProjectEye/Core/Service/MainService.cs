@@ -42,7 +42,7 @@ namespace ProjectEye.Core.Service
         private bool reminderActive;
         private bool restInProgress;
         private bool tomatoRestInProgress;
-        private CompactTipWindow practiceReminder;
+        private Window practiceReminder;
         internal ReminderPracticeState PracticeState { get; private set; }
         private bool sessionLocked;
         private bool systemSleeping;
@@ -722,7 +722,15 @@ namespace ProjectEye.Core.Service
             statistic.Save();
         }
 
-        internal bool TryShowPracticeReminder()
+        internal bool TryShowPracticeReminder() => OpenPracticeReminder(report =>
+        {
+            var window = new CompactTipWindow();
+            window.PreparePractice();
+            window.Closed += (sender, args) => report(window.PracticeState);
+            return window;
+        });
+
+        internal bool OpenPracticeReminder(Func<Action<ReminderPracticeState>, Window> create)
         {
             if (IsSystemUnavailable || reminderActive)
             {
@@ -731,24 +739,32 @@ namespace ProjectEye.Core.Service
             }
             if (practiceReminder != null) return true;
 
-            var window = new CompactTipWindow();
-            window.PreparePractice();
+            var outcome = ReminderPracticeState.Interrupted;
+            var window = create(result =>
+            {
+                if (result != ReminderPracticeState.Open) outcome = result;
+            });
+            if (window == null)
+            {
+                PracticeState = ReminderPracticeState.Unavailable;
+                return false;
+            }
             window.Closed += (sender, args) =>
             {
                 practiceReminder = null;
-                PracticeState = window.PracticeState == ReminderPracticeState.Open
-                    ? ReminderPracticeState.Interrupted : window.PracticeState;
+                PracticeState = outcome;
             };
             practiceReminder = window;
             PracticeState = ReminderPracticeState.Open;
             window.Show();
-            window.Position();
+            (window as CompactTipWindow)?.Position();
             return true;
         }
 
         internal void ResetPracticeReminder()
         {
-            if (practiceReminder == null) PracticeState = ReminderPracticeState.Ready;
+            practiceReminder?.Close();
+            PracticeState = ReminderPracticeState.Ready;
         }
 
         internal void FinishReminder(bool completedRest = false)

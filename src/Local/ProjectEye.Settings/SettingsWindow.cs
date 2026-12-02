@@ -119,7 +119,7 @@ public sealed partial class SettingsWindow : Window
             selectedPage = 0;
             var initial = await Request("load", selectedPage);
             if (initial?.Welcome is { ShowOnLaunch: true } welcome)
-                await ShowWelcome(welcome, firstLaunch: true);
+                await ShowWelcome(welcome);
             if (smokeTest)
             {
                 await VerifyWelcome();
@@ -195,11 +195,7 @@ public sealed partial class SettingsWindow : Window
                     throw new InvalidOperationException("The language choices are out of order.");
             }
         }
-        selectedPage = 0;
-        await Request("load", selectedPage);
-        await ShowWelcome(snapshot.Welcome!, firstLaunch: true);
-        var skip = (Button)FindVisual(welcomeView!, "WelcomeSkip")!;
-        ((IInvokeProvider)new ButtonAutomationPeer(skip)).Invoke();
+        Close();
     }
 
     private FrameworkElement? FindFieldControl(string id) => fieldControls.GetValueOrDefault(id);
@@ -228,9 +224,9 @@ public sealed partial class SettingsWindow : Window
         var mode = (RadioButtons)FindVisual(welcomeView, "WelcomePreviewMode")!;
         var preview = (Image)FindVisual(welcomeView, "WelcomePreviewImage")!;
         var firstPreview = preview.Source;
-        if (Action("WelcomeSkip").Visibility != Visibility.Visible || Action("WelcomeSettings").Visibility != Visibility.Visible)
-            throw new InvalidOperationException("The welcome actions were not immediately available.");
-        await VerifyWelcomeWindowSizes(welcomeView, Action("WelcomeSkip"), Action("WelcomeSettings"));
+        if (FindVisual(welcomeView, "WelcomeSkip") != null || !Equals(Action("WelcomeSettings").Content, snapshot.Welcome.Confirm))
+            throw new InvalidOperationException("The guide should show one confirmation action.");
+        await VerifyWelcomeWindowSizes(welcomeView, Action("WelcomePractice"), Action("WelcomeSettings"));
 
         bool compact = snapshot.Fields.Single(field => field.Id == "compact").IsOn;
         if (mode.SelectedIndex != (compact ? 1 : 0))
@@ -251,30 +247,30 @@ public sealed partial class SettingsWindow : Window
         Invoke(reopen);
         await Until(() => welcomeView != null, "Settings did not reopen the welcome guide.");
         shellRoot.UpdateLayout();
-        Invoke(Action("WelcomeSkip"));
-        await Until(() => welcomeView == null && navigation.Visibility == Visibility.Visible,
-            "One click did not dismiss the reopened guide.");
-
-        Invoke(reopen);
-        await Until(() => welcomeView != null, "The guide could not be reopened after skipping.");
-        shellRoot.UpdateLayout();
-        Invoke(Action("WelcomePractice"));
-        var trial = System.Diagnostics.Stopwatch.StartNew();
-        while (trial.Elapsed < TimeSpan.FromSeconds(12))
+        mode = (RadioButtons)FindVisual(welcomeView!, "WelcomePreviewMode")!;
+        for (int index = 0; index < 2; index++)
         {
-            var response = await connection.SendAsync("quickStartStatus", 0);
-            if (response.QuickStartProgress is { State: "Completed" } progress &&
-                FindVisual(welcomeView!, "WelcomePracticeFeedback") is TextBlock feedback &&
-                feedback.Text == progress.Feedback && feedback.Visibility == Visibility.Visible) break;
-            await Task.Delay(100);
+            mode.SelectedIndex = index;
+            Invoke(Action("WelcomePractice"));
+            var trial = System.Diagnostics.Stopwatch.StartNew();
+            bool opened = false;
+            while (trial.Elapsed < TimeSpan.FromSeconds(12))
+            {
+                var progress = (await connection.SendAsync("quickStartStatus", 0)).QuickStartProgress;
+                opened |= progress?.State == "Open";
+                if (opened && progress?.State == "Completed" &&
+                    FindVisual(welcomeView!, "WelcomePracticeFeedback") is TextBlock feedback &&
+                    feedback.Text == progress.Feedback && feedback.Visibility == Visibility.Visible) break;
+                await Task.Delay(100);
+            }
+            if (trial.Elapsed >= TimeSpan.FromSeconds(12))
+                throw new InvalidOperationException("The reminder preview did not complete: " + index);
         }
-        if (trial.Elapsed >= TimeSpan.FromSeconds(12))
-            throw new InvalidOperationException("The optional practice did not provide completion feedback.");
         Invoke(Action("WelcomeSettings"));
         await Until(() => welcomeView == null, "The guide did not close after optional practice.");
     }
 
-    private async Task VerifyWelcomeWindowSizes(Grid view, Button skip, Button settings)
+    private async Task VerifyWelcomeWindowSizes(Grid view, Button practice, Button settings)
     {
         if (AppWindow.Presenter is not Microsoft.UI.Windowing.OverlappedPresenter presenter)
             throw new InvalidOperationException("Expected a resizable welcome window.");
@@ -290,12 +286,17 @@ public sealed partial class SettingsWindow : Window
         {
             var layout = new WelcomeLayout(view.ActualWidth, view.ActualHeight);
             var origin = column.TransformToVisual(view).TransformPoint(new Point());
+            var previewOrigin = preview.TransformToVisual(view).TransformPoint(new Point());
+            var practiceOrigin = practice.TransformToVisual(view).TransformPoint(new Point());
             if (Math.Abs(origin.X + column.ActualWidth / 2 - view.ActualWidth / 2) > 2 ||
                 column.ActualWidth > view.ActualWidth + 1 || column.ActualHeight > layout.ColumnHeight + 1 ||
-                Math.Abs(purpose.FontSize - layout.BodySize) > 1 || Math.Abs(preview.ActualHeight - layout.PreviewHeight) > 1)
+                Math.Abs(purpose.FontSize - layout.BodySize) > 1 || Math.Abs(preview.ActualHeight - layout.PreviewHeight) > 1 ||
+                Math.Abs(previewOrigin.X + preview.ActualWidth / 2 - practiceOrigin.X - practice.ActualWidth / 2) > 2 ||
+                practiceOrigin.Y < previewOrigin.Y + preview.ActualHeight ||
+                FindVisual(view, "WelcomeIntroduction") is not ScrollViewer { ComputedVerticalScrollBarVisibility: Visibility.Collapsed })
                 throw new InvalidOperationException("Welcome typography, preview, or alignment did not adapt (" + scenario + ").");
 
-            foreach (var button in new[] { skip, settings })
+            foreach (var button in new[] { practice, settings })
             {
                 var position = button.TransformToVisual(view).TransformPoint(new Point());
                 if (button.ActualWidth <= 0 || button.ActualHeight <= 0 || position.X < 0 || position.Y < 0 ||
@@ -839,7 +840,7 @@ public sealed partial class SettingsWindow : Window
         if (snapshot.Welcome is { } guide)
         {
             var welcome = new Button { Name = "ReopenWelcome", Content = guide.Title };
-            welcome.Click += async (_, _) => await ShowWelcome(guide, firstLaunch: false);
+            welcome.Click += async (_, _) => await ShowWelcome(guide);
             pageBody.Children.Add(welcome);
         }
         if (snapshot.Statistics is { } statistics) RenderStatistics(statistics);
@@ -873,7 +874,7 @@ public sealed partial class SettingsWindow : Window
         rebuilding = false;
     }
 
-    private async Task ShowWelcome(WelcomeInfo guide, bool firstLaunch)
+    private async Task ShowWelcome(WelcomeInfo guide)
     {
         if (welcomeView != null) return;
 
@@ -881,10 +882,11 @@ public sealed partial class SettingsWindow : Window
         var column = new Grid { Name = "WelcomeColumn" };
         column.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         column.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        column.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         view.Children.Add(column);
         welcomeView = view;
 
-        var body = new StackPanel { Spacing = 10 };
+        var body = new StackPanel { Spacing = 8, VerticalAlignment = VerticalAlignment.Bottom };
         var heading = new TextBlock
         {
             Text = guide.Heading, FontSize = 28, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
@@ -911,7 +913,10 @@ public sealed partial class SettingsWindow : Window
         mode.Items.Add(guide.FullScreen);
         mode.Items.Add(guide.Compact);
         mode.SelectedIndex = snapshot.Fields.Single(item => item.Id == "compact").IsOn ? 1 : 0;
-        body.Children.Add(mode);
+        var demonstration = new StackPanel { Spacing = 8 };
+        Grid.SetRow(demonstration, 1);
+        column.Children.Add(demonstration);
+        demonstration.Children.Add(mode);
 
         var previewImage = new Image { Name = "WelcomePreviewImage", Stretch = Stretch.Uniform };
         var previewError = new TextBlock
@@ -923,7 +928,7 @@ public sealed partial class SettingsWindow : Window
         var preview = new Grid { Name = "WelcomePreviewFrame", Height = 160 };
         preview.Children.Add(previewImage);
         preview.Children.Add(previewError);
-        body.Children.Add(new Border
+        demonstration.Children.Add(new Border
         {
             Style = (Style)Application.Current.Resources["SettingsCardStyle"], Child = preview
         });
@@ -933,38 +938,36 @@ public sealed partial class SettingsWindow : Window
             Name = "WelcomePracticeFeedback", TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed
         };
         AutomationProperties.SetLiveSetting(feedback, AutomationLiveSetting.Polite);
-        var practice = new Button { Name = "WelcomePractice", Content = guide.Practice };
+        var practice = new Button
+        {
+            Name = "WelcomePractice", Content = guide.Practice, HorizontalAlignment = HorizontalAlignment.Center
+        };
         practice.Click += async (_, _) =>
         {
             practice.IsEnabled = false;
-            await Request("quickStartTrial", 0);
+            var response = await Request("quickStartTrial", 0, value: mode.SelectedIndex == 1);
+            if (response?.QuickStartProgress == null) practice.IsEnabled = true;
         };
-        body.Children.Add(practice);
-        body.Children.Add(feedback);
+        demonstration.Children.Add(practice);
+        demonstration.Children.Add(feedback);
 
         var scroller = new ScrollViewer
         {
-            Content = body, HorizontalScrollMode = ScrollMode.Disabled,
-            HorizontalContentAlignment = HorizontalAlignment.Stretch
+            Name = "WelcomeIntroduction", Content = body, HorizontalScrollMode = ScrollMode.Disabled,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Hidden
         };
         column.Children.Add(scroller);
 
         var footer = new Grid();
-        Grid.SetRow(footer, 1);
+        Grid.SetRow(footer, 2);
         column.Children.Add(footer);
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
-        footer.Children.Add(actions);
-        footer.SizeChanged += (_, args) => actions.Orientation = args.NewSize.Width < 285
-            ? Orientation.Vertical : Orientation.Horizontal;
-
-        var skip = new Button { Name = "WelcomeSkip", Content = guide.Skip };
         var settings = new Button
         {
-            Name = "WelcomeSettings", Content = guide.OpenSettings,
+            Name = "WelcomeSettings", Content = guide.Confirm, HorizontalAlignment = HorizontalAlignment.Right,
             Style = (Style)Application.Current.Resources["AccentButtonStyle"]
         };
-        actions.Children.Add(skip);
-        actions.Children.Add(settings);
+        footer.Children.Add(settings);
 
         void ArrangeWelcome(double width, double height)
         {
@@ -972,7 +975,8 @@ public sealed partial class SettingsWindow : Window
             column.MaxWidth = layout.ColumnWidth;
             column.MaxHeight = layout.ColumnHeight;
             column.VerticalAlignment = layout.Spacious ? VerticalAlignment.Center : VerticalAlignment.Stretch;
-            body.Padding = new Thickness(layout.Padding, layout.Spacious ? 24 : 16, layout.Padding, 12);
+            scroller.Margin = new Thickness(layout.Padding, 8, layout.Padding, 8);
+            demonstration.Padding = new Thickness(layout.Padding, 0, layout.Padding, 0);
             footer.Padding = new Thickness(layout.Padding, 8, layout.Padding, 12);
             heading.FontSize = layout.HeadingSize;
             purpose.FontSize = layout.BodySize;
@@ -980,24 +984,30 @@ public sealed partial class SettingsWindow : Window
             hint.FontSize = feedback.FontSize = layout.DetailSize;
             preview.Height = layout.PreviewHeight;
             mode.MaxColumns = width < 440 ? 1 : 2;
-            practice.FontSize = skip.FontSize = settings.FontSize = layout.DetailSize;
+            practice.FontSize = settings.FontSize = layout.DetailSize;
         }
 
         ArrangeWelcome(shellRoot.ActualWidth, shellRoot.ActualHeight);
         view.SizeChanged += (_, args) => ArrangeWelcome(args.NewSize.Width, args.NewSize.Height);
 
-        async Task Leave(bool openSettings)
+        async Task Leave()
         {
-            skip.IsEnabled = settings.IsEnabled = false;
-            await Request("quickStartFinish", 0);
+            settings.IsEnabled = false;
+            var response = await Request("quickStartFinish", 0);
             if (closed || welcomeView != view) return;
+            if (response == null || response.Error != null)
+            {
+                settings.IsEnabled = true;
+                feedback.Text = response?.Error ?? guide.PreviewUnavailable;
+                feedback.Visibility = Visibility.Visible;
+                return;
+            }
             quickStartTimer.Stop();
             updateQuickStart = null;
             welcomeView = null;
             shellRoot.Children.Remove(view);
             navigation.Visibility = Visibility.Visible;
-            if (!openSettings && firstLaunch) Close();
-            else scroll.ChangeView(null, 0, null, disableAnimation: true);
+            scroll.ChangeView(null, 0, null, disableAnimation: true);
         }
 
         async Task LoadPreview()
@@ -1032,8 +1042,7 @@ public sealed partial class SettingsWindow : Window
             feedback.Visibility = message.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         };
         updateQuickStart(guide.Progress);
-        skip.Click += async (_, _) => await Leave(openSettings: false);
-        settings.Click += async (_, _) => await Leave(openSettings: true);
+        settings.Click += async (_, _) => await Leave();
         mode.SelectionChanged += async (_, _) => await LoadPreview();
 
         navigation.Visibility = Visibility.Collapsed;

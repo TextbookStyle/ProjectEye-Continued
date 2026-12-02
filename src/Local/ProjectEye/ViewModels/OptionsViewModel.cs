@@ -202,7 +202,18 @@ namespace ProjectEye.ViewModels
         internal ReminderPracticeState QuickStartPractice => mainService.PracticeState;
         internal string QuickStartFeedback => QuickStartPractice == ReminderPracticeState.Ready
             ? null : (string)Application.Current.Resources["Lang_QuickStart" + QuickStartPractice];
-        internal bool TryPracticeReminder() => mainService.TryShowPracticeReminder();
+        internal bool TryPracticeReminder(bool compact)
+        {
+            if (compact) return mainService.TryShowPracticeReminder();
+            return mainService.OpenPracticeReminder(report =>
+            {
+                using (var sample = new ReminderPreview(theme, screens, Model))
+                {
+                    sample.Refresh();
+                    return sample.CreateTrialWindow(report);
+                }
+            });
+        }
 
         internal BitmapSource CreateWelcomePreview(bool compact)
         {

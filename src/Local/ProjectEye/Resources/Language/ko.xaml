@@ -403,12 +403,12 @@
     <sys:String x:Key="Lang_WelcomeExample">예를 들어 컴퓨터를 20분간 계속 사용하면 화면에서 시선을 떼고 잠깐 쉬도록 알린 뒤, 휴식이 끝나면 다시 시간을 잽니다.</sys:String>
     <sys:String x:Key="Lang_WelcomeSettingsHint">설정 창을 닫아도 앱은 시스템 트레이에서 실행됩니다. Project Eye 아이콘을 마우스 오른쪽 버튼으로 클릭하고 ‘설정’을 선택하면 알림 간격, 휴식 시간, 알림 방식을 바꿀 수 있습니다.</sys:String>
     <sys:String x:Key="Lang_WelcomePreview">알림 미리 보기</sys:String>
-    <sys:String x:Key="Lang_WelcomeOpenSettings">설정 열기</sys:String>
-    <sys:String x:Key="Lang_WelcomeSkip">안내 건너뛰기</sys:String>
+    <sys:String x:Key="Lang_WelcomeConfirm">확인했어요</sys:String>
+    <sys:String x:Key="Lang_WelcomeClosePreview">미리 보기 닫기</sys:String>
     <sys:String x:Key="Lang_WelcomePreviewUnavailable">알림을 미리 볼 수 없습니다.</sys:String>
-    <sys:String x:Key="Lang_QuickStartPractice">작은 창 알림 체험하기</sys:String>
+    <sys:String x:Key="Lang_QuickStartPractice">미리 보기</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticeBegin">3초 휴식 시작</sys:String>
-    <sys:String x:Key="Lang_QuickStartOpen">주 디스플레이의 오른쪽 아래에 체험 알림이 열렸습니다. 휴식을 시작하거나 건너뛰세요.</sys:String>
+    <sys:String x:Key="Lang_QuickStartOpen">알림 미리 보기가 열렸습니다.</sys:String>
     <sys:String x:Key="Lang_QuickStartCompleted">체험을 완료했습니다.</sys:String>
     <sys:String x:Key="Lang_QuickStartSkipped">체험 휴식을 건너뛰었습니다.</sys:String>
     <sys:String x:Key="Lang_QuickStartInterrupted">체험이 중단되었습니다. 다시 시도할 수 있습니다.</sys:String>
@@ -417,7 +417,7 @@
     <sys:String x:Key="Lang_QuickStartFullScreen">전체 화면</sys:String>
     <sys:String x:Key="Lang_QuickStartCompact">오른쪽 아래 작은 창</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticePrompt">체험 알림입니다. 3초 동안 쉬거나 건너뛰세요.</sys:String>
-    <sys:String x:Key="Lang_QuickStartPracticeRest">체험 휴식 중입니다. 시간이 끝나면 창이 자동으로 닫힙니다.</sys:String>
+    <sys:String x:Key="Lang_QuickStartPracticeRest">체험 휴식 중입니다. 시간이 끝나면 미리 보기가 닫힙니다.</sys:String>
     <sys:String x:Key="Lang_StatsWeek">주간 보기</sys:String>
     <sys:String x:Key="Lang_StatsMonth">월간 보기</sys:String>
     <sys:String x:Key="Lang_StatsPrevious">이전 기간</sys:String>

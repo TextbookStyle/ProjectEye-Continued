@@ -398,12 +398,12 @@
     <sys:String x:Key="Lang_WelcomeExample">For example, it can prompt you after 20 minutes to look away from the screen for a short break, then begin timing again.</sys:String>
     <sys:String x:Key="Lang_WelcomeSettingsHint">Project Eye stays in the system tray after you close the settings window. Right-click its tray icon and choose Settings to change the reminder interval, break length, or reminder style.</sys:String>
     <sys:String x:Key="Lang_WelcomePreview">Preview a reminder</sys:String>
-    <sys:String x:Key="Lang_WelcomeOpenSettings">Open settings</sys:String>
-    <sys:String x:Key="Lang_WelcomeSkip">Skip guide</sys:String>
+    <sys:String x:Key="Lang_WelcomeConfirm">Got it</sys:String>
+    <sys:String x:Key="Lang_WelcomeClosePreview">Close preview</sys:String>
     <sys:String x:Key="Lang_WelcomePreviewUnavailable">The reminder preview is unavailable.</sys:String>
-    <sys:String x:Key="Lang_QuickStartPractice">Try a corner reminder</sys:String>
+    <sys:String x:Key="Lang_QuickStartPractice">Preview effect</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticeBegin">Start a 3-second break</sys:String>
-    <sys:String x:Key="Lang_QuickStartOpen">The practice reminder is open in the lower-right corner of your main display. Start the break or skip it.</sys:String>
+    <sys:String x:Key="Lang_QuickStartOpen">The reminder preview is open.</sys:String>
     <sys:String x:Key="Lang_QuickStartCompleted">Practice complete.</sys:String>
     <sys:String x:Key="Lang_QuickStartSkipped">Practice break skipped.</sys:String>
     <sys:String x:Key="Lang_QuickStartInterrupted">The practice reminder was interrupted. You can try again.</sys:String>
@@ -412,7 +412,7 @@
     <sys:String x:Key="Lang_QuickStartFullScreen">Full screen</sys:String>
     <sys:String x:Key="Lang_QuickStartCompact">Lower-right corner</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticePrompt">This is a practice reminder. Take a 3-second break or skip it.</sys:String>
-    <sys:String x:Key="Lang_QuickStartPracticeRest">Practice break in progress. The window closes after the countdown.</sys:String>
+    <sys:String x:Key="Lang_QuickStartPracticeRest">Practice break in progress. The preview closes after the countdown.</sys:String>
     <sys:String x:Key="Lang_StatsWeek">Week</sys:String>
     <sys:String x:Key="Lang_StatsMonth">Month</sys:String>
     <sys:String x:Key="Lang_StatsPrevious">Previous period</sys:String>

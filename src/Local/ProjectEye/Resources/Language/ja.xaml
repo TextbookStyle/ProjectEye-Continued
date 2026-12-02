@@ -403,12 +403,12 @@
     <sys:String x:Key="Lang_WelcomeExample">たとえば、20 分間使い続けると画面から目を離すよう通知し、休憩が終わると次の計測を始めます。</sys:String>
     <sys:String x:Key="Lang_WelcomeSettingsHint">設定を閉じても通知領域で動作します。Project Eye アイコンを右クリックして「設定」を選ぶと、通知間隔、休憩時間、通知方法を変更できます。</sys:String>
     <sys:String x:Key="Lang_WelcomePreview">通知のプレビュー</sys:String>
-    <sys:String x:Key="Lang_WelcomeOpenSettings">設定を開く</sys:String>
-    <sys:String x:Key="Lang_WelcomeSkip">ガイドをスキップ</sys:String>
+    <sys:String x:Key="Lang_WelcomeConfirm">わかりました</sys:String>
+    <sys:String x:Key="Lang_WelcomeClosePreview">プレビューを閉じる</sys:String>
     <sys:String x:Key="Lang_WelcomePreviewUnavailable">通知をプレビューできません。</sys:String>
-    <sys:String x:Key="Lang_QuickStartPractice">小窓リマインダーを試す</sys:String>
+    <sys:String x:Key="Lang_QuickStartPractice">プレビュー</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticeBegin">3 秒の休憩を始める</sys:String>
-    <sys:String x:Key="Lang_QuickStartOpen">メインディスプレイの右下に試用リマインダーが開きました。休憩を始めるかスキップしてください。</sys:String>
+    <sys:String x:Key="Lang_QuickStartOpen">リマインダーのプレビューを開きました。</sys:String>
     <sys:String x:Key="Lang_QuickStartCompleted">試用が完了しました。</sys:String>
     <sys:String x:Key="Lang_QuickStartSkipped">試用の休憩をスキップしました。</sys:String>
     <sys:String x:Key="Lang_QuickStartInterrupted">試用が中断されました。もう一度試せます。</sys:String>
@@ -417,7 +417,7 @@
     <sys:String x:Key="Lang_QuickStartFullScreen">全画面</sys:String>
     <sys:String x:Key="Lang_QuickStartCompact">右下の小窓</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticePrompt">試用通知です。3 秒休憩するか、スキップしてください。</sys:String>
-    <sys:String x:Key="Lang_QuickStartPracticeRest">お試し休憩中です。カウントダウンが終わると小窓が閉じます。</sys:String>
+    <sys:String x:Key="Lang_QuickStartPracticeRest">お試し休憩中です。カウントダウンが終わるとプレビューが閉じます。</sys:String>
     <sys:String x:Key="Lang_StatsWeek">週表示</sys:String>
     <sys:String x:Key="Lang_StatsMonth">月表示</sys:String>
     <sys:String x:Key="Lang_StatsPrevious">前の期間</sys:String>

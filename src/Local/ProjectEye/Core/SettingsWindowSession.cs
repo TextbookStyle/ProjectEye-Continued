@@ -44,7 +44,7 @@ namespace ProjectEye.Core
             string operation = request.Value<string>("Operation");
             if (page == 0 && (operation == "quickStartStatus" || operation == "quickStartTrial"))
             {
-                if (operation == "quickStartTrial") m.TryPracticeReminder();
+                if (operation == "quickStartTrial") m.TryPracticeReminder(ReadBool(request["Value"]));
                 return new { QuickStartProgress = QuickStartProgress() };
             }
 
@@ -146,8 +146,7 @@ namespace ProjectEye.Core
                     Practice = Text("QuickStartPractice"),
                     FullScreen = Text("QuickStartFullScreen"),
                     Compact = Text("QuickStartCompact"),
-                    OpenSettings = Text("WelcomeOpenSettings"),
-                    Skip = Text("WelcomeSkip"),
+                    Confirm = Text("WelcomeConfirm"),
                     PreviewUnavailable = Text("WelcomePreviewUnavailable"),
                     ShowOnLaunch = showWelcome && m.ShouldShowWelcome,
                     Progress = QuickStartProgress()

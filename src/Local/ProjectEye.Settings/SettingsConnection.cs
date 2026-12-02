@@ -90,7 +90,7 @@ internal sealed record StatisticsDay(string Date, string Label, string Detail, b
     double[] Values, string[] Amounts, string Longest, string Average);
 
 internal sealed record WelcomeInfo(string Title, string Heading, string Purpose, string Example, string SettingsHint,
-    string PreviewTitle, string Practice, string FullScreen, string Compact, string OpenSettings, string Skip,
+    string PreviewTitle, string Practice, string FullScreen, string Compact, string Confirm,
     string PreviewUnavailable, bool ShowOnLaunch, QuickStartProgress Progress);
 
 internal sealed record QuickStartProgress(string State, string? Feedback);

@@ -403,12 +403,12 @@
     <sys:String x:Key="Lang_WelcomeExample">例如連續使用電腦 20 分鐘後，它可提醒你暫時把視線移開。休息結束後便開始新一輪計時。</sys:String>
     <sys:String x:Key="Lang_WelcomeSettingsHint">關閉設定視窗後，應用程式仍會在系統匣執行。在 Project Eye 圖示按滑鼠右鍵，選擇「設定」，即可調整提醒間隔、休息時間和提醒方式。</sys:String>
     <sys:String x:Key="Lang_WelcomePreview">預覽提醒樣式</sys:String>
-    <sys:String x:Key="Lang_WelcomeOpenSettings">開啟設定</sys:String>
-    <sys:String x:Key="Lang_WelcomeSkip">略過導覽</sys:String>
+    <sys:String x:Key="Lang_WelcomeConfirm">我已了解</sys:String>
+    <sys:String x:Key="Lang_WelcomeClosePreview">關閉預覽</sys:String>
     <sys:String x:Key="Lang_WelcomePreviewUnavailable">目前無法顯示提醒預覽。</sys:String>
-    <sys:String x:Key="Lang_QuickStartPractice">試用一次小視窗提醒</sys:String>
+    <sys:String x:Key="Lang_QuickStartPractice">預覽效果</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticeBegin">開始 3 秒試用休息</sys:String>
-    <sys:String x:Key="Lang_QuickStartOpen">試用提醒已在主螢幕右下角開啟。請選擇開始試用休息或略過。</sys:String>
+    <sys:String x:Key="Lang_QuickStartOpen">提醒預覽已開啟。</sys:String>
     <sys:String x:Key="Lang_QuickStartCompleted">試用完成。</sys:String>
     <sys:String x:Key="Lang_QuickStartSkipped">已略過試用休息。</sys:String>
     <sys:String x:Key="Lang_QuickStartInterrupted">試用提醒已中斷，可以再試一次。</sys:String>
@@ -417,7 +417,7 @@
     <sys:String x:Key="Lang_QuickStartFullScreen">全螢幕</sys:String>
     <sys:String x:Key="Lang_QuickStartCompact">右下角小視窗</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticePrompt">這是一次試用提醒。請開始 3 秒休息，或選擇略過。</sys:String>
-    <sys:String x:Key="Lang_QuickStartPracticeRest">試用休息中。倒數結束後，小視窗會自動關閉。</sys:String>
+    <sys:String x:Key="Lang_QuickStartPracticeRest">試用休息中。倒數結束後，預覽會自動關閉。</sys:String>
     <sys:String x:Key="Lang_StatsWeek">週檢視</sys:String>
     <sys:String x:Key="Lang_StatsMonth">月檢視</sys:String>
     <sys:String x:Key="Lang_StatsPrevious">上一個週期</sys:String>
