@@ -22,6 +22,7 @@ using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using System.Xml.Linq;
 
 internal static class SettingsSmoke
@@ -38,6 +39,7 @@ internal static class SettingsSmoke
             try
             {
                 await VerifyWinUiSettings();
+                VerifyClassicWelcome();
                 await VerifyQuickStartPractice();
                 await VerifySettings(args.Single());
                 await VerifyWorkSchedule();
@@ -70,12 +72,13 @@ internal static class SettingsSmoke
         try
         {
             var onboardingTime = Stopwatch.StartNew();
-            tray.GetType().GetMethod("menuItem_Options_Click", InstancePrivate).Invoke(tray, new object[] { null, EventArgs.Empty });
-            var child = (Process)host.GetType().GetField("process", InstancePrivate).GetValue(host);
-            Check(child != null, "the tray launches the packaged WinUI settings process");
+            var processField = host.GetType().GetField("process", InstancePrivate);
+            while (processField.GetValue(host) == null && onboardingTime.Elapsed < TimeSpan.FromSeconds(12))
+                await Task.Delay(30);
+            Check(processField.GetValue(host) is Process, "fresh startup automatically launches the packaged WinUI welcome");
             var completion = (Task<int>)host.GetType().GetProperty("SmokeCompletion", InstancePrivate).GetValue(host);
             var practice = await WaitForPracticeReminder(completion);
-            Check(practice != null, "the WinUI first-run guide directly launches the real practice window");
+            Check(practice != null, "the welcome guide can launch the real practice window on request");
             var practiceClosed = new TaskCompletionSource<TimeSpan>();
             practice.Closed += (sender, args) => practiceClosed.TrySetResult(onboardingTime.Elapsed);
             ((Project1UIButton)practice.FindName("RestButton")).Command.Execute(null);
@@ -86,9 +89,9 @@ internal static class SettingsSmoke
                 "the first-run WinUI path completes a practice break (" + elapsed.TotalSeconds.ToString("F1") + " s)");
             bool finished = await Task.WhenAny(completion, Task.Delay(18000)) == completion;
             Check(finished && await completion == 0,
-                "WinUI opens all six pages and saves changes through the running host");
+                "WinUI verifies the welcome previews, one-click skip, settings entry, and all six settings pages");
             Check(Stored(config, "General", "QuickStartCompleted") == "true",
-                "WinUI saves guide completion in the original configuration");
+                "WinUI saves welcome dismissal in the original configuration");
             Check(Stored(config, "Behavior", "ResumeTimerAfterUnlock") == "true",
                 "the WinUI switch writes through to the original config.xml");
             var configuration = Service<ConfigService>();
@@ -105,13 +108,50 @@ internal static class SettingsSmoke
     private static async Task<CompactTipWindow> WaitForPracticeReminder(Task<int> smokeCompletion)
     {
         var stopwatch = Stopwatch.StartNew();
-        while (stopwatch.Elapsed < TimeSpan.FromSeconds(12) && !smokeCompletion.IsCompleted)
+        while (stopwatch.Elapsed < TimeSpan.FromSeconds(18) && !smokeCompletion.IsCompleted)
         {
             var practice = Application.Current.Windows.OfType<CompactTipWindow>().FirstOrDefault(window => window.IsVisible);
             if (practice != null) return practice;
             await Task.Delay(30);
         }
         return null;
+    }
+
+    private static void VerifyClassicWelcome()
+    {
+        var config = Service<ConfigService>();
+        bool compact = config.options.Behavior.UseCompactReminder;
+        var window = (OptionsWindow)WindowManager.CreateWindowInScreen("OptionsWindow");
+        typeof(OptionsWindow).GetMethod("OpenWelcome", InstancePrivate).Invoke(window, new object[] { false });
+        var welcome = (Grid)window.FindName("WelcomeView");
+        var navigation = (TabControl)window.FindName("Sections");
+        var mode = (ComboBox)window.FindName("WelcomeMode");
+        var preview = (Image)window.FindName("WelcomePreview");
+        Check(welcome.Visibility == Visibility.Visible && navigation.Visibility == Visibility.Collapsed &&
+            mode.SelectedIndex == (compact ? 1 : 0) && HasVisiblePreview(preview.Source as BitmapSource),
+            "classic settings can reopen the welcome and render the configured reminder preview");
+        mode.SelectedIndex = compact ? 0 : 1;
+        Check(HasVisiblePreview(preview.Source as BitmapSource) && config.options.Behavior.UseCompactReminder == compact,
+            "the second classic welcome preview renders without changing the reminder style");
+        var skip = (Project1UIButton)window.FindName("WelcomeSkip");
+        skip.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, skip));
+        Check(welcome.Visibility == Visibility.Collapsed && navigation.Visibility == Visibility.Visible,
+            "one click returns from a reopened classic welcome to settings");
+        window.Close();
+    }
+
+    private static bool HasVisiblePreview(BitmapSource bitmap)
+    {
+        if (bitmap == null || bitmap.PixelWidth < 2 || bitmap.PixelHeight < 2) return false;
+        int stride = bitmap.PixelWidth * 4;
+        var pixels = new byte[stride * bitmap.PixelHeight];
+        bitmap.CopyPixels(pixels, stride, 0);
+        for (int i = 4; i < pixels.Length; i += 4)
+        {
+            if (pixels[i + 3] > 0 && (pixels[i] != pixels[0] || pixels[i + 1] != pixels[1] ||
+                pixels[i + 2] != pixels[2] || pixels[i + 3] != pixels[3])) return true;
+        }
+        return false;
     }
 
     private static async Task VerifyQuickStartPractice()

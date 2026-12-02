@@ -463,6 +463,7 @@
         </ui:Project1UIModal>
     </ui:Project1UIWindow.ExtElement>
 
+    <Grid>
     <TabControl x:Name="Sections" TabStripPlacement="Left" SelectedIndex="{Binding SelectedSectionIndex, Mode=TwoWay}"
                 ItemContainerStyle="{StaticResource NavItem}" Foreground="{DynamicResource FontBrush}">
         <TabControl.Template>
@@ -501,28 +502,8 @@
             <ScrollViewer Style="{StaticResource PageScroll}">
                 <StackPanel Margin="24,20,24,8" MaxWidth="920">
                     <TextBlock Style="{StaticResource PageTitle}" Text="{DynamicResource Lang_SettingsBreaks}"/>
-                    <Expander x:Name="QuickStartGuide" Header="{DynamicResource Lang_QuickStart}"
-                              IsExpanded="{Binding ShouldExpandQuickStart, Mode=OneTime}" IsVisibleChanged="QuickStartVisibility_Changed"
-                              Expanded="QuickStartExpansion_Changed" Collapsed="QuickStartExpansion_Changed">
-                        <StackPanel Margin="8" HorizontalAlignment="Left">
-                            <TextBlock FontWeight="SemiBold" Text="{DynamicResource Lang_QuickStartTimer}"/>
-                            <TextBlock x:Name="QuickStartState" TextWrapping="Wrap"/>
-                            <TextBlock x:Name="QuickStartFeedback" Margin="0,8,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
-                            <TextBlock x:Name="QuickStartHint" Margin="0,8,0,0" TextWrapping="Wrap" Text="{DynamicResource Lang_QuickStartHint}"/>
-                            <Button x:Name="QuickStartPractice" Margin="0,8,0,0" HorizontalAlignment="Left" Click="QuickStartPractice_Click"
-                                    Content="{DynamicResource Lang_QuickStartPractice}"/>
-                            <StackPanel x:Name="QuickStartConfirmation" Margin="0,8,0,0" Visibility="Collapsed">
-                                <TextBlock FontWeight="SemiBold" Text="{DynamicResource Lang_QuickStartMode}" TextWrapping="Wrap"/>
-                                <ComboBox x:Name="QuickStartMode" Margin="0,4,0,0" HorizontalAlignment="Left" MinWidth="200"
-                                          AutomationProperties.Name="{DynamicResource Lang_QuickStartMode}" SelectionChanged="QuickStartMode_Changed">
-                                    <ComboBoxItem Content="{DynamicResource Lang_QuickStartFullScreen}"/>
-                                    <ComboBoxItem Content="{DynamicResource Lang_QuickStartCompact}"/>
-                                </ComboBox>
-                                <Button Margin="0,8,0,0" HorizontalAlignment="Left" Click="QuickStartFinish_Click"
-                                        Content="{DynamicResource Lang_QuickStartFinish}"/>
-                            </StackPanel>
-                        </StackPanel>
-                    </Expander>
+                    <ui:Project1UIButton Style="{StaticResource SettingsButton}" HorizontalAlignment="Left"
+                                         Content="{DynamicResource Lang_QuickStart}" Click="ReopenWelcome_Click"/>
                     <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Lang_SettingsTiming}"/>
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
@@ -1049,4 +1030,41 @@
             </ScrollViewer>
         </TabItem>
     </TabControl>
+    <Grid x:Name="WelcomeView" Visibility="Collapsed" MaxWidth="740" Margin="24,18,24,14">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <StackPanel Margin="0,0,8,8">
+                <TextBlock Style="{StaticResource PageTitle}" Text="{DynamicResource Lang_WelcomeHeading}" TextWrapping="Wrap"/>
+                <TextBlock Text="{DynamicResource Lang_WelcomePurpose}" TextWrapping="Wrap"/>
+                <TextBlock Margin="0,8,0,0" Text="{DynamicResource Lang_WelcomeSettingsHint}" TextWrapping="Wrap"/>
+                <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Lang_WelcomePreview}"/>
+                <ComboBox x:Name="WelcomeMode" HorizontalAlignment="Left" MinWidth="200" Margin="0,0,0,8"
+                          AutomationProperties.Name="{DynamicResource Lang_WelcomePreview}" SelectionChanged="WelcomeMode_Changed">
+                    <ComboBoxItem Content="{DynamicResource Lang_QuickStartFullScreen}"/>
+                    <ComboBoxItem Content="{DynamicResource Lang_QuickStartCompact}"/>
+                </ComboBox>
+                <Border Style="{StaticResource Card}" Height="160">
+                    <Grid>
+                        <Image x:Name="WelcomePreview" Stretch="Uniform"/>
+                        <TextBlock x:Name="WelcomePreviewError" Visibility="Collapsed" Margin="12"
+                                   VerticalAlignment="Center" HorizontalAlignment="Center" TextWrapping="Wrap"
+                                   Text="{DynamicResource Lang_WelcomePreviewUnavailable}"/>
+                    </Grid>
+                </Border>
+                <ui:Project1UIButton x:Name="WelcomePractice" Style="{StaticResource SettingsButton}" Margin="0,10,0,0"
+                                     HorizontalAlignment="Left" Content="{DynamicResource Lang_QuickStartPractice}" Click="WelcomePractice_Click"/>
+                <TextBlock x:Name="WelcomeFeedback" Margin="0,6,0,0" TextWrapping="Wrap"/>
+            </StackPanel>
+        </ScrollViewer>
+        <StackPanel Grid.Row="1" Margin="0,10,0,0" Orientation="Horizontal" HorizontalAlignment="Right">
+            <ui:Project1UIButton x:Name="WelcomeSkip" Style="{StaticResource SettingsButton}" Content="{DynamicResource Lang_WelcomeSkip}"
+                                 Click="WelcomeSkip_Click"/>
+            <ui:Project1UIButton Style="{StaticResource SettingsButton}" Margin="8,0,0,0"
+                                 Content="{DynamicResource Lang_WelcomeOpenSettings}" Click="WelcomeSettings_Click"/>
+        </StackPanel>
+    </Grid>
+    </Grid>
 </ui:Project1UIWindow>

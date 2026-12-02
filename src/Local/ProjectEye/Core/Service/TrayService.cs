@@ -48,7 +48,6 @@ namespace ProjectEye.Core.Service
 
         private readonly DispatcherTimer noresetTimer = new DispatcherTimer();
         private DateTime? reminderPauseUntil;
-        private Action balloonClick;
 
         private string lastIcon = string.Empty;
 
@@ -147,20 +146,8 @@ namespace ProjectEye.Core.Service
             notifyIcon.MouseMove += NotifyIcon_MouseMove;
             notifyIcon.MouseClick += notifyIcon_MouseClick;
             notifyIcon.MouseDoubleClick += NotifyIcon_MouseDoubleClick;
-            notifyIcon.BalloonTipClicked += (sender, args) =>
-            {
-                var action = balloonClick;
-                balloonClick = null;
-                action?.Invoke();
-            };
             if (config.IsFirstRun)
-            {
-                app.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() =>
-                {
-                    BalloonTipIcon("Project Eye", (string)app.FindResource("Lang_QuickStartWelcome"));
-                    balloonClick = () => menuItem_Options_Click(null, EventArgs.Empty);
-                }));
-            }
+                app.Dispatcher.BeginInvoke(DispatcherPriority.ContextIdle, new Action(() => ShowSettings(showWelcome: true)));
         }
         #endregion
 
@@ -309,18 +296,22 @@ namespace ProjectEye.Core.Service
             }
         }
 
-        private void menuItem_Options_Click(object sender, EventArgs e)
+        private void menuItem_Options_Click(object sender, EventArgs e) => ShowSettings();
+
+        private void ShowSettings(bool showWelcome = false)
         {
             var options = WindowManager.GetWindows("OptionsWindow")?.FirstOrDefault();
-            if (options == null && settingsWindow.Show(ShowClassicSettings)) return;
-            ShowClassicSettings();
+            Action fallback = () => ShowClassicSettings(showWelcome);
+            if (options == null && settingsWindow.Show(fallback, showWelcome)) return;
+            fallback();
         }
 
-        private void ShowClassicSettings()
+        private void ShowClassicSettings(bool showWelcome)
         {
             var options = WindowManager.GetWindows("OptionsWindow")?.FirstOrDefault()
                 ?? WindowManager.CreateWindowInScreen("OptionsWindow");
             if (options.WindowState == WindowState.Minimized) options.WindowState = WindowState.Normal;
+            if (showWelcome && options is Views.OptionsWindow window) window.OpenWelcome();
             options.Show();
             options.Activate();
         }
@@ -539,7 +530,6 @@ namespace ProjectEye.Core.Service
         /// </summary>
         public void BalloonTipIcon(string title, string content, System.Windows.Forms.ToolTipIcon icon = System.Windows.Forms.ToolTipIcon.None)
         {
-            balloonClick = null;
             notifyIcon.BalloonTipTitle = title;
             notifyIcon.BalloonTipText = content;
             notifyIcon.BalloonTipIcon = icon;

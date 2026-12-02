@@ -9,6 +9,7 @@ using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
 namespace ProjectEye.ViewModels
@@ -112,7 +113,7 @@ namespace ProjectEye.ViewModels
 
         private readonly ConfigService config;
         private readonly MainService mainService;
-        private readonly TrayService trayService;
+        private readonly ScreenService screens;
         private readonly SystemResourcesService systemResources;
         private readonly SoundService sound;
         private readonly ThemeService theme;
@@ -121,12 +122,11 @@ namespace ProjectEye.ViewModels
             SystemResourcesService systemResources,
             SoundService sound,
             ThemeService theme,
-            ScreenService screens,
-            TrayService trayService)
+            ScreenService screens)
         {
             this.config = config;
             this.mainService = mainService;
-            this.trayService = trayService;
+            this.screens = screens;
             this.systemResources = systemResources;
             this.sound = sound;
             this.theme = theme;
@@ -198,16 +198,25 @@ namespace ProjectEye.ViewModels
             openWindowCommand = new Command(new Action<object>(openWindowCommand_action));
         }
 
-        public bool ShouldExpandQuickStart => !config.PreviousOptions.General.QuickStartCompleted;
-        internal string QuickStartStatus => trayService.GetCurrentReminderText();
+        internal bool ShouldShowWelcome => !config.PreviousOptions.General.QuickStartCompleted;
         internal ReminderPracticeState QuickStartPractice => mainService.PracticeState;
         internal string QuickStartFeedback => QuickStartPractice == ReminderPracticeState.Ready
             ? null : (string)Application.Current.Resources["Lang_QuickStart" + QuickStartPractice];
         internal bool TryPracticeReminder() => mainService.TryShowPracticeReminder();
 
+        internal BitmapSource CreateWelcomePreview(bool compact)
+        {
+            if (compact) return ReminderPreview.Capture(CompactTipWindow.CreatePreview());
+            using (var sample = new ReminderPreview(theme, screens, Model))
+            {
+                sample.Refresh();
+                return ReminderPreview.Capture(sample.Content);
+            }
+        }
+
         internal bool CompleteQuickStart()
         {
-            if (ShouldExpandQuickStart)
+            if (ShouldShowWelcome)
             {
                 Model.Data.General.QuickStartCompleted = true;
                 QueueSettingsChange();

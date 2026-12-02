@@ -9,6 +9,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
+using System.Windows.Media.Imaging;
 using Screen = System.Windows.Forms.Screen;
 
 namespace ProjectEye.ViewModels
@@ -257,6 +259,20 @@ namespace ProjectEye.ViewModels
         {
             OnPropertyChanged(nameof(HasDraft));
             OnPropertyChanged(nameof(CanOpenDesigner));
+        }
+
+        internal static BitmapSource Capture(FrameworkElement content)
+        {
+            if (content == null || content.Width <= 0 || content.Height <= 0) return null;
+            var size = new Size(content.Width, content.Height);
+            content.Measure(size);
+            content.Arrange(new Rect(size));
+            double scale = Math.Min(1, 900 / size.Width);
+            int width = Math.Max(1, (int)Math.Round(size.Width * scale));
+            int height = Math.Max(1, (int)Math.Round(size.Height * scale));
+            var bitmap = new RenderTargetBitmap(width, height, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
+            bitmap.Render(content);
+            return bitmap;
         }
 
         private void ScreensChanged(object sender, EventArgs args)

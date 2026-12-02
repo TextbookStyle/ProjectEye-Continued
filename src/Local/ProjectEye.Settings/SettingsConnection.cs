@@ -66,7 +66,7 @@ internal sealed class SettingsSnapshot
     public int LayoutRevision { get; set; }
     public bool IsLayoutEditorOpen { get; set; }
     public string? Preview { get; set; }
-    public QuickStartInfo? QuickStart { get; set; }
+    public WelcomeInfo? Welcome { get; set; }
     public QuickStartProgress? QuickStartProgress { get; set; }
     public string Play { get; set; } = "";
     public string SoundPlaybackFailed { get; set; } = "";
@@ -81,10 +81,11 @@ internal sealed class SettingsSnapshot
     public string ShortcutPrompt { get; set; } = "";
 }
 
-internal sealed record QuickStartInfo(string Title, string TimerTitle, string Practice, string Hint,
-    string ModeTitle, string FullScreen, string Compact, string Finish, bool Expanded, QuickStartProgress Progress);
+internal sealed record WelcomeInfo(string Title, string Heading, string Purpose, string SettingsHint,
+    string PreviewTitle, string Practice, string FullScreen, string Compact, string OpenSettings, string Skip,
+    string PreviewUnavailable, bool ShowOnLaunch, QuickStartProgress Progress);
 
-internal sealed record QuickStartProgress(string Status, string State, string? Feedback);
+internal sealed record QuickStartProgress(string State, string? Feedback);
 
 internal sealed class SettingField
 {

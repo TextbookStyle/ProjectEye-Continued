@@ -22,7 +22,7 @@ namespace ProjectEye.Core
         internal Task<int> SmokeCompletion { get; private set; }
 #endif
 
-        internal bool Show(Action fallback)
+        internal bool Show(Action fallback, bool showWelcome)
         {
             if (process != null && !process.HasExited)
             {
@@ -57,7 +57,7 @@ namespace ProjectEye.Core
                     PipeTransmissionMode.Byte, PipeOptions.Asynchronous, 4096, 4096, security);
                 pipe = connection;
                 var dispatcher = Application.Current.Dispatcher;
-                var settings = new SettingsWindowSession((OptionsViewModel)WindowManager.GetCreateViewModel("OptionsWindow"));
+                var settings = new SettingsWindowSession((OptionsViewModel)WindowManager.GetCreateViewModel("OptionsWindow"), showWelcome);
                 string arguments = pipeName;
 #if DEBUG
                 var smokeCompletion = new TaskCompletionSource<int>();

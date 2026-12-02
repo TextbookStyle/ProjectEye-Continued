@@ -1,4 +1,4 @@
-﻿<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
                     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:sys="clr-namespace:System;assembly=mscorlib">
     <sys:String x:Key="Lang_Statistics">統計資料</sys:String>
@@ -391,11 +391,15 @@
     <sys:String x:Key="Lang_TrayOutcome_PreAlertSkip">已略過 · 在預先提醒時選擇略過</sys:String>
     <sys:String x:Key="Lang_TrayOutcome_ManualSkip">已略過 · 在提醒時手動略過</sys:String>
     <sys:String x:Key="Lang_TrayOutcome_TimedOut">已顯示提醒 · 等候逾時後進入離開狀態</sys:String>
-    <sys:String x:Key="Lang_QuickStart">快速上手</sys:String>
-    <sys:String x:Key="Lang_QuickStartWelcome">點選通知開啟設定，確認計時並試用右下角的小視窗提醒。</sys:String>
-    <sys:String x:Key="Lang_QuickStartTimer">目前提醒狀態</sys:String>
+    <sys:String x:Key="Lang_QuickStart">歡迎導覽</sys:String>
+    <sys:String x:Key="Lang_WelcomeHeading">歡迎使用 Project Eye</sys:String>
+    <sys:String x:Key="Lang_WelcomePurpose">Project Eye 會在背景計時，定時提醒你讓眼睛休息。</sys:String>
+    <sys:String x:Key="Lang_WelcomeSettingsHint">日後可在系統匣的 Project Eye 圖示按一下滑鼠右鍵，選擇「設定」，調整提醒間隔、休息時間和提醒方式。</sys:String>
+    <sys:String x:Key="Lang_WelcomePreview">預覽提醒樣式</sys:String>
+    <sys:String x:Key="Lang_WelcomeOpenSettings">開啟設定</sys:String>
+    <sys:String x:Key="Lang_WelcomeSkip">略過導覽</sys:String>
+    <sys:String x:Key="Lang_WelcomePreviewUnavailable">目前無法顯示提醒預覽。</sys:String>
     <sys:String x:Key="Lang_QuickStartPractice">試用一次小視窗提醒</sys:String>
-    <sys:String x:Key="Lang_QuickStartHint">試用提醒會在主螢幕右下角開啟。你可以休息 3 秒或略過，正式計時與統計照常。</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticeBegin">開始 3 秒試用休息</sys:String>
     <sys:String x:Key="Lang_QuickStartOpen">試用提醒已在主螢幕右下角開啟。請選擇開始試用休息或略過。</sys:String>
     <sys:String x:Key="Lang_QuickStartCompleted">試用完成。</sys:String>
@@ -403,10 +407,8 @@
     <sys:String x:Key="Lang_QuickStartInterrupted">試用提醒已中斷，可以再試一次。</sys:String>
     <sys:String x:Key="Lang_QuickStartExpired">試用提醒因未操作而關閉，可以再試一次。</sys:String>
     <sys:String x:Key="Lang_QuickStartUnavailable">目前無法開始試用。請在電腦解鎖並處理完目前的休息提醒後再試。</sys:String>
-    <sys:String x:Key="Lang_QuickStartMode">正式提醒方式</sys:String>
     <sys:String x:Key="Lang_QuickStartFullScreen">全螢幕</sys:String>
     <sys:String x:Key="Lang_QuickStartCompact">右下角小視窗</sys:String>
-    <sys:String x:Key="Lang_QuickStartFinish">完成</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticePrompt">這是一次試用提醒。請開始 3 秒休息，或選擇略過。</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticeRest">試用休息中。倒數結束後，小視窗會自動關閉。</sys:String>
 </ResourceDictionary>

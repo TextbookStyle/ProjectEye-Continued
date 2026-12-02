@@ -1,4 +1,4 @@
-﻿using Microsoft.Win32;
+using Microsoft.Win32;
 using Project1.UI.Controls;
 using ProjectEye.Models;
 using ProjectEye.ViewModels;
@@ -18,64 +18,73 @@ namespace ProjectEye.Views
     /// </summary>
     public partial class OptionsWindow : Project1UIWindow
     {
-        private readonly DispatcherTimer quickStartTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
-        private bool quickStartFinishing;
+        private readonly DispatcherTimer quickStartTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
+        private bool welcomeAtLaunch;
 
         public OptionsWindow()
         {
             InitializeComponent();
-            quickStartTimer.Tick += (sender, args) => RefreshQuickStart();
+            quickStartTimer.Tick += (sender, args) => RefreshWelcomeFeedback();
             Closed += (sender, args) => quickStartTimer.Stop();
         }
 
-        private void QuickStartVisibility_Changed(object sender, DependencyPropertyChangedEventArgs e) => RefreshQuickStart();
-
-        private void QuickStartExpansion_Changed(object sender, RoutedEventArgs e) => RefreshQuickStart();
-
-        private void RefreshQuickStart()
-        {
-            if (QuickStartGuide?.IsVisible == true && QuickStartGuide.IsExpanded && QuickStartMode != null &&
-                DataContext is OptionsViewModel model)
-            {
-                if (quickStartFinishing && !model.HasSaveError)
-                {
-                    quickStartFinishing = false;
-                    QuickStartGuide.IsExpanded = false;
-                    return;
-                }
-                QuickStartState.Text = model.QuickStartStatus;
-                var state = model.QuickStartPractice;
-                var feedback = model.QuickStartFeedback;
-                QuickStartFeedback.Text = feedback;
-                QuickStartFeedback.Visibility = feedback == null ? Visibility.Collapsed : Visibility.Visible;
-                bool canFinish = state == ReminderPracticeState.Completed || state == ReminderPracticeState.Skipped;
-                QuickStartPractice.Visibility = QuickStartHint.Visibility = state == ReminderPracticeState.Open || canFinish
-                    ? Visibility.Collapsed : Visibility.Visible;
-                QuickStartConfirmation.Visibility = canFinish ? Visibility.Visible : Visibility.Collapsed;
-                QuickStartMode.SelectedIndex = model.Model.UseCompactReminder ? 1 : 0;
-                quickStartTimer.Start();
-            }
-            else quickStartTimer.Stop();
-        }
-
-        private void QuickStartPractice_Click(object sender, RoutedEventArgs e)
-        {
-            if (DataContext is OptionsViewModel model) model.TryPracticeReminder();
-            RefreshQuickStart();
-        }
-
-        private void QuickStartMode_Changed(object sender, SelectionChangedEventArgs e)
-        {
-            if (DataContext is OptionsViewModel model && QuickStartMode.SelectedIndex >= 0 &&
-                model.Model.UseCompactReminder != (QuickStartMode.SelectedIndex == 1))
-                model.Model.UseCompactReminder = QuickStartMode.SelectedIndex == 1;
-        }
-
-        private void QuickStartFinish_Click(object sender, RoutedEventArgs e)
+        internal void OpenWelcome(bool firstLaunch = true)
         {
             if (!(DataContext is OptionsViewModel model)) return;
-            quickStartFinishing = !model.CompleteQuickStart();
-            if (!quickStartFinishing) QuickStartGuide.IsExpanded = false;
+            if (firstLaunch && !model.ShouldShowWelcome) return;
+
+            welcomeAtLaunch = firstLaunch;
+            Sections.Visibility = Visibility.Collapsed;
+            WelcomeView.Visibility = Visibility.Visible;
+            int selected = model.Model.UseCompactReminder ? 1 : 0;
+            if (WelcomeMode.SelectedIndex == selected) RefreshWelcomePreview();
+            else WelcomeMode.SelectedIndex = selected;
+            RefreshWelcomeFeedback();
+            quickStartTimer.Start();
+        }
+
+        private void ReopenWelcome_Click(object sender, RoutedEventArgs e) => OpenWelcome(firstLaunch: false);
+
+        private void WelcomeMode_Changed(object sender, SelectionChangedEventArgs e) => RefreshWelcomePreview();
+
+        private void RefreshWelcomePreview()
+        {
+            if (WelcomePreview == null || WelcomeMode.SelectedIndex < 0 || !(DataContext is OptionsViewModel model)) return;
+            bool compact = WelcomeMode.SelectedIndex == 1;
+            WelcomePreview.Source = model.CreateWelcomePreview(compact);
+            WelcomePreviewError.Visibility = WelcomePreview.Source == null ? Visibility.Visible : Visibility.Collapsed;
+            System.Windows.Automation.AutomationProperties.SetName(WelcomePreview,
+                (string)FindResource(compact ? "Lang_QuickStartCompact" : "Lang_QuickStartFullScreen"));
+        }
+
+        private void RefreshWelcomeFeedback()
+        {
+            if (!(DataContext is OptionsViewModel model)) return;
+            var message = model.QuickStartFeedback;
+            WelcomeFeedback.Text = message;
+            WelcomeFeedback.Visibility = message == null ? Visibility.Collapsed : Visibility.Visible;
+            WelcomePractice.IsEnabled = model.QuickStartPractice != ReminderPracticeState.Open;
+        }
+
+        private void WelcomePractice_Click(object sender, RoutedEventArgs e)
+        {
+            if (DataContext is OptionsViewModel model) model.TryPracticeReminder();
+            RefreshWelcomeFeedback();
+        }
+
+        private void WelcomeSettings_Click(object sender, RoutedEventArgs e) => CloseWelcome(openSettings: true);
+
+        private void WelcomeSkip_Click(object sender, RoutedEventArgs e) => CloseWelcome(openSettings: false);
+
+        private void CloseWelcome(bool openSettings)
+        {
+            if (DataContext is OptionsViewModel model) model.CompleteQuickStart();
+            quickStartTimer.Stop();
+            WelcomePreview.Source = null;
+            WelcomeView.Visibility = Visibility.Collapsed;
+            Sections.Visibility = Visibility.Visible;
+            if (openSettings) Sections.SelectedIndex = 0;
+            else if (welcomeAtLaunch) Close();
         }
 
         private void ChooseSound_Click(object sender, RoutedEventArgs e)

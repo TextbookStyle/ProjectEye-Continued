@@ -1,8 +1,10 @@
 using ProjectEye.Core;
+using Project1.UI.Cores;
 using ProjectEye.ViewModels;
 using System;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Documents;
 using System.Windows.Threading;
 
 namespace ProjectEye.Views
@@ -21,6 +23,31 @@ namespace ProjectEye.Views
         {
             InitializeComponent();
             SizeChanged += (sender, args) => Position();
+        }
+
+        internal static FrameworkElement CreatePreview()
+        {
+            var sample = new CompactTipWindow();
+            var card = (Border)sample.Content;
+            sample.WaitingLabel.Visibility = Visibility.Collapsed;
+            sample.CountdownLabel.Visibility = Visibility.Collapsed;
+            sample.ChoiceButtons.Visibility = Visibility.Visible;
+            sample.Content = null;
+            sample.Close();
+
+            card.Width = 330;
+            card.HorizontalAlignment = HorizontalAlignment.Right;
+            card.VerticalAlignment = VerticalAlignment.Bottom;
+            card.Margin = new Thickness(0, 0, 14, 14);
+            card.SetResourceReference(Border.BackgroundProperty, "SettingsCardBrush");
+            card.SetResourceReference(TextElement.ForegroundProperty, "FontBrush");
+            card.SetResourceReference(TextElement.FontFamilyProperty, SystemFonts.MessageFontFamilyKey);
+            card.SetResourceReference(LanguageProperty, UIDefaultSetting.LanguageResourceKey);
+
+            var desktop = new Grid { Width = 640, Height = 320 };
+            desktop.SetResourceReference(Panel.BackgroundProperty, "SettingsBackgroundBrush");
+            desktop.Children.Add(card);
+            return desktop;
         }
 
         internal void PreparePractice()

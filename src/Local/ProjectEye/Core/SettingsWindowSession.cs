@@ -22,10 +22,12 @@ namespace ProjectEye.Core
         };
 
         private readonly OptionsViewModel m;
+        private readonly bool showWelcome;
 
-        internal SettingsWindowSession(OptionsViewModel model)
+        internal SettingsWindowSession(OptionsViewModel model, bool showWelcome)
         {
             m = model;
+            this.showWelcome = showWelcome;
         }
 
         internal object Handle(JObject request)
@@ -41,7 +43,12 @@ namespace ProjectEye.Core
 
             if (operation == "preview" && page == 2)
             {
-                return new { Preview = RenderPreview() };
+                return new { Preview = EncodePreview(ReminderPreview.Capture(m.ReminderPreview.Content)) };
+            }
+
+            if (operation == "welcomePreview" && page == 0)
+            {
+                return new { Preview = EncodePreview(m.CreateWelcomePreview(ReadBool(request["Value"]))) };
             }
 
             if (operation == "layoutStatus" && page == 2)
@@ -107,17 +114,20 @@ namespace ProjectEye.Core
                 CanRetry = m.HasSaveError,
                 Dark = m.Model.SelectedThemeName == "Dark",
                 Version = m.Model.Version,
-                QuickStart = page == 0 ? new
+                Welcome = page == 0 ? new
                 {
                     Title = Text("QuickStart"),
-                    TimerTitle = Text("QuickStartTimer"),
+                    Heading = Text("WelcomeHeading"),
+                    Purpose = Text("WelcomePurpose"),
+                    SettingsHint = Text("WelcomeSettingsHint"),
+                    PreviewTitle = Text("WelcomePreview"),
                     Practice = Text("QuickStartPractice"),
-                    Hint = Text("QuickStartHint"),
-                    ModeTitle = Text("QuickStartMode"),
                     FullScreen = Text("QuickStartFullScreen"),
                     Compact = Text("QuickStartCompact"),
-                    Finish = Text("QuickStartFinish"),
-                    Expanded = m.ShouldExpandQuickStart,
+                    OpenSettings = Text("WelcomeOpenSettings"),
+                    Skip = Text("WelcomeSkip"),
+                    PreviewUnavailable = Text("WelcomePreviewUnavailable"),
+                    ShowOnLaunch = showWelcome && m.ShouldShowWelcome,
                     Progress = QuickStartProgress()
                 } : null,
                 Play = Text("SettingsPlaySound"),
@@ -136,7 +146,6 @@ namespace ProjectEye.Core
 
         private object QuickStartProgress() => new
         {
-            Status = m.QuickStartStatus,
             State = m.QuickStartPractice.ToString(),
             Feedback = m.QuickStartFeedback
         };
@@ -298,18 +307,9 @@ namespace ProjectEye.Core
             }
         }
 
-        private string RenderPreview()
+        private static string EncodePreview(BitmapSource bitmap)
         {
-            var content = m.ReminderPreview.Content;
-            if (content == null || content.Width <= 0 || content.Height <= 0) return null;
-            var size = new Size(content.Width, content.Height);
-            content.Measure(size);
-            content.Arrange(new Rect(size));
-            double scale = Math.Min(1, 900 / size.Width);
-            int width = Math.Max(1, (int)Math.Round(size.Width * scale));
-            int height = Math.Max(1, (int)Math.Round(size.Height * scale));
-            var bitmap = new RenderTargetBitmap(width, height, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
-            bitmap.Render(content);
+            if (bitmap == null) return null;
             var encoder = new PngBitmapEncoder();
             encoder.Frames.Add(BitmapFrame.Create(bitmap));
             using (var stream = new MemoryStream())
