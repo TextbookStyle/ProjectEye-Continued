@@ -430,4 +430,13 @@
     <sys:String x:Key="Lang_StatsRestSuggestion">休息時，試著看向遠方，讓眼睛暫時離開螢幕。</sys:String>
     <sys:String x:Key="Lang_StatsRecordingOff">資料記錄已關閉。您仍可查看歷史記錄，也可在「一般」中重新開啟。</sys:String>
     <sys:String x:Key="Lang_StatsHighest">單日最高</sys:String>
+    <sys:String x:Key="Lang_StatsDailyLongest">每日最長連續用眼</sys:String>
+    <sys:String x:Key="Lang_StatsCompletedBreaks">完成休息</sys:String>
+    <sys:String x:Key="Lang_StatsBreakCount">{0} 次</sys:String>
+    <sys:String x:Key="Lang_StatsDayBreaks">休息 {0}</sys:String>
+    <sys:String x:Key="Lang_StatsCurrentInterval">目前提醒間隔</sys:String>
+    <sys:String x:Key="Lang_StatsNoRecord">未記錄</sys:String>
+    <sys:String x:Key="Lang_StatsSummary">期間摘要</sys:String>
+    <sys:String x:Key="Lang_StatsOtherTrends">其他指標趨勢</sys:String>
+    <sys:String x:Key="Lang_StatsNextBreak">下次收到提醒時，試著留出一次完整休息的時間。</sys:String>
 </ResourceDictionary>

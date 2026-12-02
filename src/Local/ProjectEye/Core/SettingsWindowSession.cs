@@ -389,18 +389,24 @@ namespace ProjectEye.Core
             var samples = rows.SelectMany(group => group).Sum(row => (long)row.CompletedIntervals);
             var sampleSeconds = rows.SelectMany(group => group).Sum(row => (long)row.CompletedIntervalSeconds);
             var names = new[] { "StatsEyeTime", "StatsBreakTime", "StatsSkipCount", "StatsRounds" }.Select(Text).ToArray();
-            var days = dates.Select((date, index) => new
+            var days = dates.Select((date, index) =>
             {
-                Date = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                Label = date.ToString(statisticsMonth ? "%d" : "ddd", culture),
-                Detail = date.ToString("D", culture),
-                Today = date == today,
-                Future = date > today,
-                Values = metrics[index],
-                Amounts = metrics[index].Select((value, metric) => Format(value, metric)).ToArray(),
-                Longest = DurationOrEmpty(rows[date].Select(row => row.LongestSessionSeconds).FirstOrDefault()),
-                Average = rows[date].FirstOrDefault() is Core.Models.Statistic.StatisticModel item && item.CompletedIntervals > 0
-                    ? DurationOrEmpty((double)item.CompletedIntervalSeconds / item.CompletedIntervals) : "—"
+                var eye = rows[date].FirstOrDefault();
+                return new
+                {
+                    Date = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                    Label = date.ToString(statisticsMonth ? "%d" : "ddd", culture),
+                    Detail = date.ToString("D", culture),
+                    Today = date == today,
+                    Future = date > today,
+                    Values = metrics[index],
+                    Amounts = metrics[index].Select((value, metric) => Format(value, metric)).ToArray(),
+                    LongestSeconds = eye?.LongestSessionSeconds ?? 0,
+                    CompletedBreaks = eye?.CompletedIntervals ?? 0,
+                    Longest = DurationOrEmpty(eye?.LongestSessionSeconds ?? 0),
+                    Average = eye != null && eye.CompletedIntervals > 0
+                        ? DurationOrEmpty((double)eye.CompletedIntervalSeconds / eye.CompletedIntervals) : "—"
+                };
             }).ToArray();
             return new
             {
@@ -416,13 +422,15 @@ namespace ProjectEye.Core
                 Totals = names.Select((name, index) => Format(metrics.Sum(day => day[index]), index)),
                 Longest = DurationOrEmpty(longest),
                 Average = samples == 0 ? "—" : DurationOrEmpty((double)sampleSeconds / samples),
-                Insight = samples > 0
-                    ? string.Format(culture, Text("StatsBreakInsight"), samples)
-                    : Text("StatsRestSuggestion"),
+                Insight = samples > 0 ? Text("StatsNextBreak") : Text("StatsRestSuggestion"),
                 Recording = m.Model.Data.General.Data,
+                ReminderMinutes = m.Model.Data.General.WarnTime,
+                CompletedBreaks = samples,
                 Labels = new[] { "StatsWeek", "StatsMonth", "StatsPrevious", "StatsNext", "StatsCurrent",
-                    "StatsLongest", "StatsAverage", "StatsTimingHint", "StatsEmpty", "StatsTrend", "StatsMetric",
-                    "StatsRecordingOff", "StatsHighest", "today" }.ToDictionary(key => key, Text)
+                    "StatsLongest", "StatsAverage", "StatsTimingHint", "StatsEmpty", "StatsRecordingOff", "today",
+                    "StatsDailyLongest", "StatsCompletedBreaks", "StatsBreakCount", "StatsDayBreaks", "StatsCurrentInterval",
+                    "StatsNoRecord", "StatsSummary", "StatsOtherTrends", "StatsMetric", "StatsHighest",
+                    "SettingsMinuteUnit", "Seconds_n" }.ToDictionary(key => key, Text)
             };
         }
 

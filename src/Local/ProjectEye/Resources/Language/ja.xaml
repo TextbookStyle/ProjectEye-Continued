@@ -430,4 +430,13 @@
     <sys:String x:Key="Lang_StatsRestSuggestion">次の休憩では、画面から目を離して少し遠くを見てみましょう。</sys:String>
     <sys:String x:Key="Lang_StatsRecordingOff">記録はオフです。過去の記録は確認でき、「一般」から記録を再開できます。</sys:String>
     <sys:String x:Key="Lang_StatsHighest">1日の最大値</sys:String>
+    <sys:String x:Key="Lang_StatsDailyLongest">日ごとの最長連続画面利用時間</sys:String>
+    <sys:String x:Key="Lang_StatsCompletedBreaks">完了した休憩</sys:String>
+    <sys:String x:Key="Lang_StatsBreakCount">{0} 回</sys:String>
+    <sys:String x:Key="Lang_StatsDayBreaks">休憩 {0}</sys:String>
+    <sys:String x:Key="Lang_StatsCurrentInterval">現在の通知間隔</sys:String>
+    <sys:String x:Key="Lang_StatsNoRecord">記録なし</sys:String>
+    <sys:String x:Key="Lang_StatsSummary">期間の集計</sys:String>
+    <sys:String x:Key="Lang_StatsOtherTrends">ほかの指標の推移</sys:String>
+    <sys:String x:Key="Lang_StatsNextBreak">次の通知が来たら、休憩が終わるまで画面から目を離してみましょう。</sys:String>
 </ResourceDictionary>

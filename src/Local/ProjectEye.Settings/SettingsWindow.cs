@@ -770,6 +770,7 @@ public sealed partial class SettingsWindow : Window
         status.Severity = InfoBarSeverity.Error;
         status.Message = "Project Eye · Settings connection closed / 设置连接已断开";
         status.IsOpen = true;
+        statisticsBackdrop.Visibility = Visibility.Collapsed;
         previewImage = null;
         nextDay = null;
         editorCommits.Clear();
@@ -832,6 +833,7 @@ public sealed partial class SettingsWindow : Window
         editorCommits.Clear();
         fieldControls.Clear();
         pageBody.Children.Clear();
+        statisticsBackdrop.Visibility = snapshot.Statistics == null ? Visibility.Collapsed : Visibility.Visible;
         pageBody.Children.Add(new TextBlock
         {
             Text = snapshot.Pages[snapshot.Page], FontSize = 32,

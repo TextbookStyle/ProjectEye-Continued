@@ -30,6 +30,7 @@
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
+                <Border x:Name="statisticsBackdrop" Grid.RowSpan="2" IsHitTestVisible="False" Visibility="Collapsed" />
                 <InfoBar x:Name="status" IsClosable="True" Margin="22,8,22,0" />
                 <ScrollViewer x:Name="scroll" Grid.Row="1"
                               HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled"

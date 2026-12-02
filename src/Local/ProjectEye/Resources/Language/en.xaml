@@ -425,4 +425,13 @@
     <sys:String x:Key="Lang_StatsRestSuggestion">During your next break, try looking at something in the distance for a moment.</sys:String>
     <sys:String x:Key="Lang_StatsRecordingOff">Recording is off. You can still view past records and turn recording back on in General.</sys:String>
     <sys:String x:Key="Lang_StatsHighest">Daily high</sys:String>
+    <sys:String x:Key="Lang_StatsDailyLongest">Longest screen session each day</sys:String>
+    <sys:String x:Key="Lang_StatsCompletedBreaks">Completed breaks</sys:String>
+    <sys:String x:Key="Lang_StatsBreakCount">{0}</sys:String>
+    <sys:String x:Key="Lang_StatsDayBreaks">{0} breaks</sys:String>
+    <sys:String x:Key="Lang_StatsCurrentInterval">Current reminder interval</sys:String>
+    <sys:String x:Key="Lang_StatsNoRecord">No record</sys:String>
+    <sys:String x:Key="Lang_StatsSummary">Period summary</sys:String>
+    <sys:String x:Key="Lang_StatsOtherTrends">Other trends</sys:String>
+    <sys:String x:Key="Lang_StatsNextBreak">When the next reminder appears, try taking the full break.</sys:String>
 </ResourceDictionary>

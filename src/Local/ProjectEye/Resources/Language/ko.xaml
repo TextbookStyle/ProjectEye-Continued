@@ -430,4 +430,13 @@
     <sys:String x:Key="Lang_StatsRestSuggestion">다음 휴식에는 잠시 화면에서 눈을 떼고 먼 곳을 바라보세요.</sys:String>
     <sys:String x:Key="Lang_StatsRecordingOff">기록이 꺼져 있습니다. 이전 기록은 볼 수 있으며 ‘일반’에서 기록을 다시 켤 수 있습니다.</sys:String>
     <sys:String x:Key="Lang_StatsHighest">일일 최댓값</sys:String>
+    <sys:String x:Key="Lang_StatsDailyLongest">일별 최장 연속 화면 사용 시간</sys:String>
+    <sys:String x:Key="Lang_StatsCompletedBreaks">완료한 휴식</sys:String>
+    <sys:String x:Key="Lang_StatsBreakCount">{0}회</sys:String>
+    <sys:String x:Key="Lang_StatsDayBreaks">휴식 {0}</sys:String>
+    <sys:String x:Key="Lang_StatsCurrentInterval">현재 알림 간격</sys:String>
+    <sys:String x:Key="Lang_StatsNoRecord">기록 없음</sys:String>
+    <sys:String x:Key="Lang_StatsSummary">기간 요약</sys:String>
+    <sys:String x:Key="Lang_StatsOtherTrends">다른 지표 추이</sys:String>
+    <sys:String x:Key="Lang_StatsNextBreak">다음 알림이 뜨면 정해진 휴식 시간을 끝까지 가져 보세요.</sys:String>
 </ResourceDictionary>

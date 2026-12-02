@@ -84,10 +84,10 @@ internal sealed class SettingsSnapshot
 
 internal sealed record StatisticsSnapshot(bool Month, string Title, bool CanNext, bool CanPrevious, int Offset,
     string[] Weekdays, StatisticsDay[] Days, string[] Metrics, string[] Totals, string Longest, string Average,
-    string Insight, bool Recording, Dictionary<string, string> Labels);
+    string Insight, bool Recording, int ReminderMinutes, long CompletedBreaks, Dictionary<string, string> Labels);
 
 internal sealed record StatisticsDay(string Date, string Label, string Detail, bool Today, bool Future,
-    double[] Values, string[] Amounts, string Longest, string Average);
+    double[] Values, string[] Amounts, int LongestSeconds, int CompletedBreaks, string Longest, string Average);
 
 internal sealed record WelcomeInfo(string Title, string Heading, string Purpose, string Example, string SettingsHint,
     string PreviewTitle, string Practice, string FullScreen, string Compact, string Confirm,
