@@ -4,7 +4,6 @@ using ProjectEye.Models;
 using ProjectEye.ViewModels;
 using ProjectEye.Core.Service;
 using ProjectEye.Core.Models.Statistic;
-using ProjectEye.Database;
 using ProjectEye.Views;
 using System;
 using System.Collections.Generic;
@@ -29,7 +28,6 @@ namespace ProjectEye.Core
 
         private readonly OptionsViewModel m;
         private readonly bool showWelcome;
-        private bool statisticsMonth;
         private DateTime statisticsDate = DateTime.Today;
 
         internal SettingsWindowSession(OptionsViewModel model, bool showWelcome)
@@ -67,14 +65,15 @@ namespace ProjectEye.Core
             if (page == StatisticsPage && operation == "statisticsTimeline")
                 return new { Timeline = BuildTimeline(ReadText(request["Value"])) };
 
+            if (page == StatisticsPage && operation == "statisticsSelectDate")
+                statisticsDate = ParseStatisticsDate(ReadText(request["Value"]));
+
             string error = null;
             string notice = null;
             if (page == StatisticsPage && operation == "statisticsPeriod")
             {
                 switch (ReadText(request["Value"]))
                 {
-                    case "week": statisticsMonth = false; statisticsDate = DateTime.Today; break;
-                    case "month": statisticsMonth = true; statisticsDate = DateTime.Today; break;
                     case "today": statisticsDate = DateTime.Today; break;
                     case "previous": ShiftStatisticsPeriod(-1); break;
                     case "next": ShiftStatisticsPeriod(1); break;
@@ -114,7 +113,7 @@ namespace ProjectEye.Core
                 if (!m.CompleteQuickStart()) error = m.SaveError;
             }
             else if (operation != "load" && !(page == 2 && operation == "refreshLayout") &&
-                !(page == StatisticsPage && operation == "statisticsPeriod"))
+                !(page == StatisticsPage && (operation == "statisticsPeriod" || operation == "statisticsSelectDate")))
             {
                 throw new ArgumentException("Unknown settings operation.");
             }
@@ -305,9 +304,6 @@ namespace ProjectEye.Core
                         yield return ActionField("layout", fullscreen, "SettingsEditLayout", "SettingsEditLayout",
                             () => m.openWindowCommand.Execute("TipViewDesignWindow"));
                     }
-                    yield return FileField("workImage", "SettingsAppearanceImages", "SettingsWorkImage", m.WorkIllustration, false);
-                    yield return FileField("restImage", "SettingsAppearanceImages", "SettingsRestImage", m.RestIllustration, false);
-                    yield return FileField("skipImage", "SettingsAppearanceImages", "SettingsSkipImage", m.SkipIllustration, false);
                     break;
                 case 3:
                     yield return Shortcut("startShortcut", "SettingsResetShortcut", data.KeyboardShortcuts.Reset, x => data.KeyboardShortcuts.Reset = x);
@@ -319,15 +315,6 @@ namespace ProjectEye.Core
                     yield return ChoiceField("language", "SettingsSystem", "Language", o.SelectedLanguage?.Value,
                         o.Languages.Select(x => new Choice(x.Value, x.DisplayName)), x => o.SelectedLanguage = o.Languages.Single(item => item.Value == x));
                     yield return ActionField("desktopShortcut", "SettingsSystem", "SettingsDesktopShortcut", "SettingsCreateShortcut", () => m.inkCommand.Execute(null));
-                    break;
-                case StatisticsPage:
-                    if (statisticsMonth)
-                    {
-                        yield return ActionField("exportStatistics", "Statistics", "ExportMonthData", "ExportMonthData",
-                            () => ExportStatistics(false));
-                        yield return ActionField("exportStatisticsImage", "Statistics", "StatsExportImage", "StatsExportImage",
-                            () => ExportStatistics(true));
-                    }
                     break;
                 case 6:
                     yield return new Field { Id = "version", Group = Text("SettingsVersion"), Title = Text("Version"), Kind = "label", Value = o.Version };
@@ -343,27 +330,39 @@ namespace ProjectEye.Core
 
         private void ShiftStatisticsPeriod(int direction)
         {
-            var start = StartOfStatisticsPeriod(statisticsDate, statisticsMonth);
+            var start = StartOfStatisticsWeek(statisticsDate);
             var today = DateTime.Today;
-            if (direction > 0 && start >= StartOfStatisticsPeriod(today, statisticsMonth)) return;
-            if (direction < 0 && !CanGoBack(start, statisticsMonth)) return;
-            statisticsDate = statisticsMonth ? start.AddMonths(direction) : start.AddDays(7 * direction);
+            if (direction > 0 && start >= StartOfStatisticsWeek(today)) return;
+            if (direction < 0 && start < StartOfStatisticsWeek(FirstStatisticsDate).AddDays(7)) return;
+            var date = statisticsDate.AddDays(7 * direction);
+            statisticsDate = date > today ? today : date < FirstStatisticsDate ? FirstStatisticsDate : date;
         }
 
-        internal static DateTime StartOfStatisticsPeriod(DateTime date, bool month) => month
-            ? new DateTime(date.Year, date.Month, 1)
-            : date.Date.AddDays(-((int)date.DayOfWeek + 6) % 7);
+        internal static readonly DateTime FirstStatisticsDate = new DateTime(1900, 1, 1);
 
-        private static bool CanGoBack(DateTime start, bool month) => month
-            ? start > DateTime.MinValue : start >= DateTime.MinValue.AddDays(7);
+        internal static DateTime StartOfStatisticsWeek(DateTime date) =>
+            date.Date.AddDays(-((int)date.DayOfWeek + 6) % 7);
 
-        private void ExportStatistics(bool image)
+        private static DateTime ParseStatisticsDate(string value)
         {
-            var viewModel = (StatisticViewModel)WindowManager.GetCreateViewModel("StatisticWindow");
-            viewModel.Data.Year = statisticsDate.Year;
-            viewModel.Data.Month = statisticsDate.Month;
-            viewModel.RefreshData();
-            (image ? viewModel.GenerateMonthlyDataImgCommand : viewModel.exportDataCommand).Execute(null);
+            if (!DateTime.TryParseExact(value, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+                || date < FirstStatisticsDate || date > DateTime.Today)
+                throw new ArgumentException("Unknown statistics date.");
+            return date;
+        }
+
+        internal static string FormatStatisticsDuration(TimeSpan length)
+        {
+            var duration = TimeSpan.FromSeconds(Math.Round(length.TotalSeconds));
+            string Unit(int value, string key) => value + " " + Text(key);
+            if (duration.TotalHours >= 1)
+            {
+                string hours = Unit((int)duration.TotalHours, "Hours_n");
+                return duration.Minutes == 0 ? hours : hours + " " + Unit(duration.Minutes, "Minutes_n");
+            }
+            if (duration.Minutes == 0 && duration.Seconds > 0) return Unit(duration.Seconds, "Seconds_n");
+            string minutes = Unit(duration.Minutes, "Minutes_n");
+            return duration.Seconds == 0 ? minutes : minutes + " " + Unit(duration.Seconds, "Seconds_n");
         }
 
         private static CultureInfo StatisticsCulture => CultureInfo.GetCultureInfo(
@@ -375,15 +374,11 @@ namespace ProjectEye.Core
 
         private static object BuildTimeline(string dateKey)
         {
-            if (!DateTime.TryParseExact(dateKey, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
-                || date > DateTime.Today)
-                throw new ArgumentException("Unknown timeline date.");
-
+            var date = ParseStatisticsDate(dateKey);
             var culture = StatisticsCulture;
             var start = new DateTimeOffset(date.ToUniversalTime());
             var end = new DateTimeOffset(date.AddDays(1).ToUniversalTime());
             var slices = StatisticsService.ReadTimeline(date);
-            string Duration(TimeSpan length) => StatisticsDurationConverter.FormatDuration(length.TotalMinutes, "minutes");
             string Clock(DateTimeOffset time) => time.ToLocalTime().ToString("t", culture);
             var longest = slices.Where(slice => slice.Kind == EyeSegmentKind.Screen)
                 .Select(slice => slice.End - slice.Start).DefaultIfEmpty().Max();
@@ -398,7 +393,7 @@ namespace ProjectEye.Core
                     End = (int)Math.Ceiling((slice.End - start).TotalSeconds),
                     Kind = slice.Kind.ToString(),
                     slice.Active,
-                    Label = Clock(slice.Start) + " – " + endLabel + " · " + state + " · " + Duration(slice.End - slice.Start)
+                    Label = Clock(slice.Start) + " – " + endLabel + " · " + state + " · " + FormatStatisticsDuration(slice.End - slice.Start)
                 };
             }).ToArray();
             int from = segments.Length == 0 ? 0 : segments.Min(segment => segment.Start) / 3600 * 3600;
@@ -420,47 +415,28 @@ namespace ProjectEye.Core
             {
                 Date = dateKey, From = from, To = to, Ticks = ticks, Segments = segments,
                 Completed = slices.Count(slice => slice.CompletedHere),
-                Longest = longest == TimeSpan.Zero ? "—" : Duration(longest)
+                Longest = longest == TimeSpan.Zero ? "—" : FormatStatisticsDuration(longest)
             };
         }
 
         private object BuildStatistics()
         {
             var culture = StatisticsCulture;
-            var start = StartOfStatisticsPeriod(statisticsDate, statisticsMonth);
-            var end = statisticsMonth ? start.AddMonths(1) : start.AddDays(7);
+            var start = StartOfStatisticsWeek(statisticsDate);
+            var end = start.AddDays(7);
             var today = DateTime.Today;
             var rows = StatisticsService.ReadDashboard(start, end).ToLookup(row => row.Date);
-            var tomatoes = StatisticContext.ReadRows(db =>
-                db.Tomatos.Where(row => row.Date >= start && row.Date < end).ToList()).ToLookup(row => row.Date);
-            var dates = Enumerable.Range(0, (end - start).Days).Select(index => start.AddDays(index)).ToArray();
-            var metrics = dates.Select(date =>
-            {
-                var eye = rows[date].FirstOrDefault();
-                var tomato = tomatoes[date].FirstOrDefault();
-                return new[] { (eye?.WorkingTime ?? 0) * 3600, (eye?.ResetTime ?? 0) * 60,
-                    (double)(eye?.SkipCount ?? 0), (double)(tomato?.TomatoCount ?? 0) };
-            }).ToArray();
-            string Format(double value, int metric) => metric < 2
-                ? StatisticsDurationConverter.FormatDuration(value / 60, "minutes")
-                : value.ToString("0", culture);
-            string DurationOrEmpty(double seconds) => seconds > 0 ? Format(seconds, 0) : "—";
-            var longest = rows.SelectMany(group => group).Select(row => row.LongestSessionSeconds).DefaultIfEmpty().Max();
-            var samples = rows.SelectMany(group => group).Sum(row => (long)row.CompletedIntervals);
-            var sampleSeconds = rows.SelectMany(group => group).Sum(row => (long)row.CompletedIntervalSeconds);
-            var names = new[] { "StatsEyeTime", "StatsBreakTime", "StatsSkipCount", "StatsRounds" }.Select(Text).ToArray();
-            var days = dates.Select((date, index) =>
+            string DurationOrEmpty(double seconds) => seconds > 0 ? FormatStatisticsDuration(TimeSpan.FromSeconds(seconds)) : "—";
+            var days = Enumerable.Range(0, 7).Select(index => start.AddDays(index)).Select(date =>
             {
                 var eye = rows[date].FirstOrDefault();
                 return new
                 {
                     Date = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                    Label = date.ToString(statisticsMonth ? "%d" : "ddd", culture),
+                    Label = date.ToString("ddd", culture),
                     Detail = date.ToString("D", culture),
                     Today = date == today,
                     Future = date > today,
-                    Values = metrics[index],
-                    Amounts = metrics[index].Select((value, metric) => Format(value, metric)).ToArray(),
                     LongestSeconds = eye?.LongestSessionSeconds ?? 0,
                     CompletedBreaks = eye?.CompletedIntervals ?? 0,
                     Longest = DurationOrEmpty(eye?.LongestSessionSeconds ?? 0),
@@ -470,26 +446,17 @@ namespace ProjectEye.Core
             }).ToArray();
             return new
             {
-                Month = statisticsMonth,
-                Title = statisticsMonth ? start.ToString("Y", culture)
-                    : start.ToString("d", culture) + " – " + end.AddDays(-1).ToString("d", culture),
-                CanNext = start < StartOfStatisticsPeriod(today, statisticsMonth),
-                CanPrevious = CanGoBack(start, statisticsMonth),
-                Offset = ((int)start.DayOfWeek + 6) % 7,
-                Weekdays = Enumerable.Range(1, 7).Select(i => culture.DateTimeFormat.GetAbbreviatedDayName((DayOfWeek)(i % 7))),
+                Title = start.ToString("d", culture) + " – " + end.AddDays(-1).ToString("d", culture),
+                SelectedDate = statisticsDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                CanNext = start < StartOfStatisticsWeek(today),
+                CanPrevious = start > StartOfStatisticsWeek(FirstStatisticsDate),
                 Days = days,
-                Metrics = names,
-                Totals = names.Select((name, index) => Format(metrics.Sum(day => day[index]), index)),
-                Longest = DurationOrEmpty(longest),
-                Average = samples == 0 ? "—" : DurationOrEmpty((double)sampleSeconds / samples),
-                Insight = samples > 0 ? Text("StatsNextBreak") : Text("StatsRestSuggestion"),
                 Recording = m.Model.Data.General.Data,
                 ReminderMinutes = m.Model.Data.General.WarnTime,
-                CompletedBreaks = samples,
-                Labels = new[] { "StatsWeek", "StatsMonth", "StatsPrevious", "StatsNext", "StatsCurrent",
-                    "StatsLongest", "StatsAverage", "StatsTimingHint", "StatsEmpty", "StatsRecordingOff", "today",
-                    "StatsDailyLongest", "StatsCompletedBreaks", "StatsBreakCount", "StatsDayBreaks", "StatsCurrentInterval",
-                    "StatsNoRecord", "StatsSummary", "StatsOtherTrends", "StatsMetric", "StatsHighest",
+                CompletedBreaks = rows.SelectMany(group => group).Sum(row => (long)row.CompletedIntervals),
+                Labels = new[] { "StatsWeek", "StatsPrevious", "StatsNext", "StatsCurrent", "StatsCalendarDate",
+                    "StatsLongest", "StatsAverage", "StatsEmpty", "StatsRecordingOff", "today", "StatsDailyLongest",
+                    "StatsCompletedBreaks", "StatsBreakCount", "StatsDayBreaks", "StatsCurrentInterval",
                     "SettingsMinuteUnit", "Seconds_n", "StatsTimelineTitle", "StatsTimelineEmpty", "StatsTimelineRefresh",
                     "StatsTimelineDetails", "StatsTimelineLoading", "StatsTimelineUnavailable", "StatsSegmentScreen",
                     "StatsSegmentCompletedRest", "StatsSegmentInterruptedRest", "StatsSegmentRest" }.ToDictionary(key => key, Text)

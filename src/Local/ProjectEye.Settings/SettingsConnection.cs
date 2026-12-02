@@ -83,12 +83,11 @@ internal sealed class SettingsSnapshot
     public string ShortcutPrompt { get; set; } = "";
 }
 
-internal sealed record StatisticsSnapshot(bool Month, string Title, bool CanNext, bool CanPrevious, int Offset,
-    string[] Weekdays, StatisticsDay[] Days, string[] Metrics, string[] Totals, string Longest, string Average,
-    string Insight, bool Recording, int ReminderMinutes, long CompletedBreaks, Dictionary<string, string> Labels);
+internal sealed record StatisticsSnapshot(string Title, string SelectedDate, bool CanNext, bool CanPrevious,
+    StatisticsDay[] Days, bool Recording, int ReminderMinutes, long CompletedBreaks, Dictionary<string, string> Labels);
 
 internal sealed record StatisticsDay(string Date, string Label, string Detail, bool Today, bool Future,
-    double[] Values, string[] Amounts, int LongestSeconds, int CompletedBreaks, string Longest, string Average);
+    int LongestSeconds, int CompletedBreaks, string Longest, string Average);
 
 internal sealed record TimelineSnapshot(string Date, int From, int To, int Completed, string Longest,
     TimelineTick[] Ticks, TimelineSegment[] Segments);

@@ -1,6 +1,8 @@
 using Microsoft.Win32;
 using Project1.UI.Controls;
+using Project1.UI.Cores;
 using ProjectEye.Core;
+using ProjectEye.Core.Service;
 using ProjectEye.Models;
 using ProjectEye.ViewModels;
 using System;
@@ -9,6 +11,7 @@ using System.ComponentModel;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
 
@@ -26,7 +29,36 @@ namespace ProjectEye.Views
             InitializeComponent();
             SettingsRoot.SizeChanged += (sender, args) => ArrangeWelcome();
             quickStartTimer.Tick += (sender, args) => RefreshWelcomeFeedback();
-            Closed += (sender, args) => quickStartTimer.Stop();
+            var theme = (ThemeService)WindowManager.serviceCollection.GetInstance(typeof(ThemeService).FullName);
+            theme.OnChangedTheme += RefreshSettingsPalette;
+            SystemParameters.StaticPropertyChanged += HighContrastChanged;
+            RefreshSettingsPalette(null, UIDefaultSetting.DefaultThemeName);
+            Closed += (sender, args) =>
+            {
+                quickStartTimer.Stop();
+                theme.OnChangedTheme -= RefreshSettingsPalette;
+                SystemParameters.StaticPropertyChanged -= HighContrastChanged;
+            };
+        }
+
+        private void HighContrastChanged(object sender, PropertyChangedEventArgs e)
+        {
+            if (e.PropertyName == nameof(SystemParameters.HighContrast))
+                RefreshSettingsPalette(null, UIDefaultSetting.DefaultThemeName);
+        }
+
+        private void RefreshSettingsPalette(string previous, string theme)
+        {
+            if (theme == "Dark" && !SystemParameters.HighContrast)
+            {
+                Resources["ThemeBrush"] = new SolidColorBrush(Color.FromRgb(0x83, 0xCA, 0xF0));
+                Resources["FontBrush"] = new SolidColorBrush(Color.FromRgb(0xF0, 0xF4, 0xF7));
+            }
+            else
+            {
+                Resources.Remove("ThemeBrush");
+                Resources.Remove("FontBrush");
+            }
         }
 
         internal void OpenWelcome(bool firstLaunch = true)

@@ -1,338 +1,85 @@
 <UserControl x:Class="ProjectEye.Views.StatisticsView"
-        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:local="clr-namespace:ProjectEye.Views"
-        xmlns:date="clr-namespace:Project1.UI.Controls.DatePicker;assembly=Project1.UI"
-        xmlns:core="clr-namespace:Project1.UI.Cores;assembly=Project1.UI"
-        Background="{DynamicResource StatsBackground}" Foreground="{DynamicResource StatsText}"
-        FontFamily="{DynamicResource {x:Static SystemFonts.MessageFontFamilyKey}}" FontSize="14"
-        Language="{DynamicResource {x:Static core:UIDefaultSetting.LanguageResourceKey}}"
-        UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display">
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             Background="{DynamicResource StatsBackground}" Foreground="{DynamicResource StatsText}"
+             UseLayoutRounding="True" SnapsToDevicePixels="True">
     <UserControl.Resources>
-        <BooleanToVisibilityConverter x:Key="BooleanVisibility"/>
-        <local:StatisticsDurationConverter x:Key="Duration"/>
-        <local:StatisticsRowsConverter x:Key="Rows"/>
-
-        <Style x:Key="Card" TargetType="Border">
-            <Setter Property="CornerRadius" Value="6"/>
-            <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="BorderBrush" Value="{DynamicResource StatsBorder}"/>
-            <Setter Property="Background" Value="{DynamicResource StatsCard}"/>
-            <Setter Property="Padding" Value="16,12"/>
-        </Style>
-        <Style x:Key="MetricCard" TargetType="Border" BasedOn="{StaticResource Card}">
-            <Setter Property="Margin" Value="0,0,8,0"/>
-            <Setter Property="MinHeight" Value="86"/>
-        </Style>
-        <Style x:Key="MetricLabel" TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource StatsSecondary}"/>
-            <Setter Property="TextWrapping" Value="Wrap"/>
-        </Style>
-        <Style x:Key="MetricValue" TargetType="TextBlock">
-            <Setter Property="FontSize" Value="26"/>
-            <Setter Property="FontWeight" Value="SemiBold"/>
-            <Setter Property="TextWrapping" Value="Wrap"/>
-            <Setter Property="Margin" Value="0,4,0,0"/>
-        </Style>
-        <Style x:Key="Action" TargetType="Button">
-            <Setter Property="Background" Value="{DynamicResource StatsCard}"/>
+        <Style x:Key="StatisticsCard" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource StatsSurface}"/>
             <Setter Property="BorderBrush" Value="{DynamicResource StatsBorder}"/>
             <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="7"/>
+            <Setter Property="Padding" Value="12"/>
+        </Style>
+        <Style x:Key="StatisticsButton" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource StatsHover}"/>
             <Setter Property="Foreground" Value="{DynamicResource StatsText}"/>
-            <Setter Property="Padding" Value="12,7"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="Surface" CornerRadius="4" Background="{TemplateBinding Background}"
-                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
-                            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"
-                                              RecognizesAccessKey="True"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource StatsSelection}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style x:Key="StatsTab" TargetType="TabItem">
-            <Setter Property="Foreground" Value="{DynamicResource StatsText}"/>
-            <Setter Property="Margin" Value="0,0,6,0"/>
-            <Setter Property="Padding" Value="14,8"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="TabItem">
-                        <Border x:Name="Surface" CornerRadius="5" Background="Transparent" Padding="{TemplateBinding Padding}">
-                            <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource StatsSelection}"/>
-                            </Trigger>
-                            <Trigger Property="IsSelected" Value="True">
-                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource StatsSelection}"/>
-                                <Setter Property="FontWeight" Value="SemiBold"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style x:Key="TrendBar" TargetType="ProgressBar">
-            <Setter Property="Focusable" Value="False"/>
-            <Setter Property="IsHitTestVisible" Value="False"/>
-            <Setter Property="Height" Value="8"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ProgressBar">
-                        <Grid>
-                            <Border x:Name="PART_Track" CornerRadius="2" Background="{DynamicResource StatsTrack}"/>
-                            <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="2"
-                                    Background="{DynamicResource StatsAccent}"/>
-                        </Grid>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
-        </Style>
-        <Style x:Key="TrendRows" TargetType="ItemsControl">
-            <Setter Property="ItemTemplate">
-                <Setter.Value>
-                    <DataTemplate>
-                        <Grid Margin="0,4" MinHeight="24">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="100"/>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="138"/>
-                            </Grid.ColumnDefinitions>
-                            <TextBlock x:Name="DayLabel" Text="{Binding Label}" VerticalAlignment="Center"/>
-                            <ProgressBar Grid.Column="1" Style="{StaticResource TrendBar}"
-                                         Maximum="{Binding Maximum}" Value="{Binding Value}" VerticalAlignment="Center"/>
-                            <TextBlock Grid.Column="2" Text="{Binding Amount}" HorizontalAlignment="Right"
-                                       VerticalAlignment="Center" Margin="12,0,0,0"/>
-                        </Grid>
-                        <DataTemplate.Triggers>
-                            <DataTrigger Binding="{Binding IsToday}" Value="True">
-                                <Setter TargetName="DayLabel" Property="FontWeight" Value="SemiBold"/>
-                                <Setter TargetName="DayLabel" Property="Foreground" Value="{DynamicResource StatsAccent}"/>
-                            </DataTrigger>
-                        </DataTemplate.Triggers>
-                    </DataTemplate>
-                </Setter.Value>
-            </Setter>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="ItemsControl">
-                        <Grid>
-                            <ItemsPresenter/>
-                            <TextBlock x:Name="EmptyTrend" Visibility="Collapsed" Margin="0,8"
-                                       Foreground="{DynamicResource StatsSecondary}"
-                                       Text="{DynamicResource Lang_StatsEmpty}" TextWrapping="Wrap"/>
-                        </Grid>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="HasItems" Value="False">
-                                <Setter TargetName="EmptyTrend" Property="Visibility" Value="Visible"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
+            <Setter Property="BorderBrush" Value="{DynamicResource StatsBorder}"/>
+            <Setter Property="Padding" Value="9,5"/>
+            <Setter Property="Margin" Value="0,0,5,0"/>
         </Style>
     </UserControl.Resources>
-
-    <Grid Margin="24,20,24,12" MaxWidth="1000">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
-        <TextBlock Text="{DynamicResource Lang_Statistics}" FontSize="30" FontWeight="SemiBold" Margin="0,0,0,14"/>
-        <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,12"
-                Visibility="{Binding Data.IsShowOnboarding, Converter={StaticResource BooleanVisibility}}">
-            <DockPanel>
-                <Button DockPanel.Dock="Right" Style="{StaticResource Action}" Content="{DynamicResource Lang_StatisticsUnderstood}"
-                        Command="{Binding CloseOnboardingCommand}" Margin="12,0,0,0"/>
-                <TextBlock Text="{DynamicResource Lang_StatisticsRetentionHint}" TextWrapping="Wrap"
-                           VerticalAlignment="Center"/>
-            </DockPanel>
-        </Border>
-        <TabControl x:Name="StatisticsTabs" Grid.Row="2" ItemContainerStyle="{StaticResource StatsTab}">
-            <TabControl.Template>
-                <ControlTemplate TargetType="TabControl">
-                    <Grid>
-                        <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="*"/>
-                        </Grid.RowDefinitions>
-                        <TabPanel IsItemsHost="True" Margin="0,0,0,12"/>
-                        <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Row="1" ContentSource="SelectedContent"/>
-                    </Grid>
-                </ControlTemplate>
-            </TabControl.Template>
-            <TabItem Header="{DynamicResource Lang_Thisweek}">
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="0,0,8,12">
-                        <UniformGrid Columns="3" Margin="0,0,-8,12">
-                            <Border Style="{StaticResource MetricCard}">
-                                <StackPanel>
-                                    <DockPanel>
-                                        <Image DockPanel.Dock="Right" Width="30" Height="28" Margin="6,0,0,0" Source="{Binding Data.WorktimeImageSource}"/>
-                                        <TextBlock Style="{StaticResource MetricLabel}" Text="{DynamicResource Lang_StatsEyeTime}"/>
-                                    </DockPanel>
-                                    <TextBlock x:Name="WeekEyeTotal" Style="{StaticResource MetricValue}"
-                                               Text="{Binding Data.WeekWork, Converter={StaticResource Duration}, ConverterParameter=hours}"/>
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource MetricCard}">
-                                <StackPanel>
-                                    <DockPanel>
-                                        <Image DockPanel.Dock="Right" Width="30" Height="28" Margin="6,0,0,0" Source="{Binding Data.ResttimeImageSource}"/>
-                                        <TextBlock Style="{StaticResource MetricLabel}" Text="{DynamicResource Lang_StatsBreakTime}"/>
-                                    </DockPanel>
-                                    <TextBlock Style="{StaticResource MetricValue}"
-                                               Text="{Binding Data.WeekRest, Converter={StaticResource Duration}, ConverterParameter=minutes}"/>
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource MetricCard}">
-                                <StackPanel>
-                                    <DockPanel>
-                                        <Image DockPanel.Dock="Right" Width="30" Height="28" Margin="6,0,0,0" Source="{Binding Data.SkipImageSource}"/>
-                                        <TextBlock Style="{StaticResource MetricLabel}" Text="{DynamicResource Lang_StatsSkipCount}"/>
-                                    </DockPanel>
-                                    <TextBlock Style="{StaticResource MetricValue}" Text="{Binding Data.WeekSkip}"/>
-                                </StackPanel>
-                            </Border>
-                        </UniformGrid>
-                        <Border Style="{StaticResource Card}">
-                            <StackPanel>
-                                <TextBlock Text="{Binding Data.WeekTiming}" TextWrapping="Wrap" Margin="0,0,0,10"/>
-                                <TextBlock Text="{DynamicResource Lang_StatsTimingHint}" Style="{StaticResource MetricLabel}" Margin="0,0,0,12"/>
-                                <DockPanel Margin="0,0,0,8">
-                                    <ComboBox x:Name="WeekMetric" DockPanel.Dock="Right" SelectedIndex="0" MinWidth="140"
-                                              AutomationProperties.Name="{DynamicResource Lang_StatsMetric}">
-                                        <ComboBoxItem Content="{DynamicResource Lang_StatsEyeTime}"/>
-                                        <ComboBoxItem Content="{DynamicResource Lang_StatsBreakTime}"/>
-                                        <ComboBoxItem Content="{DynamicResource Lang_StatsSkipCount}"/>
-                                    </ComboBox>
-                                    <TextBlock Text="{DynamicResource Lang_StatsTrend}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                </DockPanel>
-                                <ItemsControl x:Name="WeekTrend">
-                                    <ItemsControl.Style>
-                                        <Style TargetType="ItemsControl" BasedOn="{StaticResource TrendRows}">
-                                            <Setter Property="ItemsSource" Value="{Binding Data.WeekWorkData, Converter={StaticResource Rows}, ConverterParameter=hours}"/>
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding SelectedIndex, ElementName=WeekMetric}" Value="1">
-                                                    <Setter Property="ItemsSource" Value="{Binding Data.WeekRestData, Converter={StaticResource Rows}, ConverterParameter=minutes}"/>
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding SelectedIndex, ElementName=WeekMetric}" Value="2">
-                                                    <Setter Property="ItemsSource" Value="{Binding Data.WeekSkipData, Converter={StaticResource Rows}}"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </ItemsControl.Style>
-                                </ItemsControl>
-                            </StackPanel>
-                        </Border>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel Margin="18" MaxWidth="980">
+            <TextBlock Text="{DynamicResource Lang_Statistics}" FontSize="27" FontWeight="SemiBold" Margin="0,0,0,12"/>
+            <Grid x:Name="DaySection" SizeChanged="DaySection_SizeChanged">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition/>
+                    <ColumnDefinition x:Name="CalendarColumn" Width="0"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+                <Border x:Name="TimelineCard" Grid.ColumnSpan="2" Style="{StaticResource StatisticsCard}">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Lang_StatsTimelineTitle}" FontSize="20" FontWeight="SemiBold"/>
+                        <TextBlock x:Name="TimelineDate" Margin="0,4,0,6" TextWrapping="Wrap"/>
+                        <TextBlock x:Name="TimelineSummary" TextWrapping="Wrap"/>
+                        <Canvas x:Name="TimelinePlot" Height="42" Margin="0,8,0,0" SizeChanged="TimelinePlot_SizeChanged"/>
+                        <Expander x:Name="SegmentDetails" Header="{DynamicResource Lang_StatsTimelineDetails}" Margin="0,4,0,8">
+                            <ListBox x:Name="SegmentList" MaxHeight="180" Background="{DynamicResource StatsBackground}"
+                                     Foreground="{DynamicResource StatsText}"/>
+                        </Expander>
+                        <Button Content="{DynamicResource Lang_StatsTimelineRefresh}" Style="{StaticResource StatisticsButton}"
+                                HorizontalAlignment="Left" Click="Refresh_Click"/>
                     </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-            <TabItem Header="{DynamicResource Lang_Monthlyview}">
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="0,0,8,12">
-                        <WrapPanel Margin="0,0,0,12">
-                            <date:DatePicker x:Name="StatisticsMonth" SelectedYear="{Binding Data.Year, Mode=TwoWay}"
-                                             SelectedMonth="{Binding Data.Month, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,8,4"/>
-                            <Button x:Name="ExportStatistics" Style="{StaticResource Action}" Margin="0,0,8,4"
-                                    Content="{DynamicResource Lang_ExportMonthData}" Command="{Binding exportDataCommand}"/>
-                            <Button x:Name="ExportStatisticsImage" Style="{StaticResource Action}" Margin="0,0,0,4"
-                                    Content="{DynamicResource Lang_StatsExportImage}" Command="{Binding GenerateMonthlyDataImgCommand}"/>
-                        </WrapPanel>
-                        <UniformGrid Columns="4" Margin="0,0,-8,12">
-                            <Border Style="{StaticResource MetricCard}">
-                                <StackPanel>
-                                    <TextBlock Style="{StaticResource MetricLabel}" Text="{DynamicResource Lang_StatsEyeTime}"/>
-                                    <TextBlock Style="{StaticResource MetricValue}"
-                                               Text="{Binding Data.MonthWork, Converter={StaticResource Duration}, ConverterParameter=hours}"/>
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource MetricCard}">
-                                <StackPanel>
-                                    <TextBlock Style="{StaticResource MetricLabel}" Text="{DynamicResource Lang_StatsBreakTime}"/>
-                                    <TextBlock Style="{StaticResource MetricValue}"
-                                               Text="{Binding Data.MonthRest, Converter={StaticResource Duration}, ConverterParameter=minutes}"/>
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource MetricCard}">
-                                <StackPanel>
-                                    <TextBlock Style="{StaticResource MetricLabel}" Text="{DynamicResource Lang_StatsSkipCount}"/>
-                                    <TextBlock Style="{StaticResource MetricValue}" Text="{Binding Data.MonthSkip}"/>
-                                </StackPanel>
-                            </Border>
-                            <Border Style="{StaticResource MetricCard}">
-                                <StackPanel>
-                                    <TextBlock Style="{StaticResource MetricLabel}" Text="{DynamicResource Lang_StatsRounds}"/>
-                                    <TextBlock Style="{StaticResource MetricValue}" Text="{Binding Data.MonthTomato}"/>
-                                </StackPanel>
-                            </Border>
-                        </UniformGrid>
-                        <Border Style="{StaticResource Card}">
-                            <StackPanel>
-                                <TextBlock Text="{Binding Data.MonthTiming}" TextWrapping="Wrap" Margin="0,0,0,10"/>
-                                <TextBlock Text="{DynamicResource Lang_StatsTimingHint}" Style="{StaticResource MetricLabel}" Margin="0,0,0,12"/>
-                                <DockPanel Margin="0,0,0,8">
-                                    <ComboBox x:Name="MonthMetric" DockPanel.Dock="Right" SelectedIndex="0" MinWidth="140"
-                                              AutomationProperties.Name="{DynamicResource Lang_StatsMetric}">
-                                        <ComboBoxItem Content="{DynamicResource Lang_StatsEyeTime}"/>
-                                        <ComboBoxItem Content="{DynamicResource Lang_StatsBreakTime}"/>
-                                        <ComboBoxItem Content="{DynamicResource Lang_StatsSkipCount}"/>
-                                        <ComboBoxItem Content="{DynamicResource Lang_StatsRounds}"/>
-                                    </ComboBox>
-                                    <TextBlock Text="{DynamicResource Lang_StatsTrend}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
-                                </DockPanel>
-                                <ItemsControl x:Name="MonthTrend">
-                                    <ItemsControl.Style>
-                                        <Style TargetType="ItemsControl" BasedOn="{StaticResource TrendRows}">
-                                            <Setter Property="ItemsSource" Value="{Binding Data.MonthWorkData, Converter={StaticResource Rows}, ConverterParameter=hours}"/>
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding SelectedIndex, ElementName=MonthMetric}" Value="1">
-                                                    <Setter Property="ItemsSource" Value="{Binding Data.MonthRestData, Converter={StaticResource Rows}, ConverterParameter=minutes}"/>
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding SelectedIndex, ElementName=MonthMetric}" Value="2">
-                                                    <Setter Property="ItemsSource" Value="{Binding Data.MonthSkipData, Converter={StaticResource Rows}}"/>
-                                                </DataTrigger>
-                                                <DataTrigger Binding="{Binding SelectedIndex, ElementName=MonthMetric}" Value="3">
-                                                    <Setter Property="ItemsSource" Value="{Binding Data.MonthTomatoData, Converter={StaticResource Rows}}"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </ItemsControl.Style>
-                                </ItemsControl>
-                            </StackPanel>
-                        </Border>
+                </Border>
+                <Border x:Name="DateCard" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,8,0,0" Style="{StaticResource StatisticsCard}">
+                    <StackPanel>
+                        <TextBlock Text="{DynamicResource Lang_StatsCalendarDate}" FontWeight="SemiBold"/>
+                        <Calendar x:Name="StatisticsCalendar" FirstDayOfWeek="Monday" HorizontalAlignment="Center"
+                                  Background="{DynamicResource StatsSurface}" Foreground="{DynamicResource StatsText}"
+                                  AutomationProperties.Name="{DynamicResource Lang_StatsCalendarDate}"
+                                  SelectedDatesChanged="Date_Changed">
+                            <Calendar.CalendarItemStyle>
+                                <Style TargetType="CalendarItem">
+                                    <Setter Property="Background" Value="{DynamicResource StatsSurface}"/>
+                                    <Setter Property="Foreground" Value="{DynamicResource StatsText}"/>
+                                    <Setter Property="BorderBrush" Value="{DynamicResource StatsBorder}"/>
+                                </Style>
+                            </Calendar.CalendarItemStyle>
+                        </Calendar>
                     </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-            <TabItem Header="{DynamicResource Lang_TomatoTimer}">
-                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-                    <StackPanel Margin="0,0,8,12">
-                        <Border Style="{StaticResource Card}" Margin="0,0,0,12">
-                            <StackPanel>
-                                <TextBlock Style="{StaticResource MetricLabel}" Text="{DynamicResource Lang_StatsRounds}"/>
-                                <TextBlock x:Name="TomatoTotal" Style="{StaticResource MetricValue}" Text="{Binding Data.TomatoWeekCount}"/>
-                                <TextBlock Style="{StaticResource MetricLabel}" Margin="0,6,0,0" Text="{DynamicResource Lang_Tomatodescription}"/>
-                            </StackPanel>
-                        </Border>
-                        <Border Style="{StaticResource Card}">
-                            <StackPanel>
-                                <TextBlock Text="{DynamicResource Lang_StatsTrend}" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,8"/>
-                                <ItemsControl x:Name="TomatoTrend" Style="{StaticResource TrendRows}"
-                                              ItemsSource="{Binding Data.TomatoWeekData, Converter={StaticResource Rows}}"/>
-                            </StackPanel>
-                        </Border>
+                </Border>
+            </Grid>
+            <Border Style="{StaticResource StatisticsCard}" Margin="0,8,0,0">
+                <StackPanel>
+                    <TextBlock Text="{DynamicResource Lang_StatsWeek}" FontSize="20" FontWeight="SemiBold"/>
+                    <TextBlock x:Name="WeekRange" Margin="0,4,0,6" TextWrapping="Wrap"/>
+                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
+                        <Button x:Name="Previous" Content="{DynamicResource Lang_StatsPrevious}" Style="{StaticResource StatisticsButton}"
+                                Click="Previous_Click"/>
+                        <Button Content="{DynamicResource Lang_StatsCurrent}" Style="{StaticResource StatisticsButton}"
+                                Click="Current_Click"/>
+                        <Button x:Name="Next" Content="{DynamicResource Lang_StatsNext}" Style="{StaticResource StatisticsButton}"
+                                Click="Next_Click"/>
                     </StackPanel>
-                </ScrollViewer>
-            </TabItem>
-        </TabControl>
-    </Grid>
+                    <UniformGrid x:Name="WeekBars" Columns="7"/>
+                    <TextBlock x:Name="LongestWarning" Foreground="{DynamicResource StatsWarning}" Margin="0,8,0,0"
+                               FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                </StackPanel>
+            </Border>
+        </StackPanel>
+    </ScrollViewer>
 </UserControl>

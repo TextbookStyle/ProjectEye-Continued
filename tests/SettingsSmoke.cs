@@ -562,43 +562,27 @@ internal static class SettingsSmoke
         {
             settings.Width = settings.MinWidth;
             window.UpdateLayout();
-            var model = (StatisticViewModel)window.DataContext;
-            var weekTotal = (TextBlock)window.FindName("WeekEyeTotal");
-            var weekTrend = (ItemsControl)window.FindName("WeekTrend");
-            Check(weekTotal.Text == "30 " + Application.Current.Resources["Lang_Minutes_n"] +
-                    " 36 " + Application.Current.Resources["Lang_Seconds_n"] &&
+            var calendar = (Calendar)window.FindName("StatisticsCalendar");
+            var week = (System.Windows.Controls.Primitives.UniformGrid)window.FindName("WeekBars");
+            var range = (TextBlock)window.FindName("WeekRange");
+            var warning = (TextBlock)window.FindName("LongestWarning");
+            Check(week.Children.Count == 7 && calendar.SelectedDate == DateTime.Today &&
+                window.FindName("StatisticsTabs") == null && warning != null &&
                 ((SolidColorBrush)window.Background).Color.ToString() ==
-                    (SystemParameters.HighContrast ? SystemColors.WindowColor.ToString() : "#FF262626"),
-                "the weekly overview shows readable units and the settings dark palette (" +
-                weekTotal.Text + ", " + ((SolidColorBrush)window.Background).Color + ")");
-            Check(window.FindName("ChartAnimation") == null &&
-                Visuals<ProgressBar>(weekTrend).Any(bar => bar.Value == 0.51 && bar.Maximum == 0.51),
-                "the weekly trend scales to short records and has no animation switch");
-
-            ((ComboBox)window.FindName("WeekMetric")).SelectedIndex = 1;
-            window.UpdateLayout();
-            Check(Visuals<TextBlock>(weekTrend).Any(text => text.Text == "20 " + Application.Current.Resources["Lang_Seconds_n"]),
-                "switching to break time shows exact readable values in the same trend");
-
-            var tabs = (TabControl)window.FindName("StatisticsTabs");
-            tabs.SelectedIndex = 1;
-            window.UpdateLayout();
-            var monthTrend = (ItemsControl)window.FindName("MonthTrend");
-            Check(monthTrend.HasItems && ((Button)window.FindName("ExportStatistics")).Command != null &&
-                ((Button)window.FindName("ExportStatisticsImage")).Command != null,
-                "the month tab keeps its trend and both export commands");
-            var original = new DateTime(model.Data.Year, model.Data.Month, 1);
-            var unused = original.AddYears(-1).AddMonths(original.Month == 12 ? -1 : 1);
-            model.Data.Year = unused.Year;
-            model.Data.Month = unused.Month;
-            window.UpdateLayout();
-            Check(!monthTrend.HasItems, "an unrecorded month shows the empty trend");
-
-            tabs.SelectedIndex = 2;
-            window.UpdateLayout();
-            Check(window.FindName("TomatoTotal") is TextBlock && window.FindName("TomatoTrend") is ItemsControl,
-                "the Pomodoro tab keeps totals and daily records");
-
+                    (SystemParameters.HighContrast ? SystemColors.WindowColor.ToString() : "#FF14181D"),
+                "classic statistics has a day picker, timeline and one weekly chart in graphite");
+            string thisWeek = range.Text;
+            calendar.SelectedDate = DateTime.Today.AddDays(-9);
+            Check(range.Text != thisWeek && week.Children.Count == 7,
+                "classic date selection updates the timeline and weekly chart");
+            Check(records.GetTodayData().WorkingTime == 0.51 && records.GetTodayData().SkipCount == 1,
+                "hidden statistics continue to be collected");
+            var tray = Service<TrayService>();
+            var menu = (ContextMenu)typeof(TrayService).GetField("contextMenu", InstancePrivate).GetValue(tray);
+            if (!SystemParameters.HighContrast)
+                Check(((SolidColorBrush)menu.Resources["TrayBackground"]).Color.ToString() == "#FF202930" &&
+                    ((SolidColorBrush)menu.Resources["TrayAccent"]).Color.ToString() == "#FF83CAF0",
+                    "the tray uses the same graphite surface and light blue accent");
             var theme = Service<ThemeService>();
             theme.SetTheme("Blue");
             Check(((SolidColorBrush)window.Background).Color.ToString() ==

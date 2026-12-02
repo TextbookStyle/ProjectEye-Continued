@@ -1,4 +1,4 @@
-﻿using ProjectEye.Core;
+using ProjectEye.Core;
 using ProjectEye.Core.Service;
 using ProjectEye.Models;
 using ProjectEye.Views;
@@ -46,9 +46,6 @@ namespace ProjectEye.ViewModels
         public FileSetting WorkStartSound { get; }
         public FileSetting WorkEndSound { get; }
         public FileSetting PreAlertIcon { get; }
-        public FileSetting WorkIllustration { get; }
-        public FileSetting RestIllustration { get; }
-        public FileSetting SkipIllustration { get; }
 
         private const int AppearanceSection = 2;
         private const int ReminderAppearancePage = 1;
@@ -176,9 +173,6 @@ namespace ProjectEye.ViewModels
             WorkStartSound = new FileSetting(tomato.WorkStartSoundPath, value => { tomato.WorkStartSoundPath = value; QueueSettingsChange(); });
             WorkEndSound = new FileSetting(tomato.WorkEndSoundPath, value => { tomato.WorkEndSoundPath = value; QueueSettingsChange(); });
             PreAlertIcon = new FileSetting(style.PreAlertIcon, value => { style.PreAlertIcon = value; QueueSettingsChange(); });
-            WorkIllustration = new FileSetting(style.DataWindowWorkTimeImagePath, value => { style.DataWindowWorkTimeImagePath = value; QueueSettingsChange(); });
-            RestIllustration = new FileSetting(style.DataWindowRestTimeImagePath, value => { style.DataWindowRestTimeImagePath = value; QueueSettingsChange(); });
-            SkipIllustration = new FileSetting(style.DataWindowSkipImagePath, value => { style.DataWindowSkipImagePath = value; QueueSettingsChange(); });
 
             var assembly = Assembly.GetExecutingAssembly();
             Model.Version = ((AssemblyInformationalVersionAttribute)Attribute.GetCustomAttribute(

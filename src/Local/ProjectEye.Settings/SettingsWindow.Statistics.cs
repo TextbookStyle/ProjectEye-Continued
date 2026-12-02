@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.UI.Text;
 using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Automation;
@@ -16,13 +17,12 @@ namespace ProjectEye.Settings;
 
 public sealed partial class SettingsWindow
 {
-    private int statisticsMetric;
-
     private void RenderStatistics(StatisticsSnapshot data)
     {
         var labels = data.Labels;
         var palette = StatisticsPalette.ForTheme(snapshot.Dark);
         statisticsBackdrop.Background = palette.Background;
+        var selectedDay = data.Days.Single(day => day.Date == data.SelectedDate);
         var timeline = new StackPanel { Name = "StatisticsTimeline", Spacing = 8 };
         var timelineTitle = StatisticsText(labels["StatsTimelineTitle"], 20, emphasis: true);
         var timelineDate = StatisticsText("", foreground: palette.Secondary);
@@ -36,45 +36,69 @@ public sealed partial class SettingsWindow
         timeline.Children.Add(timelineDate);
         timeline.Children.Add(timelineContent);
         timeline.Children.Add(refreshTimeline);
-        var timelineCard = StatisticsCard(timeline, 14, palette);
-        pageBody.Children.Add(timelineCard);
-
-        var periods = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        foreach (bool month in new[] { false, true })
-        {
-            var tab = new ToggleButton
-            {
-                Content = labels[month ? "StatsMonth" : "StatsWeek"], IsChecked = data.Month == month
-            };
-            tab.Click += async (_, _) =>
-            {
-                if (data.Month == month) tab.IsChecked = true;
-                else await Request("statisticsPeriod", StatisticsPage, value: month ? "month" : "week");
-            };
-            periods.Children.Add(tab);
-        }
-        pageBody.Children.Add(periods);
-        pageBody.Children.Add(StatisticsText(data.Title, 20, emphasis: true));
-        var dateNavigation = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-        dateNavigation.Children.Add(StatisticsPeriodButton("\uE76B", labels["StatsPrevious"], "previous", data.CanPrevious));
-        dateNavigation.Children.Add(StatisticsPeriodButton("\uE76C", labels["StatsNext"], "next", data.CanNext));
-        dateNavigation.Children.Add(StatisticsPeriodButton(labels["StatsCurrent"], labels["StatsCurrent"], "today", true));
-        pageBody.Children.Add(dateNavigation);
-
         if (!data.Recording)
-            pageBody.Children.Add(StatisticsText(labels["StatsRecordingOff"], foreground: palette.Secondary));
+            timeline.Children.Add(StatisticsText(labels["StatsRecordingOff"], foreground: palette.Secondary));
 
-        var selectedDay = data.Days.FirstOrDefault(day => day.Today) ?? data.Days.Last(day => !day.Future);
-        var details = new StackPanel { Name = "StatisticsDayDetails", Spacing = 5 };
+        var calendar = new CalendarView
+        {
+            Name = "StatisticsDatePicker", SelectionMode = CalendarViewSelectionMode.Single,
+            MinDate = new DateTimeOffset(new DateTime(1900, 1, 1)), MaxDate = new DateTimeOffset(DateTime.Today),
+            FirstDayOfWeek = Windows.Globalization.DayOfWeek.Monday, Height = 295, MaxWidth = 310,
+            IsTodayHighlighted = true, HorizontalAlignment = HorizontalAlignment.Stretch,
+            Background = palette.Surface, Foreground = palette.Primary
+        };
+        AutomationProperties.SetName(calendar, labels["StatsCalendarDate"]);
+        var dates = new StackPanel { Spacing = 8 };
+        dates.Children.Add(StatisticsText(labels["StatsCalendarDate"], 16, emphasis: true));
+        dates.Children.Add(calendar);
+        var timelineCard = StatisticsCard(timeline, 14, palette);
+        var dateCard = StatisticsCard(dates, 12, palette);
+        var upper = new Grid { Name = "StatisticsDaySection", ColumnSpacing = 10, RowSpacing = 10 };
+        upper.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        upper.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0) });
+        upper.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        upper.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        upper.Children.Add(timelineCard);
+        upper.Children.Add(dateCard);
+        Grid.SetColumnSpan(timelineCard, 2);
+        Grid.SetRow(dateCard, 1);
+        Grid.SetColumnSpan(dateCard, 2);
+        upper.SizeChanged += (_, args) =>
+        {
+            bool wide = args.NewSize.Width >= 650;
+            upper.ColumnDefinitions[1].Width = new GridLength(wide ? 306 : 0);
+            Grid.SetColumnSpan(timelineCard, wide ? 1 : 2);
+            Grid.SetColumn(dateCard, wide ? 1 : 0);
+            Grid.SetRow(dateCard, wide ? 0 : 1);
+            Grid.SetColumnSpan(dateCard, wide ? 1 : 2);
+        };
+        pageBody.Children.Add(upper);
+
+        var week = new StackPanel { Spacing = 8 };
+        week.Children.Add(StatisticsText(labels["StatsWeek"], 20, emphasis: true));
+        var range = StatisticsText(data.Title, 16, emphasis: true, foreground: palette.Secondary);
+        range.Name = "StatisticsWeekRange";
+        week.Children.Add(range);
+        var navigation = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
+        navigation.Children.Add(StatisticsPeriodButton("\uE76B", labels["StatsPrevious"], "previous", data.CanPrevious));
+        navigation.Children.Add(StatisticsPeriodButton(labels["StatsCurrent"], labels["StatsCurrent"], "today", true));
+        navigation.Children.Add(StatisticsPeriodButton("\uE76C", labels["StatsNext"], "next", data.CanNext));
+        week.Children.Add(navigation);
+
+        var details = new StackPanel { Name = "StatisticsDayDetails", Spacing = 4, Margin = new Thickness(0, 6, 0, 0) };
         var detailDate = StatisticsText("", 16, emphasis: true);
         detailDate.Name = "StatisticsDayDetail";
-        var detailDuration = StatisticsText("", 26, emphasis: true, foreground: palette.AccentText);
+        var detailDuration = StatisticsText("", 22, emphasis: true, foreground: palette.CautionText);
+        detailDuration.Name = "StatisticsLongestWarning";
         var detailAverage = StatisticsText("", foreground: palette.Secondary);
         var detailBreaks = StatisticsText("", foreground: palette.Positive);
-        var detailTotals = StatisticsText("", 12, foreground: palette.Secondary);
-        foreach (var item in new[] { detailDate, detailDuration, detailAverage, detailBreaks, detailTotals })
+        foreach (var item in new[] { detailDate, detailDuration, detailAverage, detailBreaks })
             details.Children.Add(item);
-        AutomationProperties.SetLiveSetting(detailTotals, AutomationLiveSetting.Polite);
+        AutomationProperties.SetLiveSetting(detailDate, AutomationLiveSetting.Polite);
+
+        static DateTimeOffset DateOf(StatisticsDay day) =>
+            new(DateTime.ParseExact(day.Date, "yyyy-MM-dd", CultureInfo.InvariantCulture));
+        bool updatingCalendar = false;
         int timelineRequest = 0;
         async Task ShowTimeline(StatisticsDay day)
         {
@@ -83,102 +107,51 @@ public sealed partial class SettingsWindow
             timelineContent.Content = StatisticsText(labels["StatsTimelineLoading"], foreground: palette.Secondary);
             refreshTimeline.IsEnabled = false;
             var response = await Request("statisticsTimeline", StatisticsPage, value: day.Date);
-            if (request != timelineRequest || !pageBody.Children.Contains(timelineCard)) return;
+            if (request != timelineRequest || !pageBody.Children.Contains(upper)) return;
             refreshTimeline.IsEnabled = true;
             timelineContent.Content = response?.Timeline is { } view && view.Date == day.Date
                 ? BuildTimeline(view, labels, palette)
                 : StatisticsText(labels["StatsTimelineUnavailable"], foreground: palette.Secondary);
         }
-        refreshTimeline.Click += async (_, _) => await ShowTimeline(selectedDay);
+
         void SelectDay(StatisticsDay day)
         {
             selectedDay = day;
+            var date = DateOf(day);
+            if (calendar.SelectedDates.Count == 0 || calendar.SelectedDates[0].Date != date.Date)
+            {
+                updatingCalendar = true;
+                calendar.SelectedDates.Clear();
+                calendar.SelectedDates.Add(date);
+                calendar.SetDisplayDate(date);
+                updatingCalendar = false;
+            }
             detailDate.Text = day.Detail + (day.Today ? " · " + labels["today"] : "");
             detailDuration.Text = labels["StatsLongest"] + "  " + day.Longest;
             detailAverage.Text = labels["StatsAverage"] + "  " + day.Average;
             detailBreaks.Text = labels["StatsCompletedBreaks"] + "  " + BreakCount(labels, day);
-            detailTotals.Text = string.Join("  ·  ", data.Metrics.Zip(day.Amounts, (label, value) => label + " " + value));
-            FrameworkElementAutomationPeer.FromElement(detailTotals)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+            FrameworkElementAutomationPeer.FromElement(detailDate)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
             _ = ShowTimeline(day);
         }
-        SelectDay(selectedDay);
 
-        if (data.Month)
-        {
-            var calendar = StatisticsCard(BuildCalendar(data, palette, selectedDay, SelectDay), 14, palette);
-            var detailCard = StatisticsCard(details, 14, palette);
-            var columns = new Grid { ColumnSpacing = 8, RowSpacing = 8 };
-            columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            columns.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(0) });
-            columns.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            columns.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            columns.Children.Add(calendar);
-            columns.Children.Add(detailCard);
-            Grid.SetColumnSpan(calendar, 2);
-            Grid.SetRow(detailCard, 1);
-            columns.SizeChanged += (_, args) =>
-            {
-                bool wide = args.NewSize.Width >= 700;
-                columns.ColumnDefinitions[1].Width = new GridLength(wide ? 235 : 0);
-                Grid.SetColumnSpan(calendar, wide ? 1 : 2);
-                Grid.SetColumn(detailCard, wide ? 1 : 0);
-                Grid.SetRow(detailCard, wide ? 0 : 1);
-                Grid.SetColumnSpan(detailCard, wide ? 1 : 2);
-            };
-            pageBody.Children.Add(columns);
-        }
-        else
-        {
-            pageBody.Children.Add(StatisticsCard(BuildWeek(data, palette, selectedDay, SelectDay), 14, palette));
-            pageBody.Children.Add(StatisticsCard(details, 14, palette));
-        }
+        var plot = BuildWeek(data, palette, selectedDay, SelectDay);
+        week.Children.Add(plot);
+        week.Children.Add(details);
+        pageBody.Children.Add(StatisticsCard(week, 14, palette));
 
-        var interpretation = new StackPanel { Spacing = 5 };
-        interpretation.Children.Add(StatisticsText(data.Insight, emphasis: true, foreground: palette.Positive));
-        interpretation.Children.Add(StatisticsText(labels["StatsTimingHint"], 12, foreground: palette.Secondary));
-        pageBody.Children.Add(StatisticsCard(interpretation, 12, palette));
-
-        var totals = new Grid { ColumnSpacing = 8, RowSpacing = 8 };
-        AddStatisticsColumns(totals, 2);
-        string[] titles = [.. data.Metrics, labels["StatsLongest"], labels["StatsAverage"]];
-        string[] values = [.. data.Totals, data.Longest, data.Average];
-        for (int index = 0; index < values.Length; index++)
+        calendar.SelectedDatesChanged += async (_, args) =>
         {
-            if (index % 2 == 0) totals.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-            var cell = new StackPanel { Spacing = 3 };
-            cell.Children.Add(StatisticsText(titles[index], foreground: palette.Secondary));
-            cell.Children.Add(StatisticsText(values[index], 22, emphasis: true));
-            var card = StatisticsCard(cell, 12, palette);
-            Grid.SetRow(card, index / 2);
-            Grid.SetColumn(card, index % 2);
-            totals.Children.Add(card);
-        }
-        pageBody.Children.Add(StatisticsText(labels["StatsSummary"], 17, emphasis: true));
-        pageBody.Children.Add(totals);
-
-        var otherTrends = new StackPanel { Spacing = 10 };
-        var metric = new ComboBox { Name = "StatisticsMetric", ItemsSource = data.Metrics, SelectedIndex = statisticsMetric };
-        AutomationProperties.SetName(metric, labels["StatsMetric"]);
-        otherTrends.Children.Add(metric);
-        var plot = new ContentControl { HorizontalContentAlignment = HorizontalAlignment.Stretch };
-        otherTrends.Children.Add(plot);
-        var expander = new Expander { Header = labels["StatsOtherTrends"], Content = otherTrends,
-            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch };
-        void SelectMetricDay(StatisticsDay day)
-        {
-            var dates = FindVisual(pageBody, data.Month ? "StatisticsCalendar" : "StatisticsWeekBars") as Grid;
-            var date = dates?.Children.OfType<RadioButton>().FirstOrDefault(button => Equals(button.CommandParameter, day));
-            if (date != null) date.IsChecked = true;
-        }
-        void ShowMetric() => plot.Content = BuildMetricChart(data, statisticsMetric, selectedDay, SelectMetricDay);
-        expander.Expanding += (_, _) => ShowMetric();
-        metric.SelectionChanged += (_, _) =>
-        {
-            if (metric.SelectedIndex < 0) return;
-            statisticsMetric = metric.SelectedIndex;
-            ShowMetric();
+            if (updatingCalendar || args.AddedDates.Count == 0) return;
+            string date = args.AddedDates[0].Date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+            if (date == selectedDay.Date) return;
+            var datesGrid = FindVisual(plot, "StatisticsWeekBars") as Grid;
+            var bar = datesGrid?.Children.OfType<RadioButton>()
+                .FirstOrDefault(button => button.CommandParameter is StatisticsDay day && day.Date == date);
+            if (bar != null) bar.IsChecked = true;
+            else await Request("statisticsSelectDate", StatisticsPage, value: date);
         };
-        pageBody.Children.Add(expander);
+        refreshTimeline.Click += async (_, _) => await ShowTimeline(selectedDay);
+        SelectDay(selectedDay);
     }
 
     private static StackPanel BuildTimeline(TimelineSnapshot data, Dictionary<string, string> labels, StatisticsPalette palette)
@@ -381,71 +354,6 @@ public sealed partial class SettingsWindow
         return chart;
     }
 
-    private static StackPanel BuildCalendar(StatisticsSnapshot data, StatisticsPalette palette,
-        StatisticsDay selected, Action<StatisticsDay> select)
-    {
-        var root = new StackPanel { Spacing = 10 };
-        var grid = new Grid { Name = "StatisticsCalendar", ColumnSpacing = 4, RowSpacing = 4 };
-        AddStatisticsColumns(grid, 7);
-        int calendarRows = (data.Offset + data.Days.Length + 6) / 7;
-        for (int row = 0; row <= calendarRows; row++)
-            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        for (int column = 0; column < data.Weekdays.Length; column++)
-        {
-            var header = StatisticsText(data.Weekdays[column], 12, foreground: palette.Secondary);
-            header.TextAlignment = TextAlignment.Center;
-            Grid.SetColumn(header, column);
-            grid.Children.Add(header);
-        }
-        for (int index = 0; index < data.Days.Length; index++)
-        {
-            var day = data.Days[index];
-            int tier = CalendarTier(day.LongestSeconds);
-            var label = StatisticsText(day.Label, 14, emphasis: day.Today, foreground: palette.CellText[tier]);
-            label.TextAlignment = TextAlignment.Center;
-            var cell = new StackPanel { Padding = new Thickness(0, 7, 0, 7) };
-            cell.Children.Add(label);
-            if (palette.HighContrast && day.LongestSeconds > 0)
-            {
-                var duration = StatisticsText(day.Longest, 10, foreground: palette.CellText[tier]);
-                duration.TextAlignment = TextAlignment.Center;
-                cell.Children.Add(duration);
-            }
-            var button = DateButton(data, day, selected, select, cell, palette, palette.Cells[tier]);
-            button.Tag = tier;
-            Grid.SetColumn(button, (index + data.Offset) % 7);
-            Grid.SetRow(button, (index + data.Offset) / 7 + 1);
-            grid.Children.Add(button);
-        }
-        root.Children.Add(grid);
-        var legend = new Grid { ColumnSpacing = 6, RowSpacing = 6 };
-        AddStatisticsColumns(legend, 2);
-        legend.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        legend.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        string unit = " " + data.Labels["SettingsMinuteUnit"];
-        string[] keys = [data.Labels["StatsNoRecord"], "≤ 20" + unit, "20–40" + unit, "> 40" + unit];
-        for (int tier = 0; tier < keys.Length; tier++)
-        {
-            var item = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5 };
-            item.Children.Add(new Border { Width = 13, Height = 13, CornerRadius = new CornerRadius(2),
-                Background = palette.Cells[tier], BorderBrush = palette.Frame, BorderThickness = new Thickness(1) });
-            item.Children.Add(StatisticsText(keys[tier], 12, foreground: palette.Secondary));
-            Grid.SetColumn(item, tier % 2);
-            Grid.SetRow(item, tier / 2);
-            legend.Children.Add(item);
-        }
-        root.Children.Add(legend);
-        return root;
-    }
-
-    private static int CalendarTier(int seconds) => seconds switch
-    {
-        <= 0 => 0,
-        <= 20 * 60 => 1,
-        <= 40 * 60 => 2,
-        _ => 3
-    };
-
     private static RadioButton DateButton(StatisticsSnapshot data, StatisticsDay day, StatisticsDay selected,
         Action<StatisticsDay> select, UIElement content, StatisticsPalette palette, Brush background)
     {
@@ -472,86 +380,12 @@ public sealed partial class SettingsWindow
 
     private Button StatisticsPeriodButton(string content, string label, string command, bool enabled)
     {
-        var button = new Button { Content = content, IsEnabled = enabled, MinHeight = 32 };
+        var button = new Button { Content = content, IsEnabled = enabled, MinWidth = 42, MinHeight = 36 };
         if (command != "today") button.FontFamily = new Microsoft.UI.Xaml.Media.FontFamily("Segoe Fluent Icons,Segoe MDL2 Assets");
         AutomationProperties.SetName(button, label);
         ToolTipService.SetToolTip(button, label);
         button.Click += async (_, _) => await Request("statisticsPeriod", StatisticsPage, value: command);
         return button;
-    }
-
-    private static StackPanel BuildMetricChart(StatisticsSnapshot data, int metric, StatisticsDay selected,
-        Action<StatisticsDay> select)
-    {
-        var panel = new StackPanel { Spacing = 7 };
-        var grid = new Grid { Name = "StatisticsMetricChart", ColumnSpacing = 4, RowSpacing = 4 };
-        AddStatisticsColumns(grid, 7);
-        double maximum = data.Days.Max(day => day.Values[metric]);
-        int headerRows = data.Month ? 1 : 0;
-        int rows = (data.Offset + data.Days.Length + 6) / 7;
-        for (int row = 0; row < rows + headerRows; row++)
-            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-
-        if (data.Month)
-        {
-            for (int column = 0; column < data.Weekdays.Length; column++)
-            {
-                var header = StatisticsText(data.Weekdays[column], 12);
-                header.TextAlignment = TextAlignment.Center;
-                Grid.SetColumn(header, column);
-                grid.Children.Add(header);
-            }
-        }
-
-        var dayButtons = new List<(ToggleButton Button, StatisticsDay Day)>();
-        for (int index = 0; index < data.Days.Length; index++)
-        {
-            var day = data.Days[index];
-            var content = new StackPanel { Spacing = 3 };
-            double fraction = maximum > 0 ? day.Values[metric] / maximum : 0;
-            if (!data.Month)
-            {
-                content.Children.Add(new Border { Height = 67, Child = new Border
-                {
-                    Style = (Style)Application.Current.Resources["StatisticsBarStyle"],
-                    Height = fraction > 0 ? Math.Max(3, 65 * fraction) : 0, VerticalAlignment = VerticalAlignment.Bottom,
-                    Width = 16, HorizontalAlignment = HorizontalAlignment.Center
-                } });
-            }
-            var label = StatisticsText(day.Label, 12, emphasis: day.Today);
-            label.TextAlignment = TextAlignment.Center;
-            content.Children.Add(label);
-            if (data.Month) content.Children.Add(new ProgressBar
-            {
-                MinHeight = 4, Maximum = 1, Value = fraction, IsHitTestVisible = false
-            });
-            else if (day.Future) content.Opacity = 0.45;
-            var button = new ToggleButton
-            {
-                MinWidth = 0, Padding = new Thickness(2, 4, 2, 4), IsEnabled = !day.Future,
-                IsChecked = day == selected, Content = content, HorizontalAlignment = HorizontalAlignment.Stretch,
-                HorizontalContentAlignment = HorizontalAlignment.Stretch
-            };
-            string description = day.Detail + (day.Today ? " · " + data.Labels["today"] : "") +
-                (day.Future ? "" : " · " + day.Amounts[metric]);
-            AutomationProperties.SetName(button, description);
-            ToolTipService.SetToolTip(button, description);
-            button.Click += (_, _) =>
-            {
-                foreach (var cell in dayButtons) cell.Button.IsChecked = cell.Day == day;
-                select(day);
-            };
-            dayButtons.Add((button, day));
-            Grid.SetColumn(button, (index + data.Offset) % 7);
-            Grid.SetRow(button, (index + data.Offset) / 7 + headerRows);
-            grid.Children.Add(button);
-        }
-
-        panel.Children.Add(grid);
-        panel.Children.Add(StatisticsText(maximum > 0
-            ? data.Labels["StatsHighest"] + " " + data.Days.First(day => day.Values[metric] == maximum).Amounts[metric]
-            : data.Labels["StatsEmpty"], 12));
-        return panel;
     }
 
     private static void AddStatisticsColumns(Grid grid, int count)
@@ -579,7 +413,7 @@ public sealed partial class SettingsWindow
 
     private sealed record StatisticsPalette(Brush Background, Brush Surface, Brush Primary, Brush Secondary,
         Brush Frame, Brush Bar, Brush AccentText, Brush CautionFill, Brush CautionText, Brush Positive,
-        Brush[] Cells, Brush[] CellText, bool HighContrast = false)
+        bool HighContrast = false)
     {
         public Brush Transparent { get; } = new SolidColorBrush(Color.FromArgb(0, 0, 0, 0));
 
@@ -593,69 +427,57 @@ public sealed partial class SettingsWindow
                 Brush SystemTone(UIElementType type) => new SolidColorBrush(settings.UIElementColor(type));
                 var window = SystemTone(UIElementType.Window);
                 var text = SystemTone(UIElementType.WindowText);
-                return new(window, window, text, text, text, text, text, text, text, text,
-                    [window, window, window, window], [text, text, text, text], HighContrast: true);
+                return new(window, window, text, text, text, text, text, text, text, text, HighContrast: true);
             }
             if (dark)
             {
                 var primary = Solid(0xF0F4F7);
                 var blue = Solid(0x83CAF0);
                 var amber = Solid(0xF2B982);
-                var darkInk = Solid(0x07131C);
                 return new(Solid(0x14181D), Solid(0x202930), primary, Solid(0xACBBC9), Solid(0x354451),
-                    blue, blue, amber, amber, Solid(0x85D6BC),
-                    [Solid(0x263442), Solid(0x2E5873), Solid(0x4687A3), Solid(0x83CAF0)],
-                    [primary, primary, darkInk, darkInk]);
+                    blue, blue, amber, Solid(0xFFAC7D), Solid(0x85D6BC));
             }
             var ink = Solid(0x18242D);
             return new(Solid(0xF9F9F9), Solid(0xFFFFFF), ink, Solid(0x485A67), Solid(0xD5DFE6),
-                Solid(0x397FA4), Solid(0x1E6085), Solid(0xAC6327), Solid(0x854617), Solid(0x236F57),
-                [Solid(0xEEF2F5), Solid(0xCFE5EF), Solid(0xA4CDDF), Solid(0x80B4CB)], [ink, ink, ink, ink]);
+                Solid(0x397FA4), Solid(0x1E6085), Solid(0xAC6327), Solid(0xA13C24), Solid(0x236F57));
         }
     }
 
     private async Task VerifyStatisticsPage()
     {
         shellRoot.UpdateLayout();
-        if (snapshot.Statistics is not { Month: false, Days.Length: 7, Totals.Length: 4 } week ||
-            FindVisual(pageBody, "StatisticsWeekBars") is not Grid { Children.Count: 7 } bars ||
-            bars.Children.OfType<RadioButton>().Count() != 7 || week.ReminderMinutes < 1)
-            throw new InvalidOperationException("The WinUI statistics week did not mount.");
-        if (!new[] { 0, 1, 1200, 1201, 2400, 2401 }.Select(CalendarTier).SequenceEqual(new[] { 0, 1, 1, 2, 2, 3 }))
-            throw new InvalidOperationException("The monthly color scale changed its fixed time boundaries.");
-        if (FindVisual(pageBody, "StatisticsTimeline") is not StackPanel timeline ||
-            pageBody.Children[1] is not Border topCard || topCard.Child != timeline)
-            throw new InvalidOperationException("The daily timeline must be the first statistics card.");
-        string today = week.Days.Single(day => day.Today).Date;
-        if ((await Request("statisticsTimeline", StatisticsPage, value: today))?.Timeline?.Date != today)
+        if (snapshot.Statistics is not { Days.Length: 7 } week ||
+            FindVisual(pageBody, "StatisticsWeekBars") is not Grid { Children.Count: 7 } ||
+            FindVisual(pageBody, "StatisticsDatePicker") is not CalendarView { SelectedDates.Count: 1 } calendar ||
+            FindVisual(pageBody, "StatisticsDaySection") is not Grid upper || pageBody.Children[1] != upper ||
+            FindVisual(pageBody, "StatisticsLongestWarning") is not TextBlock { Foreground: SolidColorBrush warning } ||
+            (!new AccessibilitySettings().HighContrast && warning.Color.R <= warning.Color.B) ||
+            snapshot.Fields.Length != 0)
+            throw new InvalidOperationException("The calendar, timeline and weekly chart did not mount.");
+
+        if ((await Request("statisticsTimeline", StatisticsPage, value: week.SelectedDate))?.Timeline?.Date != week.SelectedDate)
             throw new InvalidOperationException("The daily timeline did not load the selected date.");
 
         var past = await Request("statisticsPeriod", StatisticsPage, value: "previous");
         if (past?.Statistics is not { CanNext: true } previous || previous.Days[^1].Date.CompareTo(week.Days[0].Date) >= 0)
-            throw new InvalidOperationException("The previous statistics period did not load.");
+            throw new InvalidOperationException("The previous week did not load.");
+        var current = await Request("statisticsPeriod", StatisticsPage, value: "today");
+        if (current?.Statistics?.SelectedDate != week.SelectedDate)
+            throw new InvalidOperationException("The current week did not return to today's timeline.");
 
-        var response = await Request("statisticsPeriod", StatisticsPage, value: "month");
         shellRoot.UpdateLayout();
-        if (response?.Statistics is not { Month: true, Days.Length: >= 28 and <= 31, CanNext: false } month ||
-            FindVisual(pageBody, "StatisticsCalendar") is not Grid calendar ||
-            calendar.Children.Count != month.Days.Length + 7 ||
-            response.Fields.Select(field => field.Id).SequenceEqual(new[] { "exportStatistics", "exportStatisticsImage" }) == false)
-            throw new InvalidOperationException("The WinUI statistics calendar or exports did not mount.");
-
-        var dateButtons = calendar.Children.OfType<RadioButton>().ToArray();
-        var lastDay = dateButtons.Last(button => button.IsEnabled);
-        if (FindVisual(pageBody, "StatisticsDayDetail") is not TextBlock detail ||
-            lastDay.IsChecked != true || !AutomationProperties.GetName(lastDay).StartsWith(detail.Text, StringComparison.Ordinal) ||
-            dateButtons.Any(button => button.CommandParameter is not StatisticsDay day ||
-                !Equals(button.Tag, CalendarTier(day.LongestSeconds)) || button.IsEnabled == day.Future))
-            throw new InvalidOperationException("The statistics calendar did not select today's details.");
-        var anotherDay = dateButtons.First(button => button.IsEnabled);
-        anotherDay.IsChecked = true;
-        if (anotherDay.CommandParameter is not StatisticsDay selectedDay ||
-            FindVisual(pageBody, "StatisticsTimelineDate") is not TextBlock timelineDate ||
-            timelineDate.Text != selectedDay.Detail ||
-            !AutomationProperties.GetName(anotherDay).StartsWith(detail.Text, StringComparison.Ordinal))
-            throw new InvalidOperationException("Selecting a calendar date did not update the details.");
+        calendar = (CalendarView)FindVisual(pageBody, "StatisticsDatePicker")!;
+        var date = calendar.SelectedDates[0].AddDays(-9);
+        calendar.SelectedDates.Clear();
+        calendar.SelectedDates.Add(date);
+        string expected = date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        for (int attempt = 0; attempt < 40 && snapshot.Statistics?.SelectedDate != expected; attempt++)
+            await Task.Delay(50);
+        shellRoot.UpdateLayout();
+        if (snapshot.Statistics?.SelectedDate != expected ||
+            FindVisual(pageBody, "StatisticsTimelineDate") is not TextBlock selectedDay ||
+            selectedDay.Text != snapshot.Statistics?.Days.Single(day => day.Date == expected).Detail)
+            throw new InvalidOperationException("Selecting a date did not update the timeline and week.");
 
         var presenter = (OverlappedPresenter)AppWindow.Presenter;
         var previousSize = AppWindow.Size;
@@ -667,12 +489,13 @@ public sealed partial class SettingsWindow
                 else AppWindow.Resize(new SizeInt32(720, 580));
                 await Task.Delay(120);
                 shellRoot.UpdateLayout();
-                foreach (var day in dateButtons)
-                {
-                    var origin = day.TransformToVisual(scroll).TransformPoint(new Point());
-                    if (origin.X < 0 || day.ActualWidth < 20 || origin.X + day.ActualWidth > scroll.ActualWidth + 1)
-                        throw new InvalidOperationException("The statistics calendar is clipped.");
-                }
+                calendar = (CalendarView)FindVisual(pageBody, "StatisticsDatePicker")!;
+                upper = (Grid)FindVisual(pageBody, "StatisticsDaySection")!;
+                var origin = calendar.TransformToVisual(scroll).TransformPoint(new Point());
+                bool sideBySide = Grid.GetColumn((FrameworkElement)upper.Children[1]) == 1;
+                if (origin.X < 0 || origin.X + calendar.ActualWidth > scroll.ActualWidth + 1 ||
+                    sideBySide != (upper.ActualWidth >= 650))
+                    throw new InvalidOperationException("The date picker is clipped or did not reflow.");
             }
         }
         finally

@@ -429,6 +429,7 @@ namespace ProjectEye.Core.Service
             palette["TraySecondary"] = highContrast ? SystemColors.WindowTextBrush : trayMenuStyles[variant + "Secondary"];
             palette["TraySelection"] = highContrast ? SystemColors.HighlightBrush : trayMenuStyles[variant + "Selection"];
             palette["TraySelectionText"] = highContrast ? SystemColors.HighlightTextBrush : palette["TrayText"];
+            palette["TrayAccent"] = highContrast ? SystemColors.WindowTextBrush : trayMenuStyles[variant + "Accent"];
         }
 
         public void Remove()

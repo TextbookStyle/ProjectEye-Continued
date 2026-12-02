@@ -21,16 +21,25 @@
                     <SolidColorBrush x:Key="SettingsCardBorderBrush" Color="#FFE5E5E5" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="Dark">
-                    <SolidColorBrush x:Key="SettingsDayBackgroundBrush" Color="#FF262626" />
-                    <SolidColorBrush x:Key="SettingsDayBorderBrush" Color="#FF7A7A7A" />
-                    <SolidColorBrush x:Key="SettingsDaySelectedBackgroundBrush" Color="#FF274B73" />
-                    <SolidColorBrush x:Key="SettingsDaySelectedBorderBrush" Color="#FF86B7F5" />
-                    <SolidColorBrush x:Key="SettingsDaySelectedTextBrush" Color="#FFFFFFFF" />
-                    <Color x:Key="SettingsPaneBackgroundColor">#FF202020</Color>
-                    <Color x:Key="SettingsContentBackgroundColor">#FF262626</Color>
-                    <Color x:Key="SettingsDividerColor">#FF383838</Color>
-                    <SolidColorBrush x:Key="SettingsCardBackgroundBrush" Color="#FF2E2E2E" />
-                    <SolidColorBrush x:Key="SettingsCardBorderBrush" Color="#FF3D3D3D" />
+                    <SolidColorBrush x:Key="SettingsDayBackgroundBrush" Color="#FF202930" />
+                    <SolidColorBrush x:Key="SettingsDayBorderBrush" Color="#FF748795" />
+                    <SolidColorBrush x:Key="SettingsDaySelectedBackgroundBrush" Color="#FF27455B" />
+                    <SolidColorBrush x:Key="SettingsDaySelectedBorderBrush" Color="#FF83CAF0" />
+                    <SolidColorBrush x:Key="SettingsDaySelectedTextBrush" Color="#FFF0F4F7" />
+                    <Color x:Key="SettingsPaneBackgroundColor">#FF1A2128</Color>
+                    <Color x:Key="SettingsContentBackgroundColor">#FF14181D</Color>
+                    <Color x:Key="SettingsDividerColor">#FF354451</Color>
+                    <SolidColorBrush x:Key="SettingsCardBackgroundBrush" Color="#FF202930" />
+                    <SolidColorBrush x:Key="SettingsCardBorderBrush" Color="#FF354451" />
+                    <SolidColorBrush x:Key="TextFillColorPrimaryBrush" Color="#FFF0F4F7" />
+                    <SolidColorBrush x:Key="TextFillColorSecondaryBrush" Color="#FFACBBC9" />
+                    <SolidColorBrush x:Key="TextOnAccentFillColorPrimaryBrush" Color="#FF14181D" />
+                    <SolidColorBrush x:Key="AccentFillColorDefaultBrush" Color="#FF83CAF0" />
+                    <SolidColorBrush x:Key="AccentFillColorSecondaryBrush" Color="#FF9AD5F4" />
+                    <SolidColorBrush x:Key="AccentFillColorTertiaryBrush" Color="#FF72B8E0" />
+                    <SolidColorBrush x:Key="NavigationViewItemBackgroundSelected" Color="#FF27455B" />
+                    <SolidColorBrush x:Key="NavigationViewItemBackgroundSelectedPointerOver" Color="#FF304F65" />
+                    <SolidColorBrush x:Key="NavigationViewItemBackgroundPointerOver" Color="#FF293640" />
                 </ResourceDictionary>
                 <ResourceDictionary x:Key="HighContrast">
                     <SolidColorBrush x:Key="SettingsDayBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
@@ -60,10 +69,6 @@
                         <SolidColorBrush Color="{ThemeResource SettingsDividerColor}" />
                     </Setter.Value>
                 </Setter>
-            </Style>
-            <Style x:Key="StatisticsBarStyle" TargetType="Border">
-                <Setter Property="CornerRadius" Value="2,2,0,0" />
-                <Setter Property="Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
             </Style>
             <Style x:Key="StatisticsDayStyle" TargetType="RadioButton">
                 <Setter Property="MinWidth" Value="0" />

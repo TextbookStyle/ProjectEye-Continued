@@ -293,12 +293,10 @@
     <sys:String x:Key="Lang_SettingsRemoveProcess">Remove selected process</sys:String>
     <sys:String x:Key="Lang_SettingsResetShortcut">Start break</sys:String>
     <sys:String x:Key="Lang_SettingsResources">Help and feedback</sys:String>
-    <sys:String x:Key="Lang_SettingsRestImage">Break time illustration</sys:String>
     <sys:String x:Key="Lang_SettingsRestartShortcut">Skip break</sys:String>
     <sys:String x:Key="Lang_SettingsSaveFailed">Settings could not be saved. Make sure the Project Eye folder is writable, then try again.</sys:String>
     <sys:String x:Key="Lang_SettingsTextSaveFailed">Reminder text could not be saved. Your changes are still available to retry.</sys:String>
     <sys:String x:Key="Lang_SettingsShortBreak">Short break</sys:String>
-    <sys:String x:Key="Lang_SettingsSkipImage">Skipped breaks illustration</sys:String>
     <sys:String x:Key="Lang_SettingsSoundFile">Custom sound</sys:String>
     <sys:String x:Key="Lang_SettingsCustomWorkStartSound">Custom work start sound</sys:String>
     <sys:String x:Key="Lang_SettingsCustomWorkEndSound">Custom work end sound</sys:String>
@@ -311,7 +309,6 @@
     <sys:String x:Key="Lang_SettingsUpdates">Updates</sys:String>
     <sys:String x:Key="Lang_SettingsVersion">Version and updates</sys:String>
     <sys:String x:Key="Lang_SettingsView">View</sys:String>
-    <sys:String x:Key="Lang_SettingsWorkImage">Screen time illustration</sys:String>
     <sys:String x:Key="Lang_SettingsCountdownReserved">{countdown} is reserved for the countdown. Remove it from the reminder text.</sys:String>
     <sys:String x:Key="Lang_SettingsChooseAudio">Choose audio…</sys:String>
     <sys:String x:Key="Lang_SettingsWavFilter">WAV audio files (*.wav)|*.wav</sys:String>
@@ -321,7 +318,6 @@
     <sys:String x:Key="Lang_SettingsDurationRange">Enter a whole number from {0} to {1}.</sys:String>
     <sys:String x:Key="Lang_SettingsAppearanceTheme">Theme</sys:String>
     <sys:String x:Key="Lang_SettingsAppearanceReminder">Full-screen reminder</sys:String>
-    <sys:String x:Key="Lang_SettingsAppearanceImages">Statistics illustrations</sys:String>
     <sys:String x:Key="Lang_SettingsPreviewState">Preview state</sys:String>
     <sys:String x:Key="Lang_SettingsPreviewWaiting">Waiting for choice</sys:String>
     <sys:String x:Key="Lang_SettingsPreviewCountdown">Break countdown</sys:String>
@@ -330,7 +326,6 @@
     <sys:String x:Key="Lang_SettingsRestoreImage">Use default</sys:String>
     <sys:String x:Key="Lang_SettingsImageFilter">Image files (*.png;*.jpg;*.jpeg;*.gif;*.bmp)|*.png;*.jpg;*.jpeg;*.gif;*.bmp</sys:String>
     <sys:String x:Key="Lang_SettingsImageUnreadable">Could not open this image. Choose a valid PNG, JPEG, GIF, or BMP.</sys:String>
-    <sys:String x:Key="Lang_SettingsIllustrationsHint">Choose an image to update the statistics window automatically.</sys:String>
     <sys:String x:Key="Lang_SettingsRetrySave">Retry saving</sys:String>
     <sys:String x:Key="Lang_SettingsStartupSaveFailed">Could not change startup. Make sure the Windows Startup folder is writable, then retry saving.</sys:String>
     <sys:String x:Key="Lang_SettingsReleaseHistory">Release history</sys:String>
@@ -362,7 +357,6 @@
     <sys:String x:Key="Lang_StatsBreakTime">Break time</sys:String>
     <sys:String x:Key="Lang_StatsSkipCount">Reminders skipped</sys:String>
     <sys:String x:Key="Lang_StatsRounds">Rounds completed</sys:String>
-    <sys:String x:Key="Lang_StatsExportImage">Export screen time as image</sys:String>
     <sys:String x:Key="Lang_StatisticsAnalysisTitle">Analysis</sys:String>
     <sys:String x:Key="Lang_StatisticsAnalysisHint">Project Eye uses your settings and weekly screen time, breaks, and skipped breaks to suggest changes.</sys:String>
     <sys:String x:Key="Lang_StatisticsUnderstood">Got it</sys:String>
@@ -414,15 +408,11 @@
     <sys:String x:Key="Lang_QuickStartPracticePrompt">This is a practice reminder. Take a 3-second break or skip it.</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticeRest">Practice break in progress. The preview closes after the countdown.</sys:String>
     <sys:String x:Key="Lang_StatsWeek">Week</sys:String>
-    <sys:String x:Key="Lang_StatsMonth">Month</sys:String>
-    <sys:String x:Key="Lang_StatsPrevious">Previous period</sys:String>
-    <sys:String x:Key="Lang_StatsNext">Next period</sys:String>
-    <sys:String x:Key="Lang_StatsCurrent">Current period</sys:String>
+    <sys:String x:Key="Lang_StatsPrevious">Previous week</sys:String>
+    <sys:String x:Key="Lang_StatsNext">Next week</sys:String>
+    <sys:String x:Key="Lang_StatsCurrent">This week</sys:String>
     <sys:String x:Key="Lang_StatsLongest">Longest screen session</sys:String>
     <sys:String x:Key="Lang_StatsAverage">Average time before a break</sys:String>
-    <sys:String x:Key="Lang_StatsTimingHint">These estimates use the app’s timers. The longest session is measured within a calendar day. The average uses sessions that ended in a completed break. Both measurements start with this version.</sys:String>
-    <sys:String x:Key="Lang_StatsBreakInsight">You completed {0} breaks in this period. A few short moments away from the screen can help build a routine.</sys:String>
-    <sys:String x:Key="Lang_StatsRestSuggestion">During your next break, try looking at something in the distance for a moment.</sys:String>
     <sys:String x:Key="Lang_StatsRecordingOff">Recording is off. You can still view past records and turn recording back on in General.</sys:String>
     <sys:String x:Key="Lang_StatsHighest">Daily high</sys:String>
     <sys:String x:Key="Lang_StatsDailyLongest">Longest screen session each day</sys:String>
@@ -430,10 +420,6 @@
     <sys:String x:Key="Lang_StatsBreakCount">{0}</sys:String>
     <sys:String x:Key="Lang_StatsDayBreaks">{0} breaks</sys:String>
     <sys:String x:Key="Lang_StatsCurrentInterval">Current reminder interval</sys:String>
-    <sys:String x:Key="Lang_StatsNoRecord">No record</sys:String>
-    <sys:String x:Key="Lang_StatsSummary">Period summary</sys:String>
-    <sys:String x:Key="Lang_StatsOtherTrends">Other trends</sys:String>
-    <sys:String x:Key="Lang_StatsNextBreak">When the next reminder appears, try taking the full break.</sys:String>
     <sys:String x:Key="Lang_StatsTimelineTitle">Daily timeline</sys:String>
     <sys:String x:Key="Lang_StatsTimelineEmpty">No segments were recorded on this date. Timeline recording starts with this version when statistics are enabled.</sys:String>
     <sys:String x:Key="Lang_StatsTimelineRefresh">Refresh timeline</sys:String>
@@ -446,4 +432,5 @@
     <sys:String x:Key="Lang_StatsSegmentRest">Break</sys:String>
     <sys:String x:Key="Lang_StatsTimelineActive">In progress</sys:String>
     <sys:String x:Key="Lang_StatsTimelineMidnight">24:00</sys:String>
+    <sys:String x:Key="Lang_StatsCalendarDate">Choose a date</sys:String>
 </ResourceDictionary>

@@ -88,7 +88,6 @@
     </ApplicationDefinition>
     <Compile Include="Core\AudioHelper.cs" />
     <Compile Include="Core\BusyVerdictHelper.cs" />
-    <Compile Include="Core\DataReportImageHelper.cs" />
     <Compile Include="Core\Enums\SoundType.cs" />
     <Compile Include="Core\FileHelper.cs" />
     <Compile Include="Core\LogHelper.cs" />
@@ -151,7 +150,6 @@
     <Compile Include="Models\WorkScheduleSetting.cs" />
     <Compile Include="Models\FileSetting.cs" />
     <Compile Include="Models\OptionsModel.cs" />
-    <Compile Include="Models\StatisticModel.cs" />
     <Compile Include="Models\TipModel.cs" />
     <Compile Include="Models\UINotifyPropertyChanged.cs" />
     <Compile Include="Resources\Converters\NumberToStringConver.cs" />
@@ -165,7 +163,6 @@
     <Compile Include="ViewModels\UpdateViewModel.cs" />
     <Compile Include="ViewModels\OptionsViewModel.cs" />
     <Compile Include="ViewModels\ReminderPreview.cs" />
-    <Compile Include="ViewModels\StatisticViewModel.cs" />
     <Compile Include="ViewModels\TipViewModel.cs" />
     <Compile Include="ViewModels\ViewModelEventHandler.cs" />
     <Compile Include="Views\ContributorsWindow.xaml.cs">
@@ -509,9 +506,6 @@
     </PackageReference>
     <PackageReference Include="Newtonsoft.Json">
       <Version>12.0.2</Version>
-    </PackageReference>
-    <PackageReference Include="Npoi.Mapper">
-      <Version>3.5.1</Version>
     </PackageReference>
     <PackageReference Include="SQLite.CodeFirst">
       <Version>1.5.3.29</Version>

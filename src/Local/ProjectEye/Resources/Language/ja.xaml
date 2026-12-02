@@ -298,12 +298,10 @@
     <sys:String x:Key="Lang_SettingsRemoveProcess">選択したプロセスを削除</sys:String>
     <sys:String x:Key="Lang_SettingsResetShortcut">休憩を始める</sys:String>
     <sys:String x:Key="Lang_SettingsResources">ヘルプとフィードバック</sys:String>
-    <sys:String x:Key="Lang_SettingsRestImage">休憩時間のイラスト</sys:String>
     <sys:String x:Key="Lang_SettingsRestartShortcut">休憩をスキップ</sys:String>
     <sys:String x:Key="Lang_SettingsSaveFailed">設定を保存できません。Project Eye のフォルダーに書き込み権限があることを確認してから、再試行してください。</sys:String>
     <sys:String x:Key="Lang_SettingsTextSaveFailed">リマインダーのテキストを保存できません。今の編集内容をもう一度保存できます。</sys:String>
     <sys:String x:Key="Lang_SettingsShortBreak">短い休憩</sys:String>
-    <sys:String x:Key="Lang_SettingsSkipImage">スキップ回数のイラスト</sys:String>
     <sys:String x:Key="Lang_SettingsSoundFile">カスタム通知音</sys:String>
     <sys:String x:Key="Lang_SettingsCustomWorkStartSound">カスタム作業開始音</sys:String>
     <sys:String x:Key="Lang_SettingsCustomWorkEndSound">カスタム作業終了音</sys:String>
@@ -316,7 +314,6 @@
     <sys:String x:Key="Lang_SettingsUpdates">ソフトウェア更新</sys:String>
     <sys:String x:Key="Lang_SettingsVersion">バージョンと更新</sys:String>
     <sys:String x:Key="Lang_SettingsView">表示</sys:String>
-    <sys:String x:Key="Lang_SettingsWorkImage">画面使用時間のイラスト</sys:String>
     <sys:String x:Key="Lang_SettingsCountdownReserved">{countdown} はカウントダウン専用の変数です。リマインダーのテキストから削除してください。</sys:String>
     <sys:String x:Key="Lang_SettingsChooseAudio">音声を選択…</sys:String>
     <sys:String x:Key="Lang_SettingsWavFilter">WAV オーディオ ファイル (*.wav)|*.wav</sys:String>
@@ -326,7 +323,6 @@
     <sys:String x:Key="Lang_SettingsDurationRange">{0} から {1} までの整数を入力してください。</sys:String>
     <sys:String x:Key="Lang_SettingsAppearanceTheme">テーマ</sys:String>
     <sys:String x:Key="Lang_SettingsAppearanceReminder">全画面リマインダー</sys:String>
-    <sys:String x:Key="Lang_SettingsAppearanceImages">統計のイラスト</sys:String>
     <sys:String x:Key="Lang_SettingsPreviewState">プレビューの状態</sys:String>
     <sys:String x:Key="Lang_SettingsPreviewWaiting">応答待ち</sys:String>
     <sys:String x:Key="Lang_SettingsPreviewCountdown">休憩のカウントダウン</sys:String>
@@ -335,7 +331,6 @@
     <sys:String x:Key="Lang_SettingsRestoreImage">既定に戻す</sys:String>
     <sys:String x:Key="Lang_SettingsImageFilter">画像ファイル (*.png;*.jpg;*.jpeg;*.gif;*.bmp)|*.png;*.jpg;*.jpeg;*.gif;*.bmp</sys:String>
     <sys:String x:Key="Lang_SettingsImageUnreadable">画像を読み込めません。開ける PNG、JPEG、GIF、BMP ファイルを選択してください。</sys:String>
-    <sys:String x:Key="Lang_SettingsIllustrationsHint">画像ボタンからファイルを変更すると、統計ウィンドウが自動で更新されます。</sys:String>
     <sys:String x:Key="Lang_SettingsRetrySave">保存を再試行</sys:String>
     <sys:String x:Key="Lang_SettingsStartupSaveFailed">サインイン時の起動設定を変更できません。Windows のスタートアップ フォルダーに書き込み権限があることを確認してから、再試行してください。</sys:String>
     <sys:String x:Key="Lang_SettingsReleaseHistory">リリース履歴</sys:String>
@@ -367,7 +362,6 @@
     <sys:String x:Key="Lang_StatsBreakTime">休憩時間</sys:String>
     <sys:String x:Key="Lang_StatsSkipCount">スキップ回数</sys:String>
     <sys:String x:Key="Lang_StatsRounds">完了したセット</sys:String>
-    <sys:String x:Key="Lang_StatsExportImage">画面使用時間を画像で書き出す</sys:String>
     <sys:String x:Key="Lang_StatisticsAnalysisTitle">データ分析</sys:String>
     <sys:String x:Key="Lang_StatisticsAnalysisHint">Project Eye は設定と毎週の画面使用時間、休憩、スキップの記録をもとにアドバイスします。</sys:String>
     <sys:String x:Key="Lang_StatisticsUnderstood">閉じる</sys:String>
@@ -419,15 +413,11 @@
     <sys:String x:Key="Lang_QuickStartPracticePrompt">試用通知です。3 秒休憩するか、スキップしてください。</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticeRest">お試し休憩中です。カウントダウンが終わるとプレビューが閉じます。</sys:String>
     <sys:String x:Key="Lang_StatsWeek">週表示</sys:String>
-    <sys:String x:Key="Lang_StatsMonth">月表示</sys:String>
-    <sys:String x:Key="Lang_StatsPrevious">前の期間</sys:String>
-    <sys:String x:Key="Lang_StatsNext">次の期間</sys:String>
-    <sys:String x:Key="Lang_StatsCurrent">現在の期間</sys:String>
+    <sys:String x:Key="Lang_StatsPrevious">前の週</sys:String>
+    <sys:String x:Key="Lang_StatsNext">次の週</sys:String>
+    <sys:String x:Key="Lang_StatsCurrent">今週</sys:String>
     <sys:String x:Key="Lang_StatsLongest">最長の連続画面利用時間</sys:String>
     <sys:String x:Key="Lang_StatsAverage">休憩までの平均時間</sys:String>
-    <sys:String x:Key="Lang_StatsTimingHint">アプリのタイマーによる推定値です。最長時間は日ごとに集計し、平均は完了した休憩の直前の連続利用時間から算出します。どちらも今回のバージョンから記録します。</sys:String>
-    <sys:String x:Key="Lang_StatsBreakInsight">この期間に {0} 回の休憩を取りました。短くても、画面から離れる時間を少しずつ習慣にしていきましょう。</sys:String>
-    <sys:String x:Key="Lang_StatsRestSuggestion">次の休憩では、画面から目を離して少し遠くを見てみましょう。</sys:String>
     <sys:String x:Key="Lang_StatsRecordingOff">記録はオフです。過去の記録は確認でき、「一般」から記録を再開できます。</sys:String>
     <sys:String x:Key="Lang_StatsHighest">1日の最大値</sys:String>
     <sys:String x:Key="Lang_StatsDailyLongest">日ごとの最長連続画面利用時間</sys:String>
@@ -435,10 +425,6 @@
     <sys:String x:Key="Lang_StatsBreakCount">{0} 回</sys:String>
     <sys:String x:Key="Lang_StatsDayBreaks">休憩 {0}</sys:String>
     <sys:String x:Key="Lang_StatsCurrentInterval">現在の通知間隔</sys:String>
-    <sys:String x:Key="Lang_StatsNoRecord">記録なし</sys:String>
-    <sys:String x:Key="Lang_StatsSummary">期間の集計</sys:String>
-    <sys:String x:Key="Lang_StatsOtherTrends">ほかの指標の推移</sys:String>
-    <sys:String x:Key="Lang_StatsNextBreak">次の通知が来たら、休憩が終わるまで画面から目を離してみましょう。</sys:String>
     <sys:String x:Key="Lang_StatsTimelineTitle">当日のタイムライン</sys:String>
     <sys:String x:Key="Lang_StatsTimelineEmpty">この日の区間記録はありません。このバージョンで統計を有効にすると区間の記録が始まります。</sys:String>
     <sys:String x:Key="Lang_StatsTimelineRefresh">タイムラインを更新</sys:String>
@@ -451,4 +437,5 @@
     <sys:String x:Key="Lang_StatsSegmentRest">休憩</sys:String>
     <sys:String x:Key="Lang_StatsTimelineActive">進行中</sys:String>
     <sys:String x:Key="Lang_StatsTimelineMidnight">24:00</sys:String>
+    <sys:String x:Key="Lang_StatsCalendarDate">日付を選択</sys:String>
 </ResourceDictionary>

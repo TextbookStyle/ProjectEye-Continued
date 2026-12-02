@@ -5,11 +5,13 @@
     <SolidColorBrush x:Key="TrayLightText" Color="#1A1A1A"/>
     <SolidColorBrush x:Key="TrayLightSecondary" Color="#595959"/>
     <SolidColorBrush x:Key="TrayLightSelection" Color="#EBEBEB"/>
-    <SolidColorBrush x:Key="TrayDarkBackground" Color="#2E2E2E"/>
-    <SolidColorBrush x:Key="TrayDarkBorder" Color="#3D3D3D"/>
-    <SolidColorBrush x:Key="TrayDarkText" Color="#F5F5F5"/>
-    <SolidColorBrush x:Key="TrayDarkSecondary" Color="#C7C7C7"/>
-    <SolidColorBrush x:Key="TrayDarkSelection" Color="#414141"/>
+    <SolidColorBrush x:Key="TrayLightAccent" Color="#1E6085"/>
+    <SolidColorBrush x:Key="TrayDarkBackground" Color="#202930"/>
+    <SolidColorBrush x:Key="TrayDarkBorder" Color="#354451"/>
+    <SolidColorBrush x:Key="TrayDarkText" Color="#F0F4F7"/>
+    <SolidColorBrush x:Key="TrayDarkSecondary" Color="#ACBBC9"/>
+    <SolidColorBrush x:Key="TrayDarkSelection" Color="#293640"/>
+    <SolidColorBrush x:Key="TrayDarkAccent" Color="#83CAF0"/>
 
     <Style x:Key="TrayMenuFrame" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource TrayBackground}"/>
@@ -69,7 +71,7 @@
                                 <ContentPresenter x:Name="ItemIcon" ContentSource="Icon"
                                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 <TextBlock x:Name="SelectionMark" Text="&#xE73E;" Style="{StaticResource TrayMenuIcon}"
-                                           Visibility="Collapsed"/>
+                                           Foreground="{DynamicResource TrayAccent}" Visibility="Collapsed"/>
                                 <ContentPresenter Grid.Column="1" ContentSource="Header" RecognizesAccessKey="True"
                                                   VerticalAlignment="Center" Margin="5,0"/>
                                 <TextBlock x:Name="SubmenuArrow" Grid.Column="2" Text="&#xE76C;" FontSize="10"
@@ -113,12 +115,13 @@
 
     <Style x:Key="TrayStatusItem" TargetType="MenuItem">
         <Setter Property="OverridesDefaultStyle" Value="True"/>
-        <Setter Property="Foreground" Value="{DynamicResource TrayText}"/>
+        <Setter Property="Foreground" Value="{DynamicResource TrayAccent}"/>
         <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="MenuItem">
-                    <TextBlock Text="{TemplateBinding Header}" TextWrapping="Wrap" Margin="10,7,10,3"/>
+                    <TextBlock Text="{TemplateBinding Header}" Foreground="{TemplateBinding Foreground}"
+                               TextWrapping="Wrap" Margin="10,7,10,3"/>
                 </ControlTemplate>
             </Setter.Value>
         </Setter>

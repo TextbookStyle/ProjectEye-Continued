@@ -608,7 +608,7 @@ public sealed partial class SettingsWindow : Window
                 var bodyOrigin = pageBody.TransformToVisual(scroll).TransformPoint(new Point());
                 if (Math.Abs(bodyOrigin.X) > 1 || pageBody.ActualWidth > scroll.ActualWidth + 1)
                     throw new InvalidOperationException($"The settings page shifted or overflowed (maximized: {maximized}).");
-                foreach (string id in new[] { "animation", "display", "previewTheme", "previewState", "preview", "layout", "workImage" })
+                foreach (string id in new[] { "animation", "display", "previewTheme", "previewState", "preview", "layout" })
                 {
                     var control = FindFieldControl(id)!;
                     var position = control.TransformToVisual(scroll).TransformPoint(new Point());
@@ -644,6 +644,10 @@ public sealed partial class SettingsWindow : Window
                     var origin = contentSurface.TransformToVisual(shellRoot).TransformPoint(new Point());
                     var pane = (SolidColorBrush)shellRoot.Background;
                     var content = (SolidColorBrush)contentSurface.Background;
+                    if (theme == ElementTheme.Dark && !new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast &&
+                        (pane.Color != Color.FromArgb(255, 0x1A, 0x21, 0x28) ||
+                         content.Color != Color.FromArgb(255, 0x14, 0x18, 0x1D)))
+                        throw new InvalidOperationException("The settings shell did not use the graphite palette.");
 
                     var rendered = new RenderTargetBitmap();
                     await rendered.RenderAsync(shellRoot, 0, 320);
@@ -728,7 +732,7 @@ public sealed partial class SettingsWindow : Window
             {
                 bool samePage = snapshot.Page == response.Page;
                 bool layoutChanged = page == 2 && snapshot.LayoutRevision != response.LayoutRevision;
-                bool rebuild = operation is "load" or "statisticsPeriod" || !samePage || field?.Kind is "audio" or "image" or "hotkey" ||
+                bool rebuild = operation is "load" or "statisticsPeriod" or "statisticsSelectDate" || !samePage || field?.Kind is "audio" or "image" or "hotkey" ||
                     field?.Id is "display" or "previewTheme" ||
                     !snapshot.Pages.SequenceEqual(response.Pages) || snapshot.Dark != response.Dark ||
                     !snapshot.Fields.Select(LayoutKey).SequenceEqual(response.Fields.Select(LayoutKey));
@@ -736,6 +740,7 @@ public sealed partial class SettingsWindow : Window
                 snapshot = response;
                 if (!oldPages.SequenceEqual(snapshot.Pages)) UpdateNavigation();
                 shellRoot.RequestedTheme = snapshot.Dark ? ElementTheme.Dark : ElementTheme.Light;
+                ApplySettingsTitleBar(snapshot.Dark);
                 if (rebuild) RenderPage(!samePage || operation == "load");
                 else
                 {
@@ -755,6 +760,22 @@ public sealed partial class SettingsWindow : Window
             ShowConnectionError();
             return null;
         }
+    }
+
+    private void ApplySettingsTitleBar(bool dark)
+    {
+        if (!Microsoft.UI.Windowing.AppWindowTitleBar.IsCustomizationSupported()) return;
+        var bar = AppWindow.TitleBar;
+        bool graphite = dark && !new Windows.UI.ViewManagement.AccessibilitySettings().HighContrast;
+        Color? background = graphite ? Color.FromArgb(255, 0x14, 0x18, 0x1D) : null;
+        Color? text = graphite ? Color.FromArgb(255, 0xF0, 0xF4, 0xF7) : null;
+        bar.BackgroundColor = bar.InactiveBackgroundColor = bar.ButtonBackgroundColor = bar.ButtonInactiveBackgroundColor = background;
+        bar.ForegroundColor = bar.ButtonForegroundColor = text;
+        bar.InactiveForegroundColor = bar.ButtonInactiveForegroundColor =
+            graphite ? Color.FromArgb(255, 0xAC, 0xBB, 0xC9) : null;
+        bar.ButtonHoverBackgroundColor = graphite ? Color.FromArgb(255, 0x29, 0x36, 0x40) : null;
+        bar.ButtonPressedBackgroundColor = graphite ? Color.FromArgb(255, 0x27, 0x45, 0x5B) : null;
+        bar.ButtonHoverForegroundColor = bar.ButtonPressedForegroundColor = text;
     }
 
     private static bool IsConnectionError(Exception error) =>

@@ -298,12 +298,10 @@
     <sys:String x:Key="Lang_SettingsRemoveProcess">移除選取的處理程序</sys:String>
     <sys:String x:Key="Lang_SettingsResetShortcut">開始休息</sys:String>
     <sys:String x:Key="Lang_SettingsResources">說明與意見回饋</sys:String>
-    <sys:String x:Key="Lang_SettingsRestImage">休息時間插圖</sys:String>
     <sys:String x:Key="Lang_SettingsRestartShortcut">略過休息</sys:String>
     <sys:String x:Key="Lang_SettingsSaveFailed">無法儲存設定。請確認可寫入 Project Eye 所在的資料夾，再重試。</sys:String>
     <sys:String x:Key="Lang_SettingsTextSaveFailed">無法儲存提示文字。你可以重試儲存目前的變更。</sys:String>
     <sys:String x:Key="Lang_SettingsShortBreak">短休息</sys:String>
-    <sys:String x:Key="Lang_SettingsSkipImage">略過次數插圖</sys:String>
     <sys:String x:Key="Lang_SettingsSoundFile">自訂提示音</sys:String>
     <sys:String x:Key="Lang_SettingsCustomWorkStartSound">自訂工作開始提示音</sys:String>
     <sys:String x:Key="Lang_SettingsCustomWorkEndSound">自訂工作結束提示音</sys:String>
@@ -316,7 +314,6 @@
     <sys:String x:Key="Lang_SettingsUpdates">軟體更新</sys:String>
     <sys:String x:Key="Lang_SettingsVersion">版本與更新</sys:String>
     <sys:String x:Key="Lang_SettingsView">查看</sys:String>
-    <sys:String x:Key="Lang_SettingsWorkImage">用眼時間插圖</sys:String>
     <sys:String x:Key="Lang_SettingsCountdownReserved">{countdown} 是倒數計時專用的變數。請從提示文字中移除。</sys:String>
     <sys:String x:Key="Lang_SettingsChooseAudio">選取音訊檔…</sys:String>
     <sys:String x:Key="Lang_SettingsWavFilter">WAV 音訊檔 (*.wav)|*.wav</sys:String>
@@ -326,7 +323,6 @@
     <sys:String x:Key="Lang_SettingsDurationRange">請輸入 {0} 到 {1} 之間的整數。</sys:String>
     <sys:String x:Key="Lang_SettingsAppearanceTheme">佈景主題</sys:String>
     <sys:String x:Key="Lang_SettingsAppearanceReminder">全螢幕提醒</sys:String>
-    <sys:String x:Key="Lang_SettingsAppearanceImages">統計插圖</sys:String>
     <sys:String x:Key="Lang_SettingsPreviewState">預覽狀態</sys:String>
     <sys:String x:Key="Lang_SettingsPreviewWaiting">等待選擇</sys:String>
     <sys:String x:Key="Lang_SettingsPreviewCountdown">休息倒數計時</sys:String>
@@ -335,7 +331,6 @@
     <sys:String x:Key="Lang_SettingsRestoreImage">還原預設值</sys:String>
     <sys:String x:Key="Lang_SettingsImageFilter">圖片檔 (*.png;*.jpg;*.jpeg;*.gif;*.bmp)|*.png;*.jpg;*.jpeg;*.gif;*.bmp</sys:String>
     <sys:String x:Key="Lang_SettingsImageUnreadable">無法讀取圖片。請選取可開啟的 PNG、JPEG、GIF 或 BMP 檔。</sys:String>
-    <sys:String x:Key="Lang_SettingsIllustrationsHint">按一下圖片按鈕即可更換檔案，統計視窗會自動更新。</sys:String>
     <sys:String x:Key="Lang_SettingsRetrySave">重試儲存</sys:String>
     <sys:String x:Key="Lang_SettingsStartupSaveFailed">無法變更登入時啟動的設定。請確認可寫入 Windows 啟動資料夾，再重試。</sys:String>
     <sys:String x:Key="Lang_SettingsReleaseHistory">版本發布記錄</sys:String>
@@ -367,7 +362,6 @@
     <sys:String x:Key="Lang_StatsBreakTime">休息時間</sys:String>
     <sys:String x:Key="Lang_StatsSkipCount">略過次數</sys:String>
     <sys:String x:Key="Lang_StatsRounds">完成輪數</sys:String>
-    <sys:String x:Key="Lang_StatsExportImage">匯出用眼時間圖片</sys:String>
     <sys:String x:Key="Lang_StatisticsAnalysisTitle">資料分析</sys:String>
     <sys:String x:Key="Lang_StatisticsAnalysisHint">Project Eye 會依你的設定和每週用眼、休息與略過的紀錄提供建議。</sys:String>
     <sys:String x:Key="Lang_StatisticsUnderstood">知道了</sys:String>
@@ -419,15 +413,11 @@
     <sys:String x:Key="Lang_QuickStartPracticePrompt">這是一次試用提醒。請開始 3 秒休息，或選擇略過。</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticeRest">試用休息中。倒數結束後，預覽會自動關閉。</sys:String>
     <sys:String x:Key="Lang_StatsWeek">週檢視</sys:String>
-    <sys:String x:Key="Lang_StatsMonth">月檢視</sys:String>
-    <sys:String x:Key="Lang_StatsPrevious">上一個週期</sys:String>
-    <sys:String x:Key="Lang_StatsNext">下一個週期</sys:String>
-    <sys:String x:Key="Lang_StatsCurrent">回到目前</sys:String>
+    <sys:String x:Key="Lang_StatsPrevious">上一週</sys:String>
+    <sys:String x:Key="Lang_StatsNext">下一週</sys:String>
+    <sys:String x:Key="Lang_StatsCurrent">本週</sys:String>
     <sys:String x:Key="Lang_StatsLongest">最長連續用眼</sys:String>
     <sys:String x:Key="Lang_StatsAverage">平均休息間隔</sys:String>
-    <sys:String x:Key="Lang_StatsTimingHint">依應用程式的計時估算。最長時間按日曆日期統計，平均間隔取每次完成休息前的連續用眼時間。新版開始記錄這兩項資料。</sys:String>
-    <sys:String x:Key="Lang_StatsBreakInsight">這段期間完成了 {0} 次休息。找幾個空檔離開螢幕，慢慢養成習慣。</sys:String>
-    <sys:String x:Key="Lang_StatsRestSuggestion">休息時，試著看向遠方，讓眼睛暫時離開螢幕。</sys:String>
     <sys:String x:Key="Lang_StatsRecordingOff">資料記錄已關閉。您仍可查看歷史記錄，也可在「一般」中重新開啟。</sys:String>
     <sys:String x:Key="Lang_StatsHighest">單日最高</sys:String>
     <sys:String x:Key="Lang_StatsDailyLongest">每日最長連續用眼</sys:String>
@@ -435,10 +425,6 @@
     <sys:String x:Key="Lang_StatsBreakCount">{0} 次</sys:String>
     <sys:String x:Key="Lang_StatsDayBreaks">休息 {0}</sys:String>
     <sys:String x:Key="Lang_StatsCurrentInterval">目前提醒間隔</sys:String>
-    <sys:String x:Key="Lang_StatsNoRecord">未記錄</sys:String>
-    <sys:String x:Key="Lang_StatsSummary">期間摘要</sys:String>
-    <sys:String x:Key="Lang_StatsOtherTrends">其他指標趨勢</sys:String>
-    <sys:String x:Key="Lang_StatsNextBreak">下次收到提醒時，試著留出一次完整休息的時間。</sys:String>
     <sys:String x:Key="Lang_StatsTimelineTitle">當日時間軸</sys:String>
     <sys:String x:Key="Lang_StatsTimelineEmpty">當日沒有分段記錄。時間軸從此版本啟用資料記錄後開始累計。</sys:String>
     <sys:String x:Key="Lang_StatsTimelineRefresh">重新整理時間軸</sys:String>
@@ -451,4 +437,5 @@
     <sys:String x:Key="Lang_StatsSegmentRest">休息</sys:String>
     <sys:String x:Key="Lang_StatsTimelineActive">進行中</sys:String>
     <sys:String x:Key="Lang_StatsTimelineMidnight">24:00</sys:String>
+    <sys:String x:Key="Lang_StatsCalendarDate">選擇日期</sys:String>
 </ResourceDictionary>
