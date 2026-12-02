@@ -565,7 +565,13 @@ internal static class SettingsSmoke
             var calendar = (Calendar)window.FindName("StatisticsCalendar");
             var week = (System.Windows.Controls.Primitives.UniformGrid)window.FindName("WeekBars");
             var range = (TextBlock)window.FindName("WeekRange");
-            var warning = (TextBlock)window.FindName("LongestWarning");
+            var warning = (TextBlock)window.FindName("LongestValue");
+            var datePopup = (Popup)window.FindName("DatePopup");
+            var chooseDate = (Button)window.FindName("ChooseDate");
+            Check(!datePopup.IsOpen && window.FindName("DayCard") is Border,
+                "classic statistics groups the day and week in one card with the calendar closed");
+            chooseDate.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent, chooseDate));
+            Check(datePopup.IsOpen, "classic date picker opens on demand");
             Check(week.Children.Count == 7 && calendar.SelectedDate == DateTime.Today &&
                 window.FindName("StatisticsTabs") == null && warning != null &&
                 ((SolidColorBrush)window.Background).Color.ToString() ==
@@ -573,7 +579,7 @@ internal static class SettingsSmoke
                 "classic statistics has a day picker, timeline and one weekly chart in graphite");
             string thisWeek = range.Text;
             calendar.SelectedDate = DateTime.Today.AddDays(-9);
-            Check(range.Text != thisWeek && week.Children.Count == 7,
+            Check(range.Text != thisWeek && week.Children.Count == 7 && !datePopup.IsOpen,
                 "classic date selection updates the timeline and weekly chart");
             var today = (Button)window.FindName("ReturnToday");
             calendar.DisplayMode = CalendarMode.Year;

@@ -45,25 +45,26 @@ namespace ProjectEye.Views
             };
         }
 
-        private void DaySection_SizeChanged(object sender, SizeChangedEventArgs e)
+        private void ChooseDate_Click(object sender, RoutedEventArgs e)
         {
-            bool wide = e.NewSize.Width >= 630;
-            CalendarColumn.Width = new GridLength(wide ? 240 : 0);
-            Grid.SetColumnSpan(TimelineCard, wide ? 1 : 2);
-            Grid.SetRow(DateCard, wide ? 0 : 1);
-            Grid.SetColumn(DateCard, wide ? 1 : 0);
-            Grid.SetColumnSpan(DateCard, wide ? 1 : 2);
-            DateCard.Margin = wide ? new Thickness(8, 0, 0, 0) : new Thickness(0, 8, 0, 0);
+            StatisticsCalendar.DisplayMode = CalendarMode.Month;
+            StatisticsCalendar.DisplayDate = selected;
+            DatePopup.IsOpen = true;
         }
+
+        private void SegmentDetails_Click(object sender, RoutedEventArgs e) => DetailPopup.IsOpen = true;
 
         private void Date_Changed(object sender, SelectionChangedEventArgs e)
         {
-            if (!updatingCalendar && StatisticsCalendar.SelectedDate is DateTime date) ShowDate(date);
+            if (updatingCalendar || !(StatisticsCalendar.SelectedDate is DateTime date)) return;
+            DatePopup.IsOpen = false;
+            ShowDate(date);
         }
 
         private void Refresh_Click(object sender, RoutedEventArgs e) => ShowDate(selected);
         private void Current_Click(object sender, RoutedEventArgs e)
         {
+            DatePopup.IsOpen = false;
             StatisticsCalendar.DisplayMode = CalendarMode.Month;
             ShowDate(DateTime.Today);
         }
@@ -82,19 +83,15 @@ namespace ProjectEye.Views
             var culture = StatisticsCulture;
             TimelineDate.Text = selected.ToString("D", culture);
             slices = Records.ReadTimeline(selected);
-            var longest = slices.Where(slice => slice.Kind == EyeSegmentKind.Screen)
-                .Select(slice => slice.End - slice.Start).DefaultIfEmpty().Max();
             string Format(TimeSpan value) => SettingsWindowSession.FormatStatisticsDuration(value);
             string Text(string key) => SettingsWindowSession.Text(key);
-            TimelineSummary.Text = slices.Count == 0 ? Text("StatsTimelineEmpty") :
-                Text("StatsLongest") + "  " + (longest == TimeSpan.Zero ? "—" : Format(longest)) +
-                "  ·  " + Text("StatsCompletedBreaks") + "  " +
-                string.Format(culture, Text("StatsBreakCount"), slices.Count(slice => slice.CompletedHere));
             SegmentList.ItemsSource = slices.Select(slice =>
                 slice.Start.ToLocalTime().ToString("T", culture) + " – " + slice.End.ToLocalTime().ToString("T", culture) +
                 " · " + Text("StatsSegment" + slice.Kind) + (slice.Active ? " · " + Text("StatsTimelineActive") : "") +
                 " · " + Format(slice.End - slice.Start));
-            TimelinePlot.Visibility = SegmentDetails.Visibility = slices.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
+            TimelineEmpty.Visibility = slices.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+            TimelinePlot.Visibility = TimelineLegend.Visibility = SegmentDetails.Visibility =
+                slices.Count == 0 ? Visibility.Collapsed : Visibility.Visible;
             DrawTimeline();
 
             var start = SettingsWindowSession.StartOfStatisticsWeek(selected);
@@ -108,16 +105,22 @@ namespace ProjectEye.Views
             {
                 var day = start.AddDays(index);
                 int seconds = records[day].FirstOrDefault()?.LongestSessionSeconds ?? 0;
-                var bar = new Border { Width = 16, Height = 80.0 * seconds / maximum, VerticalAlignment = VerticalAlignment.Bottom };
+                var bar = new Border { Height = 5, Width = 0, HorizontalAlignment = HorizontalAlignment.Left, CornerRadius = new CornerRadius(2) };
                 bar.SetResourceReference(BackgroundProperty, seconds == maximum ? "StatsWarning" : "StatsAccent");
-                var plot = new Grid { Height = 84 };
-                plot.Children.Add(bar);
+                var track = new Grid { Height = 5, Margin = new Thickness(1, 5, 1, 4) };
+                track.SetResourceReference(BackgroundProperty, "StatsBorder");
+                track.Children.Add(bar);
+                track.SizeChanged += (sender, args) => bar.Width = args.NewSize.Width * seconds / maximum;
                 var cell = new StackPanel();
-                cell.Children.Add(plot);
                 cell.Children.Add(new TextBlock { Text = day.ToString("ddd", culture), TextAlignment = TextAlignment.Center });
+                cell.Children.Add(track);
+                string amount = seconds >= 60 ? Math.Round(seconds / 60.0, MidpointRounding.AwayFromZero) + " " + Text("SettingsMinuteUnit")
+                    : seconds > 0 ? seconds + " " + Text("Seconds_n") : "—";
+                cell.Children.Add(new TextBlock { Text = amount, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap });
                 var button = new Button
                 {
                     Content = cell, Style = (Style)FindResource("StatisticsButton"), IsEnabled = day <= DateTime.Today,
+                    Margin = new Thickness(1, 0, 1, 0),
                     ToolTip = day.ToString("D", culture) + " · " + (seconds > 0 ? Format(TimeSpan.FromSeconds(seconds)) : "—"),
                     Padding = new Thickness(2), HorizontalContentAlignment = HorizontalAlignment.Stretch
                 };
@@ -125,9 +128,12 @@ namespace ProjectEye.Views
                 button.Click += (sender, args) => ShowDate(day);
                 WeekBars.Children.Add(button);
             }
-            int selectedSeconds = records[selected].FirstOrDefault()?.LongestSessionSeconds ?? 0;
-            LongestWarning.Text = Text("StatsLongest") + "  " +
-                (selectedSeconds > 0 ? Format(TimeSpan.FromSeconds(selectedSeconds)) : "—");
+            var daily = records[selected].FirstOrDefault();
+            int selectedSeconds = daily?.LongestSessionSeconds ?? 0;
+            LongestValue.Text = selectedSeconds > 0 ? Format(TimeSpan.FromSeconds(selectedSeconds)) : "—";
+            int count = slices.Count == 0 ? daily?.CompletedIntervals ?? 0 : slices.Count(slice => slice.CompletedHere);
+            BreakValue.Text = slices.Count > 0 || selectedSeconds > 0 || count > 0
+                ? string.Format(culture, Text("StatsBreakCount"), count) : "—";
         }
 
         private void TimelinePlot_SizeChanged(object sender, SizeChangedEventArgs e) => DrawTimeline();
@@ -139,7 +145,9 @@ namespace ProjectEye.Views
             double width = TimelinePlot.ActualWidth;
             if (slices.Count == 0 || width <= 0) return;
             var start = slices[0].Start;
-            double duration = Math.Max(1, (slices.Max(slice => slice.End) - start).TotalSeconds);
+            var end = slices.Max(slice => slice.End);
+            double duration = Math.Max(1, (end - start).TotalSeconds);
+            string Clock(DateTimeOffset value) => value.ToLocalTime().ToString("t", StatisticsCulture);
             var longest = slices.Where(slice => slice.Kind == EyeSegmentKind.Screen)
                 .Select(slice => slice.End - slice.Start).DefaultIfEmpty().Max();
             foreach (var slice in slices)
@@ -150,9 +158,25 @@ namespace ProjectEye.Views
                     slice.Kind == EyeSegmentKind.CompletedRest ? "StatsPositive" : "StatsSecondary";
                 var mark = new Border { Height = screen ? 20 : 7, Width = Math.Max(2, width * length.TotalSeconds / duration) };
                 mark.SetResourceReference(BackgroundProperty, fill);
+                mark.ToolTip = Clock(slice.Start) + " – " + Clock(slice.End) + " · " +
+                    SettingsWindowSession.Text("StatsSegment" + slice.Kind);
                 Canvas.SetLeft(mark, Math.Min(width - mark.Width, width * (slice.Start - start).TotalSeconds / duration));
                 Canvas.SetTop(mark, screen ? 2 : 26);
                 TimelinePlot.Children.Add(mark);
+            }
+            var left = new TextBlock { Text = Clock(start), FontSize = 11 };
+            var right = new TextBlock { Text = Clock(end), FontSize = 11 };
+            foreach (var label in new[] { left, right })
+            {
+                label.SetResourceReference(ForegroundProperty, "StatsSecondary");
+                label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+                Canvas.SetTop(label, 37);
+            }
+            TimelinePlot.Children.Add(left);
+            if (left.Text != right.Text && left.DesiredSize.Width + right.DesiredSize.Width + 8 < width)
+            {
+                Canvas.SetLeft(right, width - right.DesiredSize.Width);
+                TimelinePlot.Children.Add(right);
             }
         }
 

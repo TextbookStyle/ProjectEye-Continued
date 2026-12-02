@@ -441,4 +441,5 @@
     <sys:String x:Key="Lang_StatsReturnToday">回到今天</sys:String>
     <sys:String x:Key="Lang_StatsPreviousMonth">上一個月</sys:String>
     <sys:String x:Key="Lang_StatsNextMonth">下一個月</sys:String>
+    <sys:String x:Key="Lang_StatsTimelinePeak">最長一段</sys:String>
 </ResourceDictionary>

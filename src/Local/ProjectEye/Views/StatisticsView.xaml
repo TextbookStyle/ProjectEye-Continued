@@ -22,65 +22,91 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
         <StackPanel Margin="18" MaxWidth="980">
             <TextBlock Text="{DynamicResource Lang_Statistics}" FontSize="27" FontWeight="SemiBold" Margin="0,0,0,12"/>
-            <Grid x:Name="DaySection" SizeChanged="DaySection_SizeChanged">
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition/>
-                    <ColumnDefinition x:Name="CalendarColumn" Width="0"/>
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"/>
-                    <RowDefinition Height="Auto"/>
-                </Grid.RowDefinitions>
-                <Border x:Name="TimelineCard" Grid.ColumnSpan="2" Style="{StaticResource StatisticsCard}">
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource Lang_StatsTimelineTitle}" FontSize="20" FontWeight="SemiBold"/>
-                        <TextBlock x:Name="TimelineDate" Margin="0,4,0,6" TextWrapping="Wrap"/>
-                        <TextBlock x:Name="TimelineSummary" TextWrapping="Wrap"/>
-                        <Canvas x:Name="TimelinePlot" Height="42" Margin="0,8,0,0" SizeChanged="TimelinePlot_SizeChanged"/>
-                        <Expander x:Name="SegmentDetails" Header="{DynamicResource Lang_StatsTimelineDetails}" Margin="0,4,0,8">
-                            <ListBox x:Name="SegmentList" MaxHeight="180" Background="{DynamicResource StatsBackground}"
-                                     Foreground="{DynamicResource StatsText}"/>
-                        </Expander>
-                        <Button Content="{DynamicResource Lang_StatsTimelineRefresh}" Style="{StaticResource StatisticsButton}"
-                                HorizontalAlignment="Left" Click="Refresh_Click"/>
-                    </StackPanel>
-                </Border>
-                <Border x:Name="DateCard" Grid.Row="1" Grid.ColumnSpan="2" Margin="0,8,0,0" Style="{StaticResource StatisticsCard}">
-                    <StackPanel>
-                        <TextBlock Text="{DynamicResource Lang_StatsCalendarDate}" FontWeight="SemiBold"/>
-                        <Calendar x:Name="StatisticsCalendar" FirstDayOfWeek="Monday" HorizontalAlignment="Center"
-                                  Background="{DynamicResource StatsSurface}" Foreground="{DynamicResource StatsText}"
-                                  AutomationProperties.Name="{DynamicResource Lang_StatsCalendarDate}"
-                                  SelectedDatesChanged="Date_Changed">
-                            <Calendar.CalendarItemStyle>
-                                <Style TargetType="CalendarItem">
-                                    <Setter Property="Background" Value="{DynamicResource StatsSurface}"/>
-                                    <Setter Property="Foreground" Value="{DynamicResource StatsText}"/>
-                                    <Setter Property="BorderBrush" Value="{DynamicResource StatsBorder}"/>
-                                </Style>
-                            </Calendar.CalendarItemStyle>
-                        </Calendar>
-                        <Button x:Name="ReturnToday" Content="{DynamicResource Lang_StatsReturnToday}"
-                                Style="{StaticResource StatisticsButton}" HorizontalAlignment="Center" Margin="0,6,0,0"
-                                Click="Current_Click"/>
-                    </StackPanel>
-                </Border>
-            </Grid>
-            <Border Style="{StaticResource StatisticsCard}" Margin="0,8,0,0">
+            <Border x:Name="DayCard" Style="{StaticResource StatisticsCard}">
                 <StackPanel>
-                    <TextBlock Text="{DynamicResource Lang_StatsWeek}" FontSize="20" FontWeight="SemiBold"/>
-                    <TextBlock x:Name="WeekRange" Margin="0,4,0,6" TextWrapping="Wrap"/>
-                    <StackPanel Orientation="Horizontal" Margin="0,0,0,6">
-                        <Button x:Name="Previous" Content="{DynamicResource Lang_StatsPrevious}" Style="{StaticResource StatisticsButton}"
-                                Click="Previous_Click"/>
-                        <Button Content="{DynamicResource Lang_StatsCurrent}" Style="{StaticResource StatisticsButton}"
-                                Click="Current_Click"/>
-                        <Button x:Name="Next" Content="{DynamicResource Lang_StatsNext}" Style="{StaticResource StatisticsButton}"
-                                Click="Next_Click"/>
+                    <DockPanel LastChildFill="True" Margin="0,0,0,8">
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button x:Name="ChooseDate" Content="{DynamicResource Lang_StatsCalendarDate}"
+                                    Style="{StaticResource StatisticsButton}" Click="ChooseDate_Click"/>
+                            <Button x:Name="ReturnToday" Content="{DynamicResource Lang_StatsReturnToday}"
+                                    Style="{StaticResource StatisticsButton}" Click="Current_Click"/>
+                        </StackPanel>
+                        <TextBlock x:Name="TimelineDate" FontSize="18" FontWeight="SemiBold"
+                                   VerticalAlignment="Center" TextWrapping="Wrap"/>
+                    </DockPanel>
+                    <Popup x:Name="DatePopup" PlacementTarget="{Binding ElementName=ChooseDate}" Placement="Bottom"
+                           AllowsTransparency="True" StaysOpen="False">
+                        <Border Style="{StaticResource StatisticsCard}">
+                            <Calendar x:Name="StatisticsCalendar" FirstDayOfWeek="Monday" HorizontalAlignment="Center"
+                                      Background="{DynamicResource StatsSurface}" Foreground="{DynamicResource StatsText}"
+                                      AutomationProperties.Name="{DynamicResource Lang_StatsCalendarDate}"
+                                      SelectedDatesChanged="Date_Changed">
+                                <Calendar.CalendarItemStyle>
+                                    <Style TargetType="CalendarItem">
+                                        <Setter Property="Background" Value="{DynamicResource StatsSurface}"/>
+                                        <Setter Property="Foreground" Value="{DynamicResource StatsText}"/>
+                                        <Setter Property="BorderBrush" Value="{DynamicResource StatsBorder}"/>
+                                    </Style>
+                                </Calendar.CalendarItemStyle>
+                            </Calendar>
+                        </Border>
+                    </Popup>
+                    <UniformGrid Columns="2" Margin="0,0,0,5">
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Lang_StatsLongest}" Foreground="{DynamicResource StatsSecondary}" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="LongestValue" Foreground="{DynamicResource StatsWarning}"
+                                       FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        </StackPanel>
+                        <StackPanel>
+                            <TextBlock Text="{DynamicResource Lang_StatsCompletedBreaks}" Foreground="{DynamicResource StatsSecondary}" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="BreakValue" Foreground="{DynamicResource StatsPositive}"
+                                       FontSize="23" FontWeight="SemiBold" TextWrapping="Wrap"/>
+                        </StackPanel>
+                    </UniformGrid>
+                    <TextBlock x:Name="TimelineEmpty" Text="{DynamicResource Lang_StatsTimelineEmpty}"
+                               Foreground="{DynamicResource StatsSecondary}" TextWrapping="Wrap" Margin="0,4,0,8"/>
+                    <Canvas x:Name="TimelinePlot" Height="54" Margin="0,8,0,0" SizeChanged="TimelinePlot_SizeChanged"/>
+                    <TextBlock x:Name="TimelineLegend" FontSize="11" TextWrapping="Wrap" Foreground="{DynamicResource StatsSecondary}">
+                        <Run Text="■ " Foreground="{DynamicResource StatsAccent}"/><Run Text="{DynamicResource Lang_StatsSegmentScreen}"/>
+                        <Run Text="   ■ " Foreground="{DynamicResource StatsWarning}"/><Run Text="{DynamicResource Lang_StatsTimelinePeak}"/>
+                        <Run Text="   ■ " Foreground="{DynamicResource StatsPositive}"/><Run Text="{DynamicResource Lang_StatsSegmentCompletedRest}"/>
+                    </TextBlock>
+                    <StackPanel Orientation="Horizontal" Margin="0,4,0,8">
+                        <Button Content="{DynamicResource Lang_StatsTimelineRefresh}" Style="{StaticResource StatisticsButton}" Click="Refresh_Click"/>
+                        <Button x:Name="SegmentDetails" Content="{DynamicResource Lang_StatsTimelineDetails}"
+                                Style="{StaticResource StatisticsButton}" Click="SegmentDetails_Click"/>
                     </StackPanel>
+                    <Popup x:Name="DetailPopup" PlacementTarget="{Binding ElementName=SegmentDetails}" Placement="Bottom"
+                           AllowsTransparency="True" StaysOpen="False">
+                        <Border Style="{StaticResource StatisticsCard}">
+                            <ListBox x:Name="SegmentList" Width="236" MaxHeight="180"
+                                     Background="{DynamicResource StatsBackground}" Foreground="{DynamicResource StatsText}"
+                                     ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding}" TextWrapping="Wrap" Margin="2,2,4,2"/>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Border>
+                    </Popup>
+                    <Border Height="1" Background="{DynamicResource StatsBorder}" Margin="0,2,0,8"/>
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <Button x:Name="Previous" Content="‹" MinWidth="32" Style="{StaticResource StatisticsButton}"
+                                AutomationProperties.Name="{DynamicResource Lang_StatsPrevious}"
+                                ToolTip="{DynamicResource Lang_StatsPrevious}" Click="Previous_Click"/>
+                        <TextBlock x:Name="WeekRange" Grid.Column="1" TextWrapping="Wrap"
+                                   HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        <Button x:Name="Next" Grid.Column="2" Content="›" MinWidth="32" Style="{StaticResource StatisticsButton}"
+                                AutomationProperties.Name="{DynamicResource Lang_StatsNext}"
+                                ToolTip="{DynamicResource Lang_StatsNext}" Click="Next_Click"/>
+                    </Grid>
                     <UniformGrid x:Name="WeekBars" Columns="7"/>
-                    <TextBlock x:Name="LongestWarning" Foreground="{DynamicResource StatsWarning}" Margin="0,8,0,0"
-                               FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap"/>
                 </StackPanel>
             </Border>
         </StackPanel>

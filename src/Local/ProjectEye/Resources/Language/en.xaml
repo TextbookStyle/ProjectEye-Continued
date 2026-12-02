@@ -436,4 +436,5 @@
     <sys:String x:Key="Lang_StatsReturnToday">Go to today</sys:String>
     <sys:String x:Key="Lang_StatsPreviousMonth">Previous month</sys:String>
     <sys:String x:Key="Lang_StatsNextMonth">Next month</sys:String>
+    <sys:String x:Key="Lang_StatsTimelinePeak">Longest segment</sys:String>
 </ResourceDictionary>

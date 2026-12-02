@@ -62,9 +62,6 @@ namespace ProjectEye.Core
                 return new { m.LayoutRevision, m.IsLayoutEditorOpen };
             }
 
-            if (page == StatisticsPage && operation == "statisticsTimeline")
-                return new { Timeline = BuildTimeline(ReadText(request["Value"])) };
-
             if (page == StatisticsPage && operation == "statisticsSelectDate")
                 statisticsDate = ParseStatisticsDate(ReadText(request["Value"]));
 
@@ -372,16 +369,12 @@ namespace ProjectEye.Core
         private static StatisticService StatisticsService =>
             (StatisticService)WindowManager.serviceCollection.GetInstance(typeof(StatisticService).FullName);
 
-        private static object BuildTimeline(string dateKey)
+        private static object BuildTimeline(DateTime date, CultureInfo culture)
         {
-            var date = ParseStatisticsDate(dateKey);
-            var culture = StatisticsCulture;
             var start = new DateTimeOffset(date.ToUniversalTime());
             var end = new DateTimeOffset(date.AddDays(1).ToUniversalTime());
             var slices = StatisticsService.ReadTimeline(date);
             string Clock(DateTimeOffset time) => time.ToLocalTime().ToString("t", culture);
-            var longest = slices.Where(slice => slice.Kind == EyeSegmentKind.Screen)
-                .Select(slice => slice.End - slice.Start).DefaultIfEmpty().Max();
             var segments = slices.Select(slice =>
             {
                 var state = Text("StatsSegment" + slice.Kind);
@@ -413,9 +406,8 @@ namespace ProjectEye.Core
             }
             return new
             {
-                Date = dateKey, From = from, To = to, Ticks = ticks, Segments = segments,
-                Completed = slices.Count(slice => slice.CompletedHere),
-                Longest = longest == TimeSpan.Zero ? "—" : FormatStatisticsDuration(longest)
+                From = from, To = to, Ticks = ticks, Segments = segments,
+                Completed = slices.Count(slice => slice.CompletedHere)
             };
         }
 
@@ -425,6 +417,7 @@ namespace ProjectEye.Core
             var start = StartOfStatisticsWeek(statisticsDate);
             var end = start.AddDays(7);
             var today = DateTime.Today;
+            var timeline = BuildTimeline(statisticsDate, culture);
             var rows = StatisticsService.ReadDashboard(start, end).ToLookup(row => row.Date);
             string DurationOrEmpty(double seconds) => seconds > 0 ? FormatStatisticsDuration(TimeSpan.FromSeconds(seconds)) : "—";
             var days = Enumerable.Range(0, 7).Select(index => start.AddDays(index)).Select(date =>
@@ -439,9 +432,7 @@ namespace ProjectEye.Core
                     Future = date > today,
                     LongestSeconds = eye?.LongestSessionSeconds ?? 0,
                     CompletedBreaks = eye?.CompletedIntervals ?? 0,
-                    Longest = DurationOrEmpty(eye?.LongestSessionSeconds ?? 0),
-                    Average = eye != null && eye.CompletedIntervals > 0
-                        ? DurationOrEmpty((double)eye.CompletedIntervalSeconds / eye.CompletedIntervals) : "—"
+                    Longest = DurationOrEmpty(eye?.LongestSessionSeconds ?? 0)
                 };
             }).ToArray();
             return new
@@ -452,15 +443,14 @@ namespace ProjectEye.Core
                 CanNext = start < StartOfStatisticsWeek(today),
                 CanPrevious = start > StartOfStatisticsWeek(FirstStatisticsDate),
                 Days = days,
+                Timeline = timeline,
                 Recording = m.Model.Data.General.Data,
-                ReminderMinutes = m.Model.Data.General.WarnTime,
-                CompletedBreaks = rows.SelectMany(group => group).Sum(row => (long)row.CompletedIntervals),
-                Labels = new[] { "StatsWeek", "StatsPrevious", "StatsNext", "StatsCurrent", "StatsCalendarDate",
+                Labels = new[] { "StatsWeek", "StatsPrevious", "StatsNext", "StatsCalendarDate",
                     "StatsReturnToday", "StatsPreviousMonth", "StatsNextMonth",
-                    "StatsLongest", "StatsAverage", "StatsEmpty", "StatsRecordingOff", "today", "StatsDailyLongest",
-                    "StatsCompletedBreaks", "StatsBreakCount", "StatsDayBreaks", "StatsCurrentInterval",
-                    "SettingsMinuteUnit", "Seconds_n", "StatsTimelineTitle", "StatsTimelineEmpty", "StatsTimelineRefresh",
-                    "StatsTimelineDetails", "StatsTimelineLoading", "StatsTimelineUnavailable", "StatsSegmentScreen",
+                    "StatsLongest", "StatsRecordingOff", "today", "StatsTimelinePeak",
+                    "StatsCompletedBreaks", "StatsBreakCount", "StatsDailyLongest",
+                    "SettingsMinuteUnit", "Seconds_n", "StatsTimelineEmpty", "StatsTimelineRefresh",
+                    "StatsTimelineDetails", "StatsSegmentScreen",
                     "StatsSegmentCompletedRest", "StatsSegmentInterruptedRest", "StatsSegmentRest" }.ToDictionary(key => key, Text)
             };
         }
