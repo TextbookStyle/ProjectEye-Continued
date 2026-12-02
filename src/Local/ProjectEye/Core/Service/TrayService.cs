@@ -1,6 +1,6 @@
 ﻿using ProjectEye.Core.Models.Options;
+using Project1.UI.Cores;
 using System;
-using System.Drawing;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
@@ -8,6 +8,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Resources;
 using System.Windows.Threading;
+using Icon = System.Drawing.Icon;
 
 namespace ProjectEye.Core.Service
 {
@@ -28,11 +29,14 @@ namespace ProjectEye.Core.Service
         private readonly SettingsWindowHost settingsWindow = new SettingsWindowHost();
         //托盘菜单项
         private ContextMenu contextMenu;
+        private readonly ResourceDictionary trayMenuStyles = new ResourceDictionary
+        {
+            Source = new Uri("/ProjectEye;component/Resources/TrayMenu.xaml", UriKind.Relative)
+        };
         private MenuItem currentReminderStatus;
         private MenuItem lastReminderStatus;
         private readonly DispatcherTimer reminderStatusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         private MenuItem menuItem_NoReset;
-        private MenuItem menuItem_Sound;
         private MenuItem menuItem_Statistic;
         private MenuItem menuItem_Options;
         private MenuItem menuItem_Quit;
@@ -96,7 +100,7 @@ namespace ProjectEye.Core.Service
         //主题更改时
         private void Theme_OnChangedTheme(string OldThemeName, string NewThemeName)
         {
-            CreateTrayMenu();
+            if (contextMenu != null) ApplyTrayPalette();
         }
 
         private void MainService_OnStart(object service, int msg)
@@ -282,7 +286,6 @@ namespace ProjectEye.Core.Service
         private void config_Changed(object sender, EventArgs e)
         {
             menuItem_NoReset.IsChecked = config.options.General.Noreset;
-            //menuItem_Sound.IsChecked = config.options.General.Sound;
             menuItem_Statistic.Visibility = config.options.General.Data ? Visibility.Visible : Visibility.Collapsed;
 
 
@@ -323,14 +326,6 @@ namespace ProjectEye.Core.Service
         }
 
 
-
-        private void menuItem_Sound_Click(object sender, EventArgs e)
-        {
-            var item = sender as MenuItem;
-            item.IsChecked = !item.IsChecked;
-            config.options.General.Sound = item.IsChecked;
-            config.Save();
-        }
 
         private void notifyIcon_MouseClick(object sender, System.Windows.Forms.MouseEventArgs e)
         {
@@ -378,74 +373,84 @@ namespace ProjectEye.Core.Service
         private void CreateTrayMenu()
         {
             if (contextMenu != null) contextMenu.IsOpen = false;
-            contextMenu = new ContextMenu();
+            contextMenu = new ContextMenu { Style = (Style)trayMenuStyles["TrayMenu"] };
+            contextMenu.SetResourceReference(FrameworkElement.LanguageProperty, UIDefaultSetting.LanguageResourceKey);
+            ApplyTrayPalette();
             contextMenu.Opened += (sender, args) =>
             {
+                ApplyTrayPalette();
                 RefreshReminderStatus();
                 reminderStatusTimer.Start();
             };
             contextMenu.Closed += (sender, args) => reminderStatusTimer.Stop();
-            currentReminderStatus = new MenuItem { IsEnabled = false };
-            lastReminderStatus = new MenuItem { IsEnabled = false };
-            var diagnosticItem = new MenuItem { Header = TrayText("CopyDiagnostic") };
-            diagnosticItem.Click += CopyReminderDiagnostic;
-            //托盘菜单项
-            menuItem_Statistic = new MenuItem();
-            //menuItem_Statistic.Header = "查看数据统计";
-            menuItem_Statistic.Header = Application.Current.Resources["Lang_Statistics"];
+            currentReminderStatus = new MenuItem
+            {
+                Style = (Style)trayMenuStyles["TrayStatusItem"], IsEnabled = false
+            };
+            lastReminderStatus = new MenuItem
+            {
+                Style = (Style)trayMenuStyles["TrayPreviousStatusItem"], IsEnabled = false
+            };
+            var diagnosticItem = CreateTrayItem("Lang_TrayCopyDiagnostic", CopyReminderDiagnostic, "\uE8C8");
+            menuItem_Statistic = CreateTrayItem("Lang_Statistics", menuItem_Statistic_Click, "\uE9D9");
             menuItem_Statistic.Visibility = config.options.General.Data ? Visibility.Visible : Visibility.Collapsed;
-            menuItem_Statistic.Click += menuItem_Statistic_Click;
+            menuItem_Options = CreateTrayItem("Lang_Settings", menuItem_Options_Click, "\uE713");
+            menuItem_NoReset = CreateTrayItem("Lang_Suspendnow", null, "\uE823");
+            menuItem_NoReset.Visibility = config.options.General.IsTomatoMode ? Visibility.Collapsed : Visibility.Visible;
+            menuItem_NoReset_OneHour = CreateTrayItem("Lang_Onehours", MenuItem_NoReset_OneHour_Click);
+            menuItem_NoReset_TwoHour = CreateTrayItem("Lang_Twohours", MenuItem_NoReset_TwoHour_Click);
+            menuItem_NoReset_Forver = CreateTrayItem("Lang_Suspenduntilnextstartup", MenuItem_NoReset_Forver_Click);
+            menuItem_NoReset_Off = CreateTrayItem("Lang_Disabled", MenuItem_NoReset_Off_Click);
 
-            menuItem_Options = new MenuItem();
-            menuItem_Options.Header = Application.Current.Resources["Lang_Settings"];
-            menuItem_Options.Click += menuItem_Options_Click;
-
-
-            menuItem_NoReset = new MenuItem();
-            menuItem_NoReset.Header = Application.Current.Resources["Lang_Suspendnow"];
-
-            menuItem_NoReset_OneHour = new MenuItem();
-            menuItem_NoReset_OneHour.Header = Application.Current.Resources["Lang_Onehours"];
-            menuItem_NoReset_OneHour.Click += MenuItem_NoReset_OneHour_Click;
-            menuItem_NoReset_TwoHour = new MenuItem();
-            menuItem_NoReset_TwoHour.Header = Application.Current.Resources["Lang_Twohours"];
-            menuItem_NoReset_TwoHour.Click += MenuItem_NoReset_TwoHour_Click;
-            menuItem_NoReset_Forver = new MenuItem();
-            menuItem_NoReset_Forver.Header = Application.Current.Resources["Lang_Suspenduntilnextstartup"];
-            menuItem_NoReset_Forver.Click += MenuItem_NoReset_Forver_Click;
-            menuItem_NoReset_Off = new MenuItem();
-            menuItem_NoReset_Off.Header = Application.Current.Resources["Lang_Disabled"];
-            menuItem_NoReset_Off.IsChecked = true;
-            menuItem_NoReset_Off.Click += MenuItem_NoReset_Off_Click;
-
+            bool paused = config.options.General.Noreset;
+            int hours = noresetTimer.IsEnabled ? (int)noresetTimer.Interval.TotalHours : 0;
+            menuItem_NoReset.IsChecked = paused;
+            menuItem_NoReset_OneHour.IsChecked = paused && hours == 1;
+            menuItem_NoReset_TwoHour.IsChecked = paused && hours == 2;
+            menuItem_NoReset_Forver.IsChecked = paused && hours == 0;
+            menuItem_NoReset_Off.IsChecked = !paused;
             menuItem_NoReset.Items.Add(menuItem_NoReset_OneHour);
             menuItem_NoReset.Items.Add(menuItem_NoReset_TwoHour);
             menuItem_NoReset.Items.Add(menuItem_NoReset_Forver);
             menuItem_NoReset.Items.Add(menuItem_NoReset_Off);
 
-            //menuItem_Sound = new MenuItem();
-            //menuItem_Sound.Header = "提示音";
-            //menuItem_Sound.IsChecked = config.options.General.Sound;
-            //menuItem_Sound.Click += menuItem_Sound_Click;
-
-            menuItem_Quit = new MenuItem();
-            menuItem_Quit.Header = Application.Current.Resources["Lang_Quit"]; ;
-            menuItem_Quit.Click += menuItem_Exit_Click;
-
-            //添加托盘菜单项
+            menuItem_Quit = CreateTrayItem("Lang_Quit", menuItem_Exit_Click, "\uE8BB");
             contextMenu.Items.Add(currentReminderStatus);
             contextMenu.Items.Add(lastReminderStatus);
             contextMenu.Items.Add(diagnosticItem);
-            contextMenu.Items.Add(new Separator());
+            contextMenu.Items.Add(new Separator { Style = (Style)trayMenuStyles["TrayMenuDivider"] });
             contextMenu.Items.Add(menuItem_Statistic);
             contextMenu.Items.Add(menuItem_Options);
-            contextMenu.Items.Add(new Separator());
             contextMenu.Items.Add(menuItem_NoReset);
-            //contextMenu.Items.Add(menuItem_Sound);
-            contextMenu.Items.Add(new Separator());
+            contextMenu.Items.Add(new Separator { Style = (Style)trayMenuStyles["TrayMenuDivider"] });
             contextMenu.Items.Add(menuItem_Quit);
-
         }
+
+        private MenuItem CreateTrayItem(string label, RoutedEventHandler click, string icon = null)
+        {
+            var item = new MenuItem
+            {
+                Header = app.FindResource(label),
+                Style = (Style)trayMenuStyles["TrayMenuItem"]
+            };
+            if (click != null) item.Click += click;
+            if (icon != null) item.Icon = new TextBlock { Text = icon, Style = (Style)trayMenuStyles["TrayMenuIcon"] };
+            return item;
+        }
+
+        private void ApplyTrayPalette()
+        {
+            var palette = contextMenu.Resources;
+            string variant = UIDefaultSetting.DefaultThemeName == "Dark" ? "TrayDark" : "TrayLight";
+            bool highContrast = SystemParameters.HighContrast;
+            palette["TrayBackground"] = highContrast ? SystemColors.WindowBrush : trayMenuStyles[variant + "Background"];
+            palette["TrayBorder"] = highContrast ? SystemColors.WindowTextBrush : trayMenuStyles[variant + "Border"];
+            palette["TrayText"] = highContrast ? SystemColors.WindowTextBrush : trayMenuStyles[variant + "Text"];
+            palette["TraySecondary"] = highContrast ? SystemColors.WindowTextBrush : trayMenuStyles[variant + "Secondary"];
+            palette["TraySelection"] = highContrast ? SystemColors.HighlightBrush : trayMenuStyles[variant + "Selection"];
+            palette["TraySelectionText"] = highContrast ? SystemColors.HighlightTextBrush : palette["TrayText"];
+        }
+
         public void Remove()
         {
             notifyIcon.Visible = false;
