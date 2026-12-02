@@ -92,6 +92,7 @@
     <Compile Include="Core\Enums\SoundType.cs" />
     <Compile Include="Core\FileHelper.cs" />
     <Compile Include="Core\LogHelper.cs" />
+    <Compile Include="Core\WelcomeLayout.cs" />
     <Compile Include="Core\Models\Options\AnimationModel.cs" />
     <Compile Include="Core\Models\Options\ComboxModel.cs" />
     <Compile Include="Core\Models\Options\BehaviorModel.cs" />

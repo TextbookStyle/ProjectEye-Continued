@@ -210,7 +210,7 @@ namespace ProjectEye.ViewModels
             using (var sample = new ReminderPreview(theme, screens, Model))
             {
                 sample.Refresh();
-                return ReminderPreview.Capture(sample.Content);
+                return ReminderPreview.Capture(sample.Content, focusReminder: true);
             }
         }
 

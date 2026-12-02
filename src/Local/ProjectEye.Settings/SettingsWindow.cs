@@ -3,6 +3,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using Microsoft.UI.Xaml;
+using ProjectEye.Core;
 using Microsoft.UI.Xaml.Automation;
 using Microsoft.UI.Xaml.Automation.Peers;
 using Microsoft.UI.Xaml.Automation.Provider;
@@ -221,6 +222,7 @@ public sealed partial class SettingsWindow : Window
         var firstPreview = preview.Source;
         if (Action("WelcomeSkip").Visibility != Visibility.Visible || Action("WelcomeSettings").Visibility != Visibility.Visible)
             throw new InvalidOperationException("The welcome actions were not immediately available.");
+        await VerifyWelcomeWindowSizes(welcomeView, Action("WelcomeSkip"), Action("WelcomeSettings"));
 
         bool compact = snapshot.Fields.Single(field => field.Id == "compact").IsOn;
         if (mode.SelectedIndex != (compact ? 1 : 0))
@@ -262,6 +264,69 @@ public sealed partial class SettingsWindow : Window
             throw new InvalidOperationException("The optional practice did not provide completion feedback.");
         Invoke(Action("WelcomeSettings"));
         await Until(() => welcomeView == null, "The guide did not close after optional practice.");
+    }
+
+    private async Task VerifyWelcomeWindowSizes(Grid view, Button skip, Button settings)
+    {
+        if (AppWindow.Presenter is not Microsoft.UI.Windowing.OverlappedPresenter presenter)
+            throw new InvalidOperationException("Expected a resizable welcome window.");
+
+        var originalSize = AppWindow.Size;
+        double scale = shellRoot.XamlRoot.RasterizationScale;
+        var column = (Grid)FindVisual(view, "WelcomeColumn")!;
+        var purpose = (TextBlock)FindVisual(view, "WelcomePurpose")!;
+        var preview = (Grid)FindVisual(view, "WelcomePreviewFrame")!;
+        var sizes = new[] { new SizeInt32(420, 410), new SizeInt32(1000, 680) };
+
+        void CheckLayout(string scenario)
+        {
+            var layout = new WelcomeLayout(view.ActualWidth, view.ActualHeight);
+            var origin = column.TransformToVisual(view).TransformPoint(new Point());
+            if (Math.Abs(origin.X + column.ActualWidth / 2 - view.ActualWidth / 2) > 2 ||
+                column.ActualWidth > view.ActualWidth + 1 || column.ActualHeight > layout.ColumnHeight + 1 ||
+                Math.Abs(purpose.FontSize - layout.BodySize) > 1 || Math.Abs(preview.ActualHeight - layout.PreviewHeight) > 1)
+                throw new InvalidOperationException("Welcome typography, preview, or alignment did not adapt (" + scenario + ").");
+
+            foreach (var button in new[] { skip, settings })
+            {
+                var position = button.TransformToVisual(view).TransformPoint(new Point());
+                if (button.ActualWidth <= 0 || button.ActualHeight <= 0 || position.X < 0 || position.Y < 0 ||
+                    position.X + button.ActualWidth > view.ActualWidth + 1 ||
+                    position.Y + button.ActualHeight > view.ActualHeight + 1)
+                    throw new InvalidOperationException("A welcome action was clipped (" + scenario + ").");
+            }
+        }
+
+        try
+        {
+            double narrowPreview = 0;
+            double narrowFont = 0;
+            for (int i = 0; i < sizes.Length; i++)
+            {
+                var size = sizes[i];
+                AppWindow.Resize(new SizeInt32((int)(size.Width * scale), (int)(size.Height * scale)));
+                await Task.Delay(150);
+                shellRoot.UpdateLayout();
+                CheckLayout(i == 0 ? "narrow" : "wide");
+                if (i == 0)
+                {
+                    narrowPreview = preview.ActualHeight;
+                    narrowFont = purpose.FontSize;
+                }
+                else if (preview.ActualHeight <= narrowPreview || purpose.FontSize <= narrowFont)
+                    throw new InvalidOperationException("The wide welcome did not enlarge its preview and text.");
+            }
+
+            presenter.Maximize();
+            await Task.Delay(150);
+            shellRoot.UpdateLayout();
+            CheckLayout("maximized");
+        }
+        finally
+        {
+            presenter.Restore();
+            AppWindow.Resize(originalSize);
+        }
     }
 
     private async Task VerifyTimeInputs()
@@ -804,11 +869,13 @@ public sealed partial class SettingsWindow : Window
         if (welcomeView != null) return;
 
         var view = new Grid { Name = "WelcomeView", Background = shellRoot.Background };
-        view.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
-        view.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        var column = new Grid { Name = "WelcomeColumn" };
+        column.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        column.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        view.Children.Add(column);
         welcomeView = view;
 
-        var body = new StackPanel { Padding = new Thickness(24, 22, 24, 14), MaxWidth = 740, Spacing = 10 };
+        var body = new StackPanel { Spacing = 10 };
         var heading = new TextBlock
         {
             Text = guide.Heading, FontSize = 28, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
@@ -816,12 +883,14 @@ public sealed partial class SettingsWindow : Window
         };
         AutomationProperties.SetHeadingLevel(heading, AutomationHeadingLevel.Level1);
         body.Children.Add(heading);
-        body.Children.Add(new TextBlock { Text = guide.Purpose, TextWrapping = TextWrapping.Wrap });
-        body.Children.Add(new TextBlock
+        var purpose = new TextBlock { Name = "WelcomePurpose", Text = guide.Purpose, TextWrapping = TextWrapping.Wrap };
+        body.Children.Add(purpose);
+        var hint = new TextBlock
         {
             Text = guide.SettingsHint, TextWrapping = TextWrapping.Wrap,
             Style = (Style)Application.Current.Resources["SettingsHintStyle"]
-        });
+        };
+        body.Children.Add(hint);
 
         var mode = new RadioButtons
         {
@@ -840,7 +909,7 @@ public sealed partial class SettingsWindow : Window
             HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(12), Visibility = Visibility.Collapsed
         };
-        var preview = new Grid { Height = 160 };
+        var preview = new Grid { Name = "WelcomePreviewFrame", Height = 160 };
         preview.Children.Add(previewImage);
         preview.Children.Add(previewError);
         body.Children.Add(new Border
@@ -862,12 +931,16 @@ public sealed partial class SettingsWindow : Window
         body.Children.Add(practice);
         body.Children.Add(feedback);
 
-        var scroller = new ScrollViewer { Content = body, HorizontalScrollMode = ScrollMode.Disabled };
-        view.Children.Add(scroller);
+        var scroller = new ScrollViewer
+        {
+            Content = body, HorizontalScrollMode = ScrollMode.Disabled,
+            HorizontalContentAlignment = HorizontalAlignment.Stretch
+        };
+        column.Children.Add(scroller);
 
-        var footer = new Grid { MaxWidth = 740, Padding = new Thickness(24, 10, 24, 14) };
+        var footer = new Grid();
         Grid.SetRow(footer, 1);
-        view.Children.Add(footer);
+        column.Children.Add(footer);
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, HorizontalAlignment = HorizontalAlignment.Right };
         footer.Children.Add(actions);
         footer.SizeChanged += (_, args) => actions.Orientation = args.NewSize.Width < 285
@@ -881,6 +954,25 @@ public sealed partial class SettingsWindow : Window
         };
         actions.Children.Add(skip);
         actions.Children.Add(settings);
+
+        void ArrangeWelcome(double width, double height)
+        {
+            var layout = new WelcomeLayout(width, height);
+            column.MaxWidth = layout.ColumnWidth;
+            column.MaxHeight = layout.ColumnHeight;
+            column.VerticalAlignment = layout.Spacious ? VerticalAlignment.Center : VerticalAlignment.Stretch;
+            body.Padding = new Thickness(layout.Padding, layout.Spacious ? 24 : 16, layout.Padding, 12);
+            footer.Padding = new Thickness(layout.Padding, 8, layout.Padding, 12);
+            heading.FontSize = layout.HeadingSize;
+            purpose.FontSize = layout.BodySize;
+            hint.FontSize = feedback.FontSize = layout.DetailSize;
+            preview.Height = layout.PreviewHeight;
+            mode.MaxColumns = width < 440 ? 1 : 2;
+            practice.FontSize = skip.FontSize = settings.FontSize = layout.DetailSize;
+        }
+
+        ArrangeWelcome(shellRoot.ActualWidth, shellRoot.ActualHeight);
+        view.SizeChanged += (_, args) => ArrangeWelcome(args.NewSize.Width, args.NewSize.Height);
 
         async Task Leave(bool openSettings)
         {

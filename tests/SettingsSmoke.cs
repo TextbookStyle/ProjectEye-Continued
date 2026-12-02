@@ -40,6 +40,7 @@ internal static class SettingsSmoke
             {
                 await VerifyWinUiSettings();
                 VerifyClassicWelcome();
+                VerifyFocusedReminderPreview();
                 await VerifyQuickStartPractice();
                 await VerifySettings(args.Single());
                 await VerifyWorkSchedule();
@@ -89,7 +90,7 @@ internal static class SettingsSmoke
                 "the first-run WinUI path completes a practice break (" + elapsed.TotalSeconds.ToString("F1") + " s)");
             bool finished = await Task.WhenAny(completion, Task.Delay(18000)) == completion;
             Check(finished && await completion == 0,
-                "WinUI verifies the welcome previews, one-click skip, settings entry, and all six settings pages");
+                "WinUI verifies welcome layout at narrow, wide and maximized sizes, previews, skip, and settings navigation");
             Check(Stored(config, "General", "QuickStartCompleted") == "true",
                 "WinUI saves welcome dismissal in the original configuration");
             Check(Stored(config, "Behavior", "ResumeTimerAfterUnlock") == "true",
@@ -152,6 +153,25 @@ internal static class SettingsSmoke
                 pixels[i + 2] != pixels[2] || pixels[i + 3] != pixels[3])) return true;
         }
         return false;
+    }
+
+    private static void VerifyFocusedReminderPreview()
+    {
+        var sample = new Grid { Width = 1600, Height = 900 };
+        sample.Children.Add(new Border { Background = Brushes.Black });
+        sample.Children.Add(new Border
+        {
+            Width = 200, Height = 120, Background = Brushes.White,
+            HorizontalAlignment = HorizontalAlignment.Left, VerticalAlignment = VerticalAlignment.Top,
+            RenderTransform = new TranslateTransform(1120, 450)
+        });
+
+        var capture = typeof(ReminderPreview).GetMethod("Capture", BindingFlags.Static | BindingFlags.NonPublic);
+        var full = (BitmapSource)capture.Invoke(null, new object[] { sample, false });
+        var focused = (BitmapSource)capture.Invoke(null, new object[] { sample, true });
+        Check(full.PixelWidth == 900 && full.PixelHeight == 506 &&
+            focused.PixelWidth == 800 && focused.PixelHeight == 450 && HasVisiblePreview(focused),
+            "welcome preview focuses on an off-center reminder while appearance keeps the full desktop");
     }
 
     private static async Task VerifyQuickStartPractice()

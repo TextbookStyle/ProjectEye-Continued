@@ -20,6 +20,7 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\ProjectEye\Core\WelcomeLayout.cs" Link="WelcomeLayout.cs" />
     <Content Include="$(ApplicationIcon)" Link="ProjectEye.ico" CopyToOutputDirectory="PreserveNewest"
              CopyToPublishDirectory="PreserveNewest" />
     <Content Include="..\ProjectEye\Resources\relentless.wav" Link="relentless.wav" CopyToOutputDirectory="PreserveNewest"

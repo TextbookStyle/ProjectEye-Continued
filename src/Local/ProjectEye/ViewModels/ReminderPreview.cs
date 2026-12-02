@@ -261,18 +261,58 @@ namespace ProjectEye.ViewModels
             OnPropertyChanged(nameof(CanOpenDesigner));
         }
 
-        internal static BitmapSource Capture(FrameworkElement content)
+        internal static BitmapSource Capture(FrameworkElement content, bool focusReminder = false)
         {
             if (content == null || content.Width <= 0 || content.Height <= 0) return null;
             var size = new Size(content.Width, content.Height);
             content.Measure(size);
             content.Arrange(new Rect(size));
-            double scale = Math.Min(1, 900 / size.Width);
-            int width = Math.Max(1, (int)Math.Round(size.Width * scale));
-            int height = Math.Max(1, (int)Math.Round(size.Height * scale));
+            var frame = new Rect(size);
+            var viewport = focusReminder && content is Grid grid ? ReminderViewport(grid, frame) : frame;
+            double scale = Math.Min(1, 900 / viewport.Width);
+            int width = Math.Max(1, (int)Math.Round(viewport.Width * scale));
+            int height = Math.Max(1, (int)Math.Round(viewport.Height * scale));
             var bitmap = new RenderTargetBitmap(width, height, 96 * scale, 96 * scale, PixelFormats.Pbgra32);
-            bitmap.Render(content);
+            if (viewport == frame)
+            {
+                bitmap.Render(content);
+            }
+            else
+            {
+                var crop = new DrawingVisual();
+                using (var context = crop.RenderOpen())
+                {
+                    var brush = new VisualBrush(content)
+                    {
+                        ViewboxUnits = BrushMappingMode.Absolute, Viewbox = viewport,
+                        Stretch = Stretch.Fill, AutoLayoutContent = false
+                    };
+                    context.DrawRectangle(brush, null, new Rect(viewport.Size));
+                }
+                bitmap.Render(crop);
+            }
             return bitmap;
+        }
+
+        private static Rect ReminderViewport(Grid content, Rect frame)
+        {
+            var bounds = Rect.Empty;
+            // The renderer puts the desktop background before the reminder content.
+            foreach (FrameworkElement child in content.Children.Cast<FrameworkElement>().Skip(1))
+            {
+                if (child.Visibility != Visibility.Visible || child.Opacity == 0) continue;
+                var region = child.TransformToAncestor(content).TransformBounds(new Rect(child.RenderSize));
+                region.Intersect(frame);
+                if (region.IsEmpty || (region.Width >= frame.Width * 0.9 && region.Height >= frame.Height * 0.9)) continue;
+                bounds.Union(region);
+            }
+            if (bounds.IsEmpty) return frame;
+
+            double width = Math.Min(frame.Width, Math.Max(bounds.Width * 1.24, frame.Width * 0.5));
+            double height = Math.Min(frame.Height, Math.Max(bounds.Height * 1.24, frame.Height * 0.5));
+            double x = Math.Max(0, Math.Min(frame.Width - width, bounds.X + (bounds.Width - width) / 2));
+            double y = Math.Max(0, Math.Min(frame.Height - height, bounds.Y + (bounds.Height - height) / 2));
+            return new Rect(x, y, width, height);
         }
 
         private void ScreensChanged(object sender, EventArgs args)

@@ -1,5 +1,6 @@
 using Microsoft.Win32;
 using Project1.UI.Controls;
+using ProjectEye.Core;
 using ProjectEye.Models;
 using ProjectEye.ViewModels;
 using System;
@@ -24,6 +25,7 @@ namespace ProjectEye.Views
         public OptionsWindow()
         {
             InitializeComponent();
+            SettingsRoot.SizeChanged += (sender, args) => ArrangeWelcome();
             quickStartTimer.Tick += (sender, args) => RefreshWelcomeFeedback();
             Closed += (sender, args) => quickStartTimer.Stop();
         }
@@ -36,6 +38,7 @@ namespace ProjectEye.Views
             welcomeAtLaunch = firstLaunch;
             Sections.Visibility = Visibility.Collapsed;
             WelcomeView.Visibility = Visibility.Visible;
+            ArrangeWelcome();
             int selected = model.Model.UseCompactReminder ? 1 : 0;
             if (WelcomeMode.SelectedIndex == selected) RefreshWelcomePreview();
             else WelcomeMode.SelectedIndex = selected;
@@ -44,6 +47,20 @@ namespace ProjectEye.Views
         }
 
         private void ReopenWelcome_Click(object sender, RoutedEventArgs e) => OpenWelcome(firstLaunch: false);
+
+        private void ArrangeWelcome()
+        {
+            if (WelcomeView.Visibility != Visibility.Visible) return;
+            var layout = new WelcomeLayout(SettingsRoot.ActualWidth, SettingsRoot.ActualHeight);
+            WelcomeView.Margin = new Thickness(layout.Padding, 14, layout.Padding, 14);
+            WelcomeView.MaxWidth = layout.ColumnWidth;
+            WelcomeView.MaxHeight = layout.ColumnHeight;
+            WelcomeView.VerticalAlignment = layout.Spacious ? VerticalAlignment.Center : VerticalAlignment.Stretch;
+            WelcomeHeading.FontSize = layout.HeadingSize;
+            WelcomePurpose.FontSize = layout.BodySize;
+            WelcomeHint.FontSize = WelcomeFeedback.FontSize = layout.DetailSize;
+            WelcomePreviewFrame.Height = layout.PreviewHeight;
+        }
 
         private void WelcomeMode_Changed(object sender, SelectionChangedEventArgs e) => RefreshWelcomePreview();
 
