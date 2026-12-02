@@ -672,7 +672,9 @@ namespace ProjectEye.Core.Service
                 statistic.ResetStatisticTime();
                 useeye_timer.Start();
             }
-            if (useeye_timer.IsEnabled && !restInProgress && !tomatoRestInProgress) statistic.BeginEyeSession();
+            if (!useeye_timer.IsEnabled) return;
+            if (restInProgress || tomatoRestInProgress) statistic.BeginRecordedRest();
+            else statistic.BeginEyeSession();
         }
 
         private void DoStop(bool stopTracking = true)
@@ -771,6 +773,7 @@ namespace ProjectEye.Core.Service
         {
             if (!reminderActive) return;
             if (completedRest) statistic.CompleteEyeRest();
+            statistic.Save();
             DismissReminder(false);
             if (useeye_timer.IsEnabled) StartStatistics();
             ReStart();

@@ -440,4 +440,16 @@
     <sys:String x:Key="Lang_StatsSummary">周期汇总</sys:String>
     <sys:String x:Key="Lang_StatsOtherTrends">其他指标趋势</sys:String>
     <sys:String x:Key="Lang_StatsNextBreak">下次提醒响起时，先留出一次完整休息的时间。</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineTitle">当天时间线</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineEmpty">当天没有分段记录。时间线从此版本启用数据记录后开始累计。</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineRefresh">刷新时间线</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineDetails">时段明细</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineLoading">正在读取时间线…</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineUnavailable">暂时无法读取时间线，请刷新重试。</sys:String>
+    <sys:String x:Key="Lang_StatsSegmentScreen">用眼</sys:String>
+    <sys:String x:Key="Lang_StatsSegmentCompletedRest">休息已完成</sys:String>
+    <sys:String x:Key="Lang_StatsSegmentInterruptedRest">休息中断</sys:String>
+    <sys:String x:Key="Lang_StatsSegmentRest">休息</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineActive">进行中</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineMidnight">24:00</sys:String>
 </ResourceDictionary>

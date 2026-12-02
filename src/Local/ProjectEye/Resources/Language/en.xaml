@@ -434,4 +434,16 @@
     <sys:String x:Key="Lang_StatsSummary">Period summary</sys:String>
     <sys:String x:Key="Lang_StatsOtherTrends">Other trends</sys:String>
     <sys:String x:Key="Lang_StatsNextBreak">When the next reminder appears, try taking the full break.</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineTitle">Daily timeline</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineEmpty">No segments were recorded on this date. Timeline recording starts with this version when statistics are enabled.</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineRefresh">Refresh timeline</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineDetails">Time segments</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineLoading">Loading timeline…</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineUnavailable">The timeline could not be loaded. Refresh to try again.</sys:String>
+    <sys:String x:Key="Lang_StatsSegmentScreen">Screen time</sys:String>
+    <sys:String x:Key="Lang_StatsSegmentCompletedRest">Completed break</sys:String>
+    <sys:String x:Key="Lang_StatsSegmentInterruptedRest">Interrupted break</sys:String>
+    <sys:String x:Key="Lang_StatsSegmentRest">Break</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineActive">In progress</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineMidnight">24:00</sys:String>
 </ResourceDictionary>

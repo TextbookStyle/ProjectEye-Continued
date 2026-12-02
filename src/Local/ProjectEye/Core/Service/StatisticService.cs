@@ -44,6 +44,7 @@ namespace ProjectEye.Core.Service
         /// </summary>
         private readonly object statisticLocker = new object();
         private readonly Dictionary<DateTime, DailyChanges> pending = new Dictionary<DateTime, DailyChanges>();
+        private readonly Dictionary<string, EyeSegmentModel> pendingTimeline = new Dictionary<string, EyeSegmentModel>();
         private bool saveQueued;
         //存放文件夹
         private readonly string dir = "Data";
@@ -66,6 +67,24 @@ namespace ProjectEye.Core.Service
         private DateTime lastSessionDay;
         private int intervalBeforeRest;
         private DateTime intervalDate;
+        private TimelineClock eyeSegment;
+        private TimelineClock restSegment;
+
+        internal sealed class TimelineSlice
+        {
+            public DateTimeOffset Start { get; set; }
+            public DateTimeOffset End { get; set; }
+            public EyeSegmentKind Kind { get; set; }
+            public bool Active { get; set; }
+            public bool CompletedHere { get; set; }
+        }
+
+        private sealed class TimelineClock
+        {
+            public readonly string Key = Guid.NewGuid().ToString("N");
+            public readonly DateTime StartedUtc = DateTime.UtcNow;
+            public readonly Stopwatch Timer = Stopwatch.StartNew();
+        }
 
         private double cacheWorkTotalMinutes;
 
@@ -251,7 +270,7 @@ namespace ProjectEye.Core.Service
         {
             lock (statisticLocker)
             {
-                if (saveQueued || pending.Count == 0)
+                if (saveQueued || (pending.Count == 0 && pendingTimeline.Count == 0))
                 {
                     return;
                 }
@@ -263,20 +282,29 @@ namespace ProjectEye.Core.Service
         private void SavePendingChanges()
         {
             Dictionary<DateTime, DailyChanges> changesToSave;
+            EyeSegmentModel[] timelineToSave;
             lock (statisticLocker)
             {
                 saveQueued = false;
-                if (pending.Count == 0)
+                if (pending.Count == 0 && pendingTimeline.Count == 0)
                 {
                     return;
                 }
                 changesToSave = new Dictionary<DateTime, DailyChanges>(pending);
+                timelineToSave = pendingTimeline.Values.ToArray();
             }
 
             StatisticModel saved = null;
             var today = DateTime.Today;
             StatisticContext.Write(db =>
             {
+                foreach (var segment in timelineToSave)
+                {
+                    var row = db.EyeSegments.FirstOrDefault(item => item.SegmentKey == segment.SegmentKey)
+                        ?? db.EyeSegments.Add(new EyeSegmentModel { SegmentKey = segment.SegmentKey, StartUtc = segment.StartUtc });
+                    row.EndUtc = segment.EndUtc;
+                    row.Kind = segment.Kind;
+                }
                 foreach (var entry in changesToSave)
                 {
                     var date = entry.Key;
@@ -308,6 +336,11 @@ namespace ProjectEye.Core.Service
 
             lock (statisticLocker)
             {
+                foreach (var segment in timelineToSave)
+                {
+                    if (pendingTimeline.TryGetValue(segment.SegmentKey, out var latest) && ReferenceEquals(latest, segment))
+                        pendingTimeline.Remove(segment.SegmentKey);
+                }
                 if (saved != null)
                 {
                     savedToday = saved;
@@ -344,7 +377,7 @@ namespace ProjectEye.Core.Service
             {
                 lock (statisticLocker)
                 {
-                    return pending.Count != 0;
+                    return pending.Count != 0 || pendingTimeline.Count != 0;
                 }
             }
         }
@@ -402,10 +435,12 @@ namespace ProjectEye.Core.Service
             sessionStart = DateTime.Now;
             lastSessionDay = sessionStart.Date;
             sessionWatcher.Restart();
+            eyeSegment = new TimelineClock();
         }
 
         internal void CheckpointEyeSession()
         {
+            CheckpointTimeline();
             if (!sessionWatcher.IsRunning) return;
             var end = sessionStart + sessionWatcher.Elapsed;
             lock (statisticLocker)
@@ -427,14 +462,19 @@ namespace ProjectEye.Core.Service
 
         internal void EndEyeSession(bool beginningRest = false)
         {
+            bool wasTracking = sessionWatcher.IsRunning;
             CheckpointEyeSession();
+            eyeSegment = null;
+            FinishRecordedRest(EyeSegmentKind.InterruptedRest);
             intervalBeforeRest = beginningRest ? (int)sessionWatcher.Elapsed.TotalSeconds : 0;
             intervalDate = DateTime.Today;
             sessionWatcher.Reset();
+            if (beginningRest && wasTracking) BeginRecordedRest();
         }
 
         internal void CompleteEyeRest()
         {
+            FinishRecordedRest(EyeSegmentKind.CompletedRest);
             if (intervalBeforeRest == 0) return;
             lock (statisticLocker)
             {
@@ -445,6 +485,65 @@ namespace ProjectEye.Core.Service
                 intervalBeforeRest = 0;
             }
         }
+
+        internal void BeginRecordedRest()
+        {
+            if (restSegment == null) restSegment = new TimelineClock();
+        }
+
+        private void FinishRecordedRest(EyeSegmentKind result)
+        {
+            RecordSegment(restSegment, result);
+            restSegment = null;
+        }
+
+        private void CheckpointTimeline()
+        {
+            RecordSegment(eyeSegment, EyeSegmentKind.Screen);
+            RecordSegment(restSegment, EyeSegmentKind.Rest);
+        }
+
+        private void RecordSegment(TimelineClock clock, EyeSegmentKind kind)
+        {
+            if (clock == null || clock.Timer.Elapsed < TimeSpan.FromSeconds(1)) return;
+            var segment = new EyeSegmentModel
+            {
+                SegmentKey = clock.Key, StartUtc = clock.StartedUtc, EndUtc = clock.StartedUtc + clock.Timer.Elapsed, Kind = kind
+            };
+            lock (statisticLocker) pendingTimeline[clock.Key] = segment;
+        }
+
+        internal List<TimelineSlice> ReadTimeline(DateTime date)
+        {
+            CheckpointTimeline();
+            var start = date.Date.ToUniversalTime();
+            var end = date.Date.AddDays(1).ToUniversalTime();
+            EyeSegmentModel[] unwritten;
+            lock (statisticLocker)
+                unwritten = pendingTimeline.Values.Where(row => row.StartUtc < end && row.EndUtc > start).ToArray();
+            var stored = StatisticContext.ReadRows(db =>
+                db.EyeSegments.Where(row => row.StartUtc < end && row.EndUtc > start).ToList());
+            var rows = stored.ToDictionary(row => row.SegmentKey);
+            foreach (var row in unwritten)
+            {
+                if (!rows.TryGetValue(row.SegmentKey, out var written) || written.EndUtc <= row.EndUtc)
+                    rows[row.SegmentKey] = row;
+            }
+            return rows.Values.OrderBy(row => row.StartUtc).Select(row =>
+            {
+                bool active = (row.SegmentKey == eyeSegment?.Key || row.SegmentKey == restSegment?.Key) && row.EndUtc < end;
+                return new TimelineSlice
+                {
+                    Start = UtcOffset(row.StartUtc < start ? start : row.StartUtc),
+                    End = UtcOffset(row.EndUtc > end ? end : row.EndUtc),
+                    Kind = !active && row.Kind == EyeSegmentKind.Rest ? EyeSegmentKind.InterruptedRest : row.Kind,
+                    Active = active,
+                    CompletedHere = row.Kind == EyeSegmentKind.CompletedRest && row.EndUtc <= end
+                };
+            }).ToList();
+        }
+
+        private static DateTimeOffset UtcOffset(DateTime value) => new DateTimeOffset(DateTime.SpecifyKind(value, DateTimeKind.Utc));
         #endregion
 
         #region 获取今日数据

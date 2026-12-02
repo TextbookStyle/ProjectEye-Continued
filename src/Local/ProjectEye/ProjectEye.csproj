@@ -107,6 +107,7 @@
     <Compile Include="Core\Models\Options\TomatoModel.cs" />
     <Compile Include="Core\Models\Statistic\StatisticListModel.cs" />
     <Compile Include="Core\Models\Statistic\StatisticModel.cs" />
+    <Compile Include="Core\Models\Statistic\EyeSegmentModel.cs" />
     <Compile Include="Core\Models\Statistic\TomatoModel.cs" />
     <Compile Include="Core\Models\WindowModel.cs" />
     <Compile Include="Core\Net\GithubRelease.cs" />

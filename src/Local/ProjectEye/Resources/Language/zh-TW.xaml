@@ -439,4 +439,16 @@
     <sys:String x:Key="Lang_StatsSummary">期間摘要</sys:String>
     <sys:String x:Key="Lang_StatsOtherTrends">其他指標趨勢</sys:String>
     <sys:String x:Key="Lang_StatsNextBreak">下次收到提醒時，試著留出一次完整休息的時間。</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineTitle">當日時間軸</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineEmpty">當日沒有分段記錄。時間軸從此版本啟用資料記錄後開始累計。</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineRefresh">重新整理時間軸</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineDetails">時段明細</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineLoading">正在讀取時間軸…</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineUnavailable">暫時無法讀取時間軸，請重新整理後再試。</sys:String>
+    <sys:String x:Key="Lang_StatsSegmentScreen">用眼</sys:String>
+    <sys:String x:Key="Lang_StatsSegmentCompletedRest">已完成休息</sys:String>
+    <sys:String x:Key="Lang_StatsSegmentInterruptedRest">休息中斷</sys:String>
+    <sys:String x:Key="Lang_StatsSegmentRest">休息</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineActive">進行中</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineMidnight">24:00</sys:String>
 </ResourceDictionary>

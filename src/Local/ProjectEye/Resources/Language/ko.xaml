@@ -439,4 +439,16 @@
     <sys:String x:Key="Lang_StatsSummary">기간 요약</sys:String>
     <sys:String x:Key="Lang_StatsOtherTrends">다른 지표 추이</sys:String>
     <sys:String x:Key="Lang_StatsNextBreak">다음 알림이 뜨면 정해진 휴식 시간을 끝까지 가져 보세요.</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineTitle">당일 타임라인</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineEmpty">이 날짜에는 구간 기록이 없습니다. 이 버전에서 통계를 켜면 구간 기록이 시작됩니다.</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineRefresh">타임라인 새로 고침</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineDetails">구간 상세</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineLoading">타임라인 불러오는 중…</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineUnavailable">타임라인을 불러오지 못했습니다. 새로 고침하여 다시 시도하세요.</sys:String>
+    <sys:String x:Key="Lang_StatsSegmentScreen">화면 사용</sys:String>
+    <sys:String x:Key="Lang_StatsSegmentCompletedRest">완료한 휴식</sys:String>
+    <sys:String x:Key="Lang_StatsSegmentInterruptedRest">중단된 휴식</sys:String>
+    <sys:String x:Key="Lang_StatsSegmentRest">휴식</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineActive">진행 중</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineMidnight">24:00</sys:String>
 </ResourceDictionary>

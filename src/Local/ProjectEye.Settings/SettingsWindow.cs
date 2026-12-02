@@ -716,7 +716,7 @@ public sealed partial class SettingsWindow : Window
             if (closed) return null;
             if (operation == "layoutStatus") return response;
             if (selectedPage != page) return null;
-            if (operation is "preview" or "welcomePreview") return response;
+            if (operation is "preview" or "welcomePreview" or "statisticsTimeline") return response;
             if (response.QuickStartProgress is { } progress)
             {
                 updateQuickStart?.Invoke(progress);

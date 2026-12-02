@@ -439,4 +439,16 @@
     <sys:String x:Key="Lang_StatsSummary">期間の集計</sys:String>
     <sys:String x:Key="Lang_StatsOtherTrends">ほかの指標の推移</sys:String>
     <sys:String x:Key="Lang_StatsNextBreak">次の通知が来たら、休憩が終わるまで画面から目を離してみましょう。</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineTitle">当日のタイムライン</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineEmpty">この日の区間記録はありません。このバージョンで統計を有効にすると区間の記録が始まります。</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineRefresh">タイムラインを更新</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineDetails">区間の詳細</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineLoading">タイムラインを読み込んでいます…</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineUnavailable">タイムラインを読み込めませんでした。更新して再試行してください。</sys:String>
+    <sys:String x:Key="Lang_StatsSegmentScreen">画面利用</sys:String>
+    <sys:String x:Key="Lang_StatsSegmentCompletedRest">完了した休憩</sys:String>
+    <sys:String x:Key="Lang_StatsSegmentInterruptedRest">中断した休憩</sys:String>
+    <sys:String x:Key="Lang_StatsSegmentRest">休憩</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineActive">進行中</sys:String>
+    <sys:String x:Key="Lang_StatsTimelineMidnight">24:00</sys:String>
 </ResourceDictionary>

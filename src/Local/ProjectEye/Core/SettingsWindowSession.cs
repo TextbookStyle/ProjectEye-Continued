@@ -3,6 +3,7 @@ using Project1.UI.Controls;
 using ProjectEye.Models;
 using ProjectEye.ViewModels;
 using ProjectEye.Core.Service;
+using ProjectEye.Core.Models.Statistic;
 using ProjectEye.Database;
 using ProjectEye.Views;
 using System;
@@ -62,6 +63,9 @@ namespace ProjectEye.Core
             {
                 return new { m.LayoutRevision, m.IsLayoutEditorOpen };
             }
+
+            if (page == StatisticsPage && operation == "statisticsTimeline")
+                return new { Timeline = BuildTimeline(ReadText(request["Value"])) };
 
             string error = null;
             string notice = null;
@@ -362,15 +366,71 @@ namespace ProjectEye.Core
             (image ? viewModel.GenerateMonthlyDataImgCommand : viewModel.exportDataCommand).Execute(null);
         }
 
+        private static CultureInfo StatisticsCulture => CultureInfo.GetCultureInfo(
+            Application.Current.Resources[Project1.UI.Cores.UIDefaultSetting.LanguageResourceKey]
+            is System.Windows.Markup.XmlLanguage language ? language.IetfLanguageTag : "en-US");
+
+        private static StatisticService StatisticsService =>
+            (StatisticService)WindowManager.serviceCollection.GetInstance(typeof(StatisticService).FullName);
+
+        private static object BuildTimeline(string dateKey)
+        {
+            if (!DateTime.TryParseExact(dateKey, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+                || date > DateTime.Today)
+                throw new ArgumentException("Unknown timeline date.");
+
+            var culture = StatisticsCulture;
+            var start = new DateTimeOffset(date.ToUniversalTime());
+            var end = new DateTimeOffset(date.AddDays(1).ToUniversalTime());
+            var slices = StatisticsService.ReadTimeline(date);
+            string Duration(TimeSpan length) => StatisticsDurationConverter.FormatDuration(length.TotalMinutes, "minutes");
+            string Clock(DateTimeOffset time) => time.ToLocalTime().ToString("t", culture);
+            var longest = slices.Where(slice => slice.Kind == EyeSegmentKind.Screen)
+                .Select(slice => slice.End - slice.Start).DefaultIfEmpty().Max();
+            var segments = slices.Select(slice =>
+            {
+                var state = Text("StatsSegment" + slice.Kind);
+                if (slice.Active) state += " · " + Text("StatsTimelineActive");
+                string endLabel = slice.End == end ? Text("StatsTimelineMidnight") : Clock(slice.End);
+                return new
+                {
+                    Start = (int)(slice.Start - start).TotalSeconds,
+                    End = (int)Math.Ceiling((slice.End - start).TotalSeconds),
+                    Kind = slice.Kind.ToString(),
+                    slice.Active,
+                    Label = Clock(slice.Start) + " – " + endLabel + " · " + state + " · " + Duration(slice.End - slice.Start)
+                };
+            }).ToArray();
+            int from = segments.Length == 0 ? 0 : segments.Min(segment => segment.Start) / 3600 * 3600;
+            int to = segments.Length == 0 ? 0 : Math.Min((int)(end - start).TotalSeconds,
+                (int)Math.Ceiling(segments.Max(segment => segment.End) / 3600.0) * 3600);
+            int step = Math.Max(1, (int)Math.Ceiling((to - from) / (4 * 3600.0))) * 3600;
+            var ticks = new List<object>();
+            if (segments.Length > 0)
+            {
+                for (int value = from; value < to; value += step)
+                {
+                    if (value > from && to - value < step / 2) break;
+                    ticks.Add(new { At = value, Label = Clock(start.AddSeconds(value)) });
+                }
+                ticks.Add(new { At = to, Label = to == (end - start).TotalSeconds
+                    ? Text("StatsTimelineMidnight") : Clock(start.AddSeconds(to)) });
+            }
+            return new
+            {
+                Date = dateKey, From = from, To = to, Ticks = ticks, Segments = segments,
+                Completed = slices.Count(slice => slice.CompletedHere),
+                Longest = longest == TimeSpan.Zero ? "—" : Duration(longest)
+            };
+        }
+
         private object BuildStatistics()
         {
-            var culture = CultureInfo.GetCultureInfo(Application.Current.Resources[Project1.UI.Cores.UIDefaultSetting.LanguageResourceKey]
-                is System.Windows.Markup.XmlLanguage language ? language.IetfLanguageTag : "en-US");
+            var culture = StatisticsCulture;
             var start = StartOfStatisticsPeriod(statisticsDate, statisticsMonth);
             var end = statisticsMonth ? start.AddMonths(1) : start.AddDays(7);
             var today = DateTime.Today;
-            var service = (StatisticService)WindowManager.serviceCollection.GetInstance(typeof(StatisticService).FullName);
-            var rows = service.ReadDashboard(start, end).ToLookup(row => row.Date);
+            var rows = StatisticsService.ReadDashboard(start, end).ToLookup(row => row.Date);
             var tomatoes = StatisticContext.ReadRows(db =>
                 db.Tomatos.Where(row => row.Date >= start && row.Date < end).ToList()).ToLookup(row => row.Date);
             var dates = Enumerable.Range(0, (end - start).Days).Select(index => start.AddDays(index)).ToArray();
@@ -430,7 +490,9 @@ namespace ProjectEye.Core
                     "StatsLongest", "StatsAverage", "StatsTimingHint", "StatsEmpty", "StatsRecordingOff", "today",
                     "StatsDailyLongest", "StatsCompletedBreaks", "StatsBreakCount", "StatsDayBreaks", "StatsCurrentInterval",
                     "StatsNoRecord", "StatsSummary", "StatsOtherTrends", "StatsMetric", "StatsHighest",
-                    "SettingsMinuteUnit", "Seconds_n" }.ToDictionary(key => key, Text)
+                    "SettingsMinuteUnit", "Seconds_n", "StatsTimelineTitle", "StatsTimelineEmpty", "StatsTimelineRefresh",
+                    "StatsTimelineDetails", "StatsTimelineLoading", "StatsTimelineUnavailable", "StatsSegmentScreen",
+                    "StatsSegmentCompletedRest", "StatsSegmentInterruptedRest", "StatsSegmentRest" }.ToDictionary(key => key, Text)
             };
         }
 

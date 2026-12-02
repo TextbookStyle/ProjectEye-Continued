@@ -23,6 +23,21 @@ public sealed partial class SettingsWindow
         var labels = data.Labels;
         var palette = StatisticsPalette.ForTheme(snapshot.Dark);
         statisticsBackdrop.Background = palette.Background;
+        var timeline = new StackPanel { Name = "StatisticsTimeline", Spacing = 8 };
+        var timelineTitle = StatisticsText(labels["StatsTimelineTitle"], 20, emphasis: true);
+        var timelineDate = StatisticsText("", foreground: palette.Secondary);
+        timelineDate.Name = "StatisticsTimelineDate";
+        var timelineContent = new ContentControl
+        {
+            Name = "StatisticsTimelineContent", HorizontalContentAlignment = HorizontalAlignment.Stretch
+        };
+        var refreshTimeline = new Button { Content = labels["StatsTimelineRefresh"] };
+        timeline.Children.Add(timelineTitle);
+        timeline.Children.Add(timelineDate);
+        timeline.Children.Add(timelineContent);
+        timeline.Children.Add(refreshTimeline);
+        var timelineCard = StatisticsCard(timeline, 14, palette);
+        pageBody.Children.Add(timelineCard);
 
         var periods = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
         foreach (bool month in new[] { false, true })
@@ -60,6 +75,21 @@ public sealed partial class SettingsWindow
         foreach (var item in new[] { detailDate, detailDuration, detailAverage, detailBreaks, detailTotals })
             details.Children.Add(item);
         AutomationProperties.SetLiveSetting(detailTotals, AutomationLiveSetting.Polite);
+        int timelineRequest = 0;
+        async Task ShowTimeline(StatisticsDay day)
+        {
+            int request = ++timelineRequest;
+            timelineDate.Text = day.Detail;
+            timelineContent.Content = StatisticsText(labels["StatsTimelineLoading"], foreground: palette.Secondary);
+            refreshTimeline.IsEnabled = false;
+            var response = await Request("statisticsTimeline", StatisticsPage, value: day.Date);
+            if (request != timelineRequest || !pageBody.Children.Contains(timelineCard)) return;
+            refreshTimeline.IsEnabled = true;
+            timelineContent.Content = response?.Timeline is { } view && view.Date == day.Date
+                ? BuildTimeline(view, labels, palette)
+                : StatisticsText(labels["StatsTimelineUnavailable"], foreground: palette.Secondary);
+        }
+        refreshTimeline.Click += async (_, _) => await ShowTimeline(selectedDay);
         void SelectDay(StatisticsDay day)
         {
             selectedDay = day;
@@ -69,6 +99,7 @@ public sealed partial class SettingsWindow
             detailBreaks.Text = labels["StatsCompletedBreaks"] + "  " + BreakCount(labels, day);
             detailTotals.Text = string.Join("  ·  ", data.Metrics.Zip(day.Amounts, (label, value) => label + " " + value));
             FrameworkElementAutomationPeer.FromElement(detailTotals)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+            _ = ShowTimeline(day);
         }
         SelectDay(selectedDay);
 
@@ -148,6 +179,101 @@ public sealed partial class SettingsWindow
             ShowMetric();
         };
         pageBody.Children.Add(expander);
+    }
+
+    private static StackPanel BuildTimeline(TimelineSnapshot data, Dictionary<string, string> labels, StatisticsPalette palette)
+    {
+        var body = new StackPanel { Name = "StatisticsTimelinePlot", Spacing = 8 };
+        if (data.Segments.Length == 0)
+        {
+            body.Children.Add(StatisticsText(labels["StatsTimelineEmpty"], foreground: palette.Secondary));
+            return body;
+        }
+
+        body.Children.Add(StatisticsText(labels["StatsLongest"] + "  " + data.Longest, 22, emphasis: true));
+        body.Children.Add(StatisticsText(labels["StatsCompletedBreaks"] + "  " +
+            string.Format(labels["StatsBreakCount"], data.Completed), foreground: palette.Positive));
+        var chart = new Canvas { Height = 78 };
+        var baseline = new Line { Y1 = 21, Y2 = 21, Stroke = palette.Frame, StrokeThickness = 1 };
+        chart.Children.Add(baseline);
+        var peak = data.Segments.Where(segment => segment.Kind == "Screen")
+            .Select(segment => segment.End - segment.Start).DefaultIfEmpty().Max();
+
+        var segments = new List<(TimelineSegment Segment, Border Mark)>();
+        var list = new ListView
+        {
+            ItemsSource = data.Segments.Select(segment => segment.Label).ToArray(),
+            SelectionMode = ListViewSelectionMode.None, MaxHeight = 216, HorizontalAlignment = HorizontalAlignment.Stretch
+        };
+        AutomationProperties.SetName(list, labels["StatsTimelineDetails"]);
+        foreach (var segment in data.Segments)
+        {
+            bool screen = segment.Kind == "Screen";
+            bool longest = screen && segment.End - segment.Start == peak;
+            Brush color = screen ? longest ? palette.CautionFill : palette.Bar :
+                segment.Kind == "CompletedRest" ? palette.Positive : palette.Secondary;
+            var mark = new Border
+            {
+                Height = screen ? 22 : 8, Background = color, CornerRadius = new CornerRadius(2),
+                Opacity = segment.Active ? 0.75 : 1
+            };
+            Canvas.SetTop(mark, screen ? 10 : 37);
+            ToolTipService.SetToolTip(mark, segment.Label);
+            AutomationProperties.SetName(mark, segment.Label);
+            chart.Children.Add(mark);
+            segments.Add((segment, mark));
+        }
+        var ticks = new List<(TimelineTick Tick, TextBlock Label)>();
+        foreach (var tick in data.Ticks)
+        {
+            var label = StatisticsText(tick.Label, 11, foreground: palette.Secondary);
+            label.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+            Canvas.SetTop(label, 57);
+            chart.Children.Add(label);
+            ticks.Add((tick, label));
+        }
+        chart.SizeChanged += (_, args) =>
+        {
+            double width = args.NewSize.Width;
+            double X(int seconds) => width * (seconds - data.From) / Math.Max(1, data.To - data.From);
+            baseline.X2 = width;
+            foreach (var item in segments)
+            {
+                double start = X(item.Segment.Start);
+                double end = X(item.Segment.End);
+                double markWidth = Math.Min(width, Math.Max(end - start, item.Segment.Kind == "Screen" ? 1 : 3));
+                item.Mark.Width = markWidth;
+                Canvas.SetLeft(item.Mark, Math.Clamp(start, 0, Math.Max(0, width - markWidth)));
+            }
+            double previousRight = 0;
+            double lastWidth = ticks.Count > 0 ? ticks[^1].Label.DesiredSize.Width : 0;
+            for (int index = 0; index < ticks.Count; index++)
+            {
+                var item = ticks[index];
+                double labelWidth = item.Label.DesiredSize.Width;
+                double x = Math.Clamp(X(item.Tick.At) - labelWidth / 2, 0, Math.Max(0, width - labelWidth));
+                bool edge = index == 0 || index == ticks.Count - 1;
+                bool visible = edge || (x >= previousRight + 8 && x + labelWidth + 8 <= width - lastWidth);
+                item.Label.Visibility = visible ? Visibility.Visible : Visibility.Collapsed;
+                Canvas.SetLeft(item.Label, x);
+                if (visible) previousRight = x + labelWidth;
+            }
+        };
+        body.Children.Add(chart);
+        var legends = new StackPanel { Spacing = 3 };
+        legends.Children.Add(StatisticsText("■  " + labels["StatsSegmentScreen"], 12, foreground: palette.AccentText));
+        legends.Children.Add(StatisticsText("■  " + labels["StatsLongest"], 12, foreground: palette.CautionText));
+        legends.Children.Add(StatisticsText("■  " + labels["StatsSegmentCompletedRest"], 12, foreground: palette.Positive));
+        if (data.Segments.Any(segment => segment.Kind is "Rest" or "InterruptedRest"))
+            legends.Children.Add(StatisticsText("■  " + labels["StatsSegmentRest"] + " / " + labels["StatsSegmentInterruptedRest"],
+                12, foreground: palette.Secondary));
+        body.Children.Add(legends);
+        body.Children.Add(new Expander
+        {
+            Header = labels["StatsTimelineDetails"], Content = list,
+            HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Stretch
+        });
+        return body;
     }
 
     private static string BreakCount(Dictionary<string, string> labels, StatisticsDay day) =>
@@ -497,6 +623,12 @@ public sealed partial class SettingsWindow
             throw new InvalidOperationException("The WinUI statistics week did not mount.");
         if (!new[] { 0, 1, 1200, 1201, 2400, 2401 }.Select(CalendarTier).SequenceEqual(new[] { 0, 1, 1, 2, 2, 3 }))
             throw new InvalidOperationException("The monthly color scale changed its fixed time boundaries.");
+        if (FindVisual(pageBody, "StatisticsTimeline") is not StackPanel timeline ||
+            pageBody.Children[1] is not Border topCard || topCard.Child != timeline)
+            throw new InvalidOperationException("The daily timeline must be the first statistics card.");
+        string today = week.Days.Single(day => day.Today).Date;
+        if ((await Request("statisticsTimeline", StatisticsPage, value: today))?.Timeline?.Date != today)
+            throw new InvalidOperationException("The daily timeline did not load the selected date.");
 
         var past = await Request("statisticsPeriod", StatisticsPage, value: "previous");
         if (past?.Statistics is not { CanNext: true } previous || previous.Days[^1].Date.CompareTo(week.Days[0].Date) >= 0)
@@ -519,7 +651,10 @@ public sealed partial class SettingsWindow
             throw new InvalidOperationException("The statistics calendar did not select today's details.");
         var anotherDay = dateButtons.First(button => button.IsEnabled);
         anotherDay.IsChecked = true;
-        if (!AutomationProperties.GetName(anotherDay).StartsWith(detail.Text, StringComparison.Ordinal))
+        if (anotherDay.CommandParameter is not StatisticsDay selectedDay ||
+            FindVisual(pageBody, "StatisticsTimelineDate") is not TextBlock timelineDate ||
+            timelineDate.Text != selectedDay.Detail ||
+            !AutomationProperties.GetName(anotherDay).StartsWith(detail.Text, StringComparison.Ordinal))
             throw new InvalidOperationException("Selecting a calendar date did not update the details.");
 
         var presenter = (OverlappedPresenter)AppWindow.Presenter;

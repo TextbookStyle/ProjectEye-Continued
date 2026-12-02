@@ -20,6 +20,7 @@ namespace ProjectEye.Database
         /// 统计数据
         /// </summary>
         public DbSet<StatisticModel> Statistics { get; set; }
+        public DbSet<EyeSegmentModel> EyeSegments { get; set; }
         /// <summary>
         /// 番茄数据
         /// </summary>

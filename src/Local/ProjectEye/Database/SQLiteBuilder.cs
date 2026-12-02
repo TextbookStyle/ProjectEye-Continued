@@ -76,6 +76,8 @@ namespace ProjectEye.Database
         public void Handle()
         {
             HandleTable();
+            ExecuteNonQuery("CREATE UNIQUE INDEX IF NOT EXISTS IX_EyeSegment_Key ON EyeSegmentModels (SegmentKey)");
+            ExecuteNonQuery("CREATE INDEX IF NOT EXISTS IX_EyeSegment_End ON EyeSegmentModels (EndUtc)");
             var appVersion = Assembly.GetExecutingAssembly().GetName().Version.ToString();
             if (!File.Exists(versionFile) || File.ReadAllText(versionFile) != appVersion)
             {

@@ -615,14 +615,25 @@ internal static class SettingsSmoke
 
         object Session(string method, params object[] arguments) =>
             records.GetType().GetMethod(method, InstancePrivate).Invoke(records, arguments);
+        object[] ReadTimeline() => ((System.Collections.IEnumerable)Session("ReadTimeline", DateTime.Today)).Cast<object>().ToArray();
+        string SegmentKind(object slice) => slice.GetType().GetProperty("Kind").GetValue(slice).ToString();
+        bool SegmentActive(object slice) => (bool)slice.GetType().GetProperty("Active").GetValue(slice);
         var before = records.GetTodayData();
         Session("EndEyeSession", false);
+        var earlier = ReadTimeline().Length;
         Session("BeginEyeSession");
         await Task.Delay(1100);
+        var active = ReadTimeline();
+        Check(active.Length == earlier + 1 && SegmentKind(active.Last()) == "Screen" && SegmentActive(active.Last()),
+            "the timeline shows the active screen segment once");
+        records.Save();
+        for (int attempt = 0; attempt < 100 && (bool)pending.GetValue(records); attempt++)
+            await Task.Delay(30);
         Session("EndEyeSession", true);
         var waiting = records.GetTodayData();
         Check(waiting.LongestSessionSeconds >= 1 && waiting.CompletedIntervals == before.CompletedIntervals,
             "a recorded session contributes to longest time before the break completes");
+        await Task.Delay(1100);
         Session("CompleteEyeRest");
         Session("CompleteEyeRest");
         var completed = records.GetTodayData();
@@ -631,6 +642,7 @@ internal static class SettingsSmoke
         Session("BeginEyeSession");
         await Task.Delay(1100);
         Session("EndEyeSession", true);
+        await Task.Delay(1100);
         Session("EndEyeSession", false);
         Session("CompleteEyeRest");
         Check(records.GetTodayData().CompletedIntervals == completed.CompletedIntervals,
@@ -642,6 +654,9 @@ internal static class SettingsSmoke
         Check(stored.CompletedIntervals == completed.CompletedIntervals &&
             stored.CompletedIntervalSeconds == completed.CompletedIntervalSeconds &&
             stored.LongestSessionSeconds >= completed.LongestSessionSeconds, "timing samples survive a SQLite round trip");
+        var history = ReadTimeline().Skip(earlier).ToArray();
+        Check(history.Select(SegmentKind).SequenceEqual(new[] { "Screen", "CompletedRest", "Screen", "InterruptedRest" }) &&
+            history.All(slice => !SegmentActive(slice)), "saved timeline segments preserve order and completed versus interrupted breaks");
         Session("BeginEyeSession");
     }
 

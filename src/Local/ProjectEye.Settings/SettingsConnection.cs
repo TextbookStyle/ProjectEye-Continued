@@ -60,6 +60,7 @@ internal sealed class SettingsSnapshot
     public string[] Pages { get; set; } = [];
     public SettingField[] Fields { get; set; } = [];
     public StatisticsSnapshot? Statistics { get; set; }
+    public TimelineSnapshot? Timeline { get; set; }
     public string? Error { get; set; }
     public string? Notice { get; set; }
     public bool CanRetry { get; set; }
@@ -88,6 +89,13 @@ internal sealed record StatisticsSnapshot(bool Month, string Title, bool CanNext
 
 internal sealed record StatisticsDay(string Date, string Label, string Detail, bool Today, bool Future,
     double[] Values, string[] Amounts, int LongestSeconds, int CompletedBreaks, string Longest, string Average);
+
+internal sealed record TimelineSnapshot(string Date, int From, int To, int Completed, string Longest,
+    TimelineTick[] Ticks, TimelineSegment[] Segments);
+
+internal sealed record TimelineTick(int At, string Label);
+
+internal sealed record TimelineSegment(int Start, int End, string Kind, bool Active, string Label);
 
 internal sealed record WelcomeInfo(string Title, string Heading, string Purpose, string Example, string SettingsHint,
     string PreviewTitle, string Practice, string FullScreen, string Compact, string Confirm,
