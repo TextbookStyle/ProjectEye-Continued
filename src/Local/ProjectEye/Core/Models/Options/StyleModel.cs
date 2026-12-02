@@ -77,8 +77,6 @@ namespace ProjectEye.Core.Models.Options
         public int AutoDarkEndM { get; set; } = 0;
 
 
-        public bool IsStatisticsAnimationEnabled { get; set; }
-
         [XmlElement("IsAnimation")]
         public bool? LegacyIsAnimation { get; set; }
 

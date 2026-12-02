@@ -360,8 +360,14 @@
     <sys:String x:Key="Lang_StatisticsRetention">保留時間</sys:String>
     <sys:String x:Key="Lang_StatisticsRetentionHint">統計資料會保存在這台電腦上，沒有保留期限。</sys:String>
     <sys:String x:Key="Lang_StatisticsCharts">統計圖表</sys:String>
-    <sys:String x:Key="Lang_StatisticsChartAnimation">圖表動畫</sys:String>
-    <sys:String x:Key="Lang_StatisticsChartsHint">圖表呈現每日與每週的紀錄。可在統計頁上方開關圖表動畫。</sys:String>
+    <sys:String x:Key="Lang_StatsTrend">每日趨勢</sys:String>
+    <sys:String x:Key="Lang_StatsMetric">選擇指標</sys:String>
+    <sys:String x:Key="Lang_StatsEmpty">這段期間沒有紀錄。</sys:String>
+    <sys:String x:Key="Lang_StatsEyeTime">用眼時間</sys:String>
+    <sys:String x:Key="Lang_StatsBreakTime">休息時間</sys:String>
+    <sys:String x:Key="Lang_StatsSkipCount">略過次數</sys:String>
+    <sys:String x:Key="Lang_StatsRounds">完成輪數</sys:String>
+    <sys:String x:Key="Lang_StatsExportImage">匯出用眼時間圖片</sys:String>
     <sys:String x:Key="Lang_StatisticsAnalysisTitle">資料分析</sys:String>
     <sys:String x:Key="Lang_StatisticsAnalysisHint">Project Eye 會依你的設定和每週用眼、休息與略過的紀錄提供建議。</sys:String>
     <sys:String x:Key="Lang_StatisticsUnderstood">知道了</sys:String>

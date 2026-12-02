@@ -360,8 +360,14 @@
     <sys:String x:Key="Lang_StatisticsRetention">保存期間</sys:String>
     <sys:String x:Key="Lang_StatisticsRetentionHint">統計データは期限を設けず、この PC に保存されます。</sys:String>
     <sys:String x:Key="Lang_StatisticsCharts">統計グラフ</sys:String>
-    <sys:String x:Key="Lang_StatisticsChartAnimation">グラフのアニメーション</sys:String>
-    <sys:String x:Key="Lang_StatisticsChartsHint">グラフで日別・週別の記録を確認できます。統計ページの上部でグラフのアニメーションを切り替えられます。</sys:String>
+    <sys:String x:Key="Lang_StatsTrend">日ごとの推移</sys:String>
+    <sys:String x:Key="Lang_StatsMetric">指標を選択</sys:String>
+    <sys:String x:Key="Lang_StatsEmpty">この期間の記録はありません。</sys:String>
+    <sys:String x:Key="Lang_StatsEyeTime">画面使用時間</sys:String>
+    <sys:String x:Key="Lang_StatsBreakTime">休憩時間</sys:String>
+    <sys:String x:Key="Lang_StatsSkipCount">スキップ回数</sys:String>
+    <sys:String x:Key="Lang_StatsRounds">完了したセット</sys:String>
+    <sys:String x:Key="Lang_StatsExportImage">画面使用時間を画像で書き出す</sys:String>
     <sys:String x:Key="Lang_StatisticsAnalysisTitle">データ分析</sys:String>
     <sys:String x:Key="Lang_StatisticsAnalysisHint">Project Eye は設定と毎週の画面使用時間、休憩、スキップの記録をもとにアドバイスします。</sys:String>
     <sys:String x:Key="Lang_StatisticsUnderstood">閉じる</sys:String>

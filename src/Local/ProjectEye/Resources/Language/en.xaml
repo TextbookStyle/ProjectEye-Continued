@@ -355,8 +355,14 @@
     <sys:String x:Key="Lang_StatisticsRetention">Retention</sys:String>
     <sys:String x:Key="Lang_StatisticsRetentionHint">Statistics are kept on this computer with no retention limit.</sys:String>
     <sys:String x:Key="Lang_StatisticsCharts">Statistics charts</sys:String>
-    <sys:String x:Key="Lang_StatisticsChartAnimation">Chart animations</sys:String>
-    <sys:String x:Key="Lang_StatisticsChartsHint">Charts show daily and weekly records. Use the toggle at the top of the statistics page to control chart animations.</sys:String>
+    <sys:String x:Key="Lang_StatsTrend">Daily trend</sys:String>
+    <sys:String x:Key="Lang_StatsMetric">Choose a metric</sys:String>
+    <sys:String x:Key="Lang_StatsEmpty">No activity recorded for this period.</sys:String>
+    <sys:String x:Key="Lang_StatsEyeTime">Screen time</sys:String>
+    <sys:String x:Key="Lang_StatsBreakTime">Break time</sys:String>
+    <sys:String x:Key="Lang_StatsSkipCount">Reminders skipped</sys:String>
+    <sys:String x:Key="Lang_StatsRounds">Rounds completed</sys:String>
+    <sys:String x:Key="Lang_StatsExportImage">Export screen time as image</sys:String>
     <sys:String x:Key="Lang_StatisticsAnalysisTitle">Analysis</sys:String>
     <sys:String x:Key="Lang_StatisticsAnalysisHint">Project Eye uses your settings and weekly screen time, breaks, and skipped breaks to suggest changes.</sys:String>
     <sys:String x:Key="Lang_StatisticsUnderstood">Got it</sys:String>

@@ -266,8 +266,11 @@ namespace ProjectEye.Core.Service
         }
         private void menuItem_Statistic_Click(object sender, EventArgs e)
         {
-            WindowManager.CreateWindowInScreen("StatisticWindow");
-            WindowManager.Show("StatisticWindow");
+            var window = WindowManager.GetWindows("StatisticWindow")?.FirstOrDefault()
+                ?? WindowManager.CreateWindowInScreen("StatisticWindow");
+            if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
+            window.Show();
+            window.Activate();
         }
 
         private void config_Changed(object sender, EventArgs e)

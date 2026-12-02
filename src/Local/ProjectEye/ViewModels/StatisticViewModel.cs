@@ -1,4 +1,4 @@
-﻿using Npoi.Mapper;
+using Npoi.Mapper;
 using Project1.UI.Controls.ChartControl.Models;
 using Project1.UI.Cores;
 using ProjectEye.Core;
@@ -6,7 +6,6 @@ using ProjectEye.Core.Service;
 using ProjectEye.Models;
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Windows;
@@ -22,7 +21,6 @@ namespace ProjectEye.ViewModels
         private readonly ConfigService config;
         private readonly TomatoService tomato;
 
-        private int yearmonth = 0;
         ///// <summary>
         ///// 本周真实工作天数（筛选用眼时长>0）
         ///// </summary>
@@ -31,7 +29,6 @@ namespace ProjectEye.ViewModels
         public Command CloseOnboardingCommand { get; set; }
         public Command GenerateMonthlyDataImgCommand { get; set; }
         public Command exportDataCommand { get; set; }
-        public Command openURLCommand { get; set; }
 
 
         public StatisticViewModel(
@@ -43,12 +40,9 @@ namespace ProjectEye.ViewModels
             this.config = config;
             this.tomato = tomato;
 
-            yearmonth = DateTime.Now.Year + DateTime.Now.Month;
-
             CloseOnboardingCommand = new Command(new Action<object>(OnCloseOnboardingCommand));
             GenerateMonthlyDataImgCommand = new Command(new Action<object>(OnGenerateMonthlyDataImgCommand));
             exportDataCommand = new Command(new Action<object>(OnExportDataCommand));
-            openURLCommand = new Command(new Action<object>(OnOpenURLCommand));
 
             Data = new StatisticModel();
             Data.Year = DateTime.Now.Year;
@@ -64,7 +58,6 @@ namespace ProjectEye.ViewModels
 
             Data.TomatoWeekData = new List<ChartDataModel>();
 
-            Data.IsAnimation = config.options.Style.IsStatisticsAnimationEnabled;
             Data.PropertyChanged += Data_PropertyChanged;
 
             MigrateCheck();
@@ -78,7 +71,6 @@ namespace ProjectEye.ViewModels
         {
             HandleMonthData();
             HandleWeekData();
-            Analysis();
         }
 
         internal void LoadImages()
@@ -116,43 +108,10 @@ namespace ProjectEye.ViewModels
             Data.IsShowOnboarding = false;
             statistic.MigrateDone();
         }
-        private void OnOpenURLCommand(object obj)
-        {
-            Process.Start(new ProcessStartInfo(obj.ToString()));
-        }
-
         private void Data_PropertyChanged(object sender, System.ComponentModel.PropertyChangedEventArgs e)
         {
-            if (e.PropertyName == nameof(StatisticModel.IsAnimation))
-            {
-                SaveChartAnimation();
-                return;
-            }
-
-            if (yearmonth != Data.Year + Data.Month)
-            {
-                yearmonth = Data.Year + Data.Month;
-
+            if (e.PropertyName == nameof(StatisticModel.Year) || e.PropertyName == nameof(StatisticModel.Month))
                 HandleMonthData();
-            }
-        }
-
-        private void SaveChartAnimation()
-        {
-            var style = config.options.Style;
-            bool previous = style.IsStatisticsAnimationEnabled;
-            if (Data.IsAnimation == previous) return;
-
-            var settings = WindowManager.GetWindows("OptionsWindow")?.FirstOrDefault()?.DataContext as OptionsViewModel;
-            if (settings == null || settings.SavePendingChanges())
-            {
-                style.IsStatisticsAnimationEnabled = Data.IsAnimation;
-                if (config.Save()) return;
-                style.IsStatisticsAnimationEnabled = previous;
-            }
-
-            Data.IsAnimation = previous;
-            MessageBox.Show((string)Application.Current.Resources["Lang_SettingsSaveFailed"]);
         }
 
         private void HandleMonthData()
@@ -191,7 +150,7 @@ namespace ProjectEye.ViewModels
             Data.MonthRest = NumberFromat(monthData.Count > 0 ? monthData.Sum(m => m.ResetTime) : 0);
             Data.MonthSkip = monthData.Count > 0 ? monthData.Sum(m => m.SkipCount) : 0;
 
-            foreach (var data in monthData)
+            foreach (var data in monthData.Where(item => item.Date.Date <= DateTime.Today))
             {
                 bool isSelected = DateTime.Now.Date == data.Date.Date;
                 MonthWorkData.Add(new ChartDataModel()
@@ -224,7 +183,7 @@ namespace ProjectEye.ViewModels
 
             //  番茄时钟数据
             var monthTomatoData = tomato.GetData(Data.Year, Data.Month);
-            foreach (var data in monthTomatoData)
+            foreach (var data in monthTomatoData.Where(item => item.Date.Date <= DateTime.Today))
             {
                 bool isSelected = DateTime.Now.Date == data.Date.Date;
                 MonthTomatoData.Add(new ChartDataModel()
@@ -305,7 +264,7 @@ namespace ProjectEye.ViewModels
             //string[] weekText = { "日", "一", "二", "三", "四", "五", "六" };
             string[] weekText = { $"{Application.Current.Resources["Lang_sun"]}", $"{Application.Current.Resources["Lang_mon"]}", $"{Application.Current.Resources["Lang_tues"]}", $"{Application.Current.Resources["Lang_wed"]}", $"{Application.Current.Resources["Lang_thur"]}", $"{Application.Current.Resources["Lang_fri"]}", $"{Application.Current.Resources["Lang_sat"]}" };
 
-            foreach (var data in WeekData)
+            foreach (var data in WeekData.Where(item => item.Date.Date <= DateTime.Today))
             {
                 bool isSelected = DateTime.Now.Date == data.Date.Date;
                 string weekStr = weekText[(int)data.Date.DayOfWeek];
@@ -338,7 +297,7 @@ namespace ProjectEye.ViewModels
                 });
             }
 
-            foreach (var data in tomatoWeekData)
+            foreach (var data in tomatoWeekData.Where(item => item.Date.Date <= DateTime.Today))
             {
                 bool isSelected = DateTime.Now.Date == data.Date.Date;
                 string weekStr = weekText[(int)data.Date.DayOfWeek];
@@ -357,106 +316,6 @@ namespace ProjectEye.ViewModels
             Data.WeekSkipData = WeekSkipData;
             Data.WeekWorkData = WeekWorkData;
             Data.TomatoWeekData = tomatoData;
-        }
-
-        private void Analysis()
-        {
-
-            //  本周已过天数
-            //int weekNum = Data.WeekTrueWorkDays;
-            int weekNum = (int)DateTime.Now.DayOfWeek;
-            if (weekNum == 0)
-            {
-                weekNum = 7;
-            }
-
-            //本周平均工作时间
-            double weekWorkAverage = weekNum > 0 ? Data.WeekWork / weekNum : 0;
-
-            //工作时间
-            if (weekWorkAverage <= 8)
-            {
-                //  正常
-                Data.WorkAnalysis = $"{Application.Current.Resources["Lang_Normal"]}";
-                Data.WeekWorkLevel = 0;
-            }
-            else if (weekWorkAverage > 8 && weekWorkAverage < 10)
-            {
-                //  较长
-                Data.WorkAnalysis = $"{Application.Current.Resources["Lang_Busy"]}";
-                Data.WeekWorkLevel = 1;
-
-            }
-            else
-            {
-                //  超负荷工作
-                Data.WorkAnalysis = $"{Application.Current.Resources["Lang_Overload"]}";
-                Data.WeekWorkLevel = 2;
-            }
-
-
-            //  休息时间
-            if (weekWorkAverage <= 0)
-            {
-                Data.RestAnalysis = $"{Application.Current.Resources["Lang_Normal"]}";
-                Data.WeekRestLevel = 0;
-            }
-            else
-            {
-                //  按照20-20-20规则为基准每1小时至少休息1分钟
-                double avgRest = Data.WeekRest / Data.WeekWork;
-
-                if (avgRest >= 1)
-                {
-                    //  达成目标
-                    Data.RestAnalysis = $"{Application.Current.Resources["Lang_Goodjob"]}";
-                    Data.WeekRestLevel = 3;
-                }
-                else if (avgRest >= 0.8)
-                {
-                    //  较少
-                    Data.RestAnalysis = $"{Application.Current.Resources["Lang_Normal"]}";
-                    Data.WeekRestLevel = 0;
-                }
-                else if (avgRest >= 0.6)
-                {
-                    //  注意休息
-                    Data.RestAnalysis = $"{Application.Current.Resources["Lang_Haveagoodrest"]}";
-                    Data.WeekRestLevel = 1;
-                }
-                else
-                {
-                    //  疲劳
-                    Data.RestAnalysis = $"{Application.Current.Resources["Lang_Exhausted"]}";
-                    Data.WeekRestLevel = 2;
-                }
-            }
-
-            //  跳过次数，每1小时建议有3次休息
-
-            if (weekWorkAverage <= 0 || Data.WeekSkip <= 0)
-            {
-                //  保持现状
-                Data.SkipAnalysis = $"{Application.Current.Resources["Lang_Keepnow"]}";
-                Data.WeekSkipLevel = 2;
-            }
-            else
-            {
-                double skipRate = Data.WeekSkip / (Data.WeekWork * 3 / 2);
-                if (skipRate >= 0.45)
-                {
-                    //  过于频繁
-                    Data.SkipAnalysis = $"{Application.Current.Resources["Lang_Toooften"]}";
-                    Data.WeekSkipLevel = 1;
-                }
-                else
-                {
-                    //  较少
-                    Data.SkipAnalysis = $"{Application.Current.Resources["Lang_Normal"]}";
-                    Data.WeekSkipLevel = 0;
-                }
-            }
-
         }
 
         private void OnGenerateMonthlyDataImgCommand(object obj)

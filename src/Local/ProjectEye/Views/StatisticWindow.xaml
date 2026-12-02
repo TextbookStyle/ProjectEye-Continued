@@ -1,561 +1,336 @@
-﻿<ui:Project1UIWindow x:Class="ProjectEye.Views.StatisticWindow"
+<Window x:Class="ProjectEye.Views.StatisticWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:local="clr-namespace:ProjectEye.Views"
-        xmlns:ui="clr-namespace:Project1.UI.Controls;assembly=Project1.UI"
-        xmlns:chart="clr-namespace:Project1.UI.Controls.ChartControl;assembly=Project1.UI"
-        mc:Ignorable="d"
-                     xmlns:date="clr-namespace:Project1.UI.Controls.DatePicker;assembly=Project1.UI"
-        Title="{DynamicResource Lang_Statistics}" Height="600" Width="800"
-                     WindowStartupLocation="CenterScreen" Icon="/ProjectEye;component/Resources/sunglasses.ico">
-    <ui:Project1UIWindow.Resources>
-        <Style TargetType="TextBlock">
-            <Setter Property="Foreground" Value="{DynamicResource FontBrush}"/>
-        </Style>
-        <Style TargetType="Border" x:Key="DataCard">
-            <Setter Property="CornerRadius" Value="8"/>
-            <Setter Property="Padding" Value="10"/>
-            <Setter Property="Margin" Value="0,20,0,0"/>
-            <Setter Property="Control.Template">
-                <Setter.Value>
-                    <ControlTemplate>
-                        <Grid>
-                            <TextBlock Text="123"/>
-                            <!--<ContentPresenter 
-                                        
-                                        x:Name="IconContent"
-                                        Grid.Column="1"
-                               
-                                        VerticalAlignment="{TemplateBinding VerticalContentAlignment}"
-                                       HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" />-->
-                        </Grid>
+        xmlns:date="clr-namespace:Project1.UI.Controls.DatePicker;assembly=Project1.UI"
+        xmlns:core="clr-namespace:Project1.UI.Cores;assembly=Project1.UI"
+        Title="Project Eye" Width="920" Height="690" MinWidth="600" MinHeight="440"
+        WindowStartupLocation="CenterScreen" Icon="/ProjectEye;component/Resources/sunglasses.ico"
+        Background="{DynamicResource StatsBackground}" Foreground="{DynamicResource StatsText}"
+        FontFamily="{DynamicResource {x:Static SystemFonts.MessageFontFamilyKey}}" FontSize="14"
+        Language="{DynamicResource {x:Static core:UIDefaultSetting.LanguageResourceKey}}"
+        UseLayoutRounding="True" SnapsToDevicePixels="True" TextOptions.TextFormattingMode="Display">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BooleanVisibility"/>
+        <local:StatisticsDurationConverter x:Key="Duration"/>
+        <local:StatisticsRowsConverter x:Key="Rows"/>
 
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="CornerRadius" Value="6"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource StatsBorder}"/>
+            <Setter Property="Background" Value="{DynamicResource StatsCard}"/>
+            <Setter Property="Padding" Value="16,12"/>
+        </Style>
+        <Style x:Key="MetricCard" TargetType="Border" BasedOn="{StaticResource Card}">
+            <Setter Property="Margin" Value="0,0,8,0"/>
+            <Setter Property="MinHeight" Value="86"/>
+        </Style>
+        <Style x:Key="MetricLabel" TargetType="TextBlock">
+            <Setter Property="Foreground" Value="{DynamicResource StatsSecondary}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="MetricValue" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="26"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,4,0,0"/>
+        </Style>
+        <Style x:Key="Action" TargetType="Button">
+            <Setter Property="Background" Value="{DynamicResource StatsCard}"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource StatsBorder}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Foreground" Value="{DynamicResource StatsText}"/>
+            <Setter Property="Padding" Value="12,7"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Surface" CornerRadius="4" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}">
+                            <ContentPresenter Margin="{TemplateBinding Padding}" HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              RecognizesAccessKey="True"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource StatsSelection}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
-            <Style.Resources>
-                <DropShadowEffect x:Key="CardShadow" BlurRadius="12" Direction="0" ShadowDepth="0" Opacity=".3" RenderingBias="Performance" ></DropShadowEffect>
-
-            </Style.Resources>
-
-            <Style.Triggers>
-                <MultiTrigger>
-                    <MultiTrigger.Conditions>
-                        <Condition Property="IsMouseOver" Value="True" />
-                    </MultiTrigger.Conditions>
-                    <MultiTrigger.EnterActions>
-                        <BeginStoryboard>
-                            <Storyboard>
-                                <DoubleAnimation Duration="0:0:0.15"
-                    Storyboard.TargetProperty="Opacity" To="1" />
-                            </Storyboard>
-                        </BeginStoryboard>
-                    </MultiTrigger.EnterActions>
-                    <MultiTrigger.ExitActions>
-                        <BeginStoryboard>
-                            <Storyboard FillBehavior="Stop">
-                                <ColorAnimation Duration="0:0:0.3"
-                    Storyboard.TargetProperty="Background.Color" To="#008" />
-                            </Storyboard>
-                        </BeginStoryboard>
-                    </MultiTrigger.ExitActions>
-                </MultiTrigger>
-            </Style.Triggers>
         </Style>
-    </ui:Project1UIWindow.Resources>
+        <Style x:Key="StatsTab" TargetType="TabItem">
+            <Setter Property="Foreground" Value="{DynamicResource StatsText}"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="Padding" Value="14,8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="TabItem">
+                        <Border x:Name="Surface" CornerRadius="5" Background="Transparent" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter ContentSource="Header" RecognizesAccessKey="True"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource StatsSelection}"/>
+                            </Trigger>
+                            <Trigger Property="IsSelected" Value="True">
+                                <Setter TargetName="Surface" Property="Background" Value="{DynamicResource StatsSelection}"/>
+                                <Setter Property="FontWeight" Value="SemiBold"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="TrendBar" TargetType="ProgressBar">
+            <Setter Property="Focusable" Value="False"/>
+            <Setter Property="IsHitTestVisible" Value="False"/>
+            <Setter Property="Height" Value="8"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ProgressBar">
+                        <Grid>
+                            <Border x:Name="PART_Track" CornerRadius="2" Background="{DynamicResource StatsTrack}"/>
+                            <Border x:Name="PART_Indicator" HorizontalAlignment="Left" CornerRadius="2"
+                                    Background="{DynamicResource StatsAccent}"/>
+                        </Grid>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+        <Style x:Key="TrendRows" TargetType="ItemsControl">
+            <Setter Property="ItemTemplate">
+                <Setter.Value>
+                    <DataTemplate>
+                        <Grid Margin="0,4" MinHeight="24">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="100"/>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="138"/>
+                            </Grid.ColumnDefinitions>
+                            <TextBlock x:Name="DayLabel" Text="{Binding Label}" VerticalAlignment="Center"/>
+                            <ProgressBar Grid.Column="1" Style="{StaticResource TrendBar}"
+                                         Maximum="{Binding Maximum}" Value="{Binding Value}" VerticalAlignment="Center"/>
+                            <TextBlock Grid.Column="2" Text="{Binding Amount}" HorizontalAlignment="Right"
+                                       VerticalAlignment="Center" Margin="12,0,0,0"/>
+                        </Grid>
+                        <DataTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsToday}" Value="True">
+                                <Setter TargetName="DayLabel" Property="FontWeight" Value="SemiBold"/>
+                                <Setter TargetName="DayLabel" Property="Foreground" Value="{DynamicResource StatsAccent}"/>
+                            </DataTrigger>
+                        </DataTemplate.Triggers>
+                    </DataTemplate>
+                </Setter.Value>
+            </Setter>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ItemsControl">
+                        <Grid>
+                            <ItemsPresenter/>
+                            <TextBlock x:Name="EmptyTrend" Visibility="Collapsed" Margin="0,8"
+                                       Foreground="{DynamicResource StatsSecondary}"
+                                       Text="{DynamicResource Lang_StatsEmpty}" TextWrapping="Wrap"/>
+                        </Grid>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="HasItems" Value="False">
+                                <Setter TargetName="EmptyTrend" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
 
-    <ui:Project1UIWindow.ExtElement>
-        <ui:Project1UIModal ClickClose="False" Duration="0" Show="{Binding Data.IsShowOnboarding,Mode=TwoWay}" VerticalContentAlignment="Stretch" HorizontalContentAlignment="Stretch">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="9*"/>
-                    <RowDefinition Height="1*"/>
-
-                </Grid.RowDefinitions>
-                <Border Margin="80,50" Background="White" CornerRadius="2" Opacity=".98">
-                    <Border.Effect>
-                        <DropShadowEffect BlurRadius="5" Opacity="0.3"  ShadowDepth="0"/>
-                    </Border.Effect>
-                    <ScrollViewer>
-                        <StackPanel Margin="10" HorizontalAlignment="Center">
-                            <Image Height="80" Source="/ProjectEye;component/Resources/ecology.png" Margin="0,20"/>
-                            <TextBlock FontSize="24" Text="{DynamicResource Lang_StatisticsWelcome}" HorizontalAlignment="Center"/>
-
-                            <Grid Margin="0,20,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="4*"/>
-                                    <ColumnDefinition Width="6*"/>
-
-                                </Grid.ColumnDefinitions>
-                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <TextBlock FontSize="18" Text="{DynamicResource Lang_StatisticsRetention}" FontWeight="Bold"/>
-                                    <Image Height="80" Source="/ProjectEye;component/Resources/files_and_folder.png" Margin="0,20,0,0"/>
-                                </StackPanel>
-                                <TextBlock  VerticalAlignment="Center" Grid.Column="1" FontSize="14" Text="{DynamicResource Lang_StatisticsRetentionHint}" TextWrapping="WrapWithOverflow"/>
-                            </Grid>
-
-                            <Grid Margin="0,20,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="6*"/>
-                                    <ColumnDefinition Width="4*"/>
-
-                                </Grid.ColumnDefinitions>
-                                <StackPanel Grid.Column="1" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <TextBlock FontSize="18" Text="{DynamicResource Lang_StatisticsCharts}" FontWeight="Bold"/>
-                                    <Image Height="80" Source="/ProjectEye;component/Resources/creative_process_.png" Margin="0,20,0,0"/>
-                                </StackPanel>
-                                <TextBlock  VerticalAlignment="Center" Grid.Column="0" FontSize="14" Text="{DynamicResource Lang_StatisticsChartsHint}" TextWrapping="WrapWithOverflow"/>
-                            </Grid>
-                            <Grid Margin="0,20,0,0">
-                                <Grid.ColumnDefinitions>
-                                    <ColumnDefinition Width="4*"/>
-                                    <ColumnDefinition Width="6*"/>
-
-                                </Grid.ColumnDefinitions>
-                                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                                    <TextBlock FontSize="18" Text="{DynamicResource Lang_StatisticsAnalysisTitle}" FontWeight="Bold"/>
-                                    <Image Height="80" Source="/ProjectEye;component/Resources/product_manager.png" Margin="0,20,0,0"/>
-                                </StackPanel>
-                                <TextBlock  VerticalAlignment="Center" Grid.Column="1" FontSize="14" Text="{DynamicResource Lang_StatisticsAnalysisHint}" TextWrapping="WrapWithOverflow"/>
-                            </Grid>
-
-
-                        </StackPanel>
-                    </ScrollViewer>
-                </Border>
-                <ui:Project1UIButton Grid.Row="1" Content="{DynamicResource Lang_StatisticsUnderstood}" FontSize="16" Width="160" Height="35" Command="{Binding CloseOnboardingCommand}"/>
-            </Grid>
-        </ui:Project1UIModal>
-    </ui:Project1UIWindow.ExtElement>
-    <Grid Margin="10">
+    <Grid Margin="24,20,24,12" MaxWidth="1000">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-
-        <CheckBox x:Name="ChartAnimation" Grid.Row="0" HorizontalAlignment="Right" Margin="0,2,6,8"
-                  Foreground="{DynamicResource FontBrush}" Content="{DynamicResource Lang_StatisticsChartAnimation}"
-                  IsChecked="{Binding Data.IsAnimation, Mode=TwoWay}"/>
-
-        <TabControl Grid.Row="1">
-            <TabItem Header="{DynamicResource Lang_Thisweek}">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <!--<RowDefinition Height="50"/>-->
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <!--<TextBlock Text="本周数据分析" FontSize="22" FontWeight="Bold" VerticalAlignment="Center"/>-->
-                    <Grid Grid.Row="0">
-                        <ScrollViewer>
-                            <StackPanel >
-                                <!--工作-->
-                                <ui:ContentCard Padding="30"  Margin="0" Background="#F2F2F9">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="*"/>
-
-                                        </Grid.ColumnDefinitions>
-                                        <Grid Width="350" HorizontalAlignment="Left">
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="*"/>
-                                                <RowDefinition Height="230"/>
-                                            </Grid.RowDefinitions>
-                                            <!--工作-->
-                                            <StackPanel Grid.Row="0"  VerticalAlignment="Bottom" >
-                                                <StackPanel Orientation="Horizontal" Margin="0,0,0,0">
-                                                    <Image Source="/Resources/work.png" Width="32" Height="32"/>
-
-                                                    <!--<ui:Icon Unicode="&#xE977;" FontSize="24" VerticalAlignment="Center" Foreground="{DynamicResource ThemeBrush}"/>-->
-                                                    <TextBlock Text="{DynamicResource Lang_Work}" FontSize="17" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource ThemeBrush}"/>
-                                                </StackPanel>
-                                                <Grid Margin="0,20,0,0">
-                                                    <ui:CompareView DataA="{Binding Data.LastWeekWork}" DataB="{Binding Data.WeekWork}" PopupText="{DynamicResource Lang_StatisticsWeekHoursTip}"/>
-                                                </Grid>
-                                            </StackPanel>
-                                            <chart:Chart Grid.Row="1" Data="{Binding Data.WeekWorkData}" TickText="{DynamicResource Lang_StatisticsXhours}" TickLabelWidth="70" Margin="0,10,0,0" ItemColor="{DynamicResource ThemeBrush}" Background="Transparent" AverageDivisor="{Binding Data.WeekTrueWorkDays}" IsAnimation="{Binding Data.IsAnimation}"/>
-
-                                        </Grid>
-                                        <Grid Grid.Column="1" Margin="0,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center">
-
-                                            <StackPanel>
-                                                <Image MaxWidth="300" Source="{Binding Data.WorktimeImageSource}"  HorizontalAlignment="Center"/>
-                                                <ContentControl>
-                                                    <ContentControl.ContentTemplate>
-                                                        <DataTemplate>
-                                                            <Border x:Name="WorkLevelBorder" Width="auto" HorizontalAlignment="Center" 
-                                                       VerticalAlignment="Center"
-                                                        CornerRadius="5" DataContext="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType=Window, AncestorLevel=1}, Path=DataContext}">
-
-
-                                                                <StackPanel Orientation="Horizontal" Margin="10,5" VerticalAlignment="Center">
-
-                                                                    <ui:Icon x:Name="WorkLevelIcon" Unicode="&#xE74B;" VerticalAlignment="Center" VerticalContentAlignment="Center" Foreground="{Binding ElementName=WeekWorkLevelText,Path=Foreground}"/>
-                                                                    <TextBlock x:Name="WeekWorkLevelText" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding Data.WorkAnalysis}" TextWrapping="WrapWithOverflow" FontSize="14" Margin="5,0,0,0"/>
-                                                                    <TextBlock x:Name="WeekWorkLevel" Visibility="Collapsed" Text="{Binding Data.WeekWorkLevel}"/>
-                                                                </StackPanel>
-
-                                                            </Border>
-                                                            <DataTemplate.Triggers>
-                                                                <DataTrigger Binding="{Binding ElementName=WeekWorkLevel,Path=Text}" Value="0">
-                                                                    <Setter TargetName="WorkLevelBorder" Property="Background" Value="#7FE3E3E3"/>
-                                                                    <Setter TargetName="WeekWorkLevelText" Property="Foreground" Value="#FF686868"/>
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding ElementName=WeekWorkLevel,Path=Text}" Value="1">
-                                                                    <Setter TargetName="WorkLevelBorder" Property="Background" Value="#7FFFD413"/>
-                                                                    <Setter TargetName="WeekWorkLevelText" Property="Foreground" Value="#FFB99800"/>
-                                                                    <Setter TargetName="WorkLevelIcon" Property="Unicode" Value="&#xE74A;"/>
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding ElementName=WeekWorkLevel,Path=Text}" Value="2">
-                                                                    <Setter TargetName="WorkLevelBorder" Property="Background" Value="#7FFF2E00"/>
-                                                                    <Setter TargetName="WeekWorkLevelText" Property="Foreground" Value="#FF9C0000"/>
-                                                                    <Setter TargetName="WorkLevelIcon" Property="Unicode" Value="&#xE8C9;"/>
-                                                                </DataTrigger>
-                                                            </DataTemplate.Triggers>
-                                                        </DataTemplate>
-                                                    </ContentControl.ContentTemplate>
-                                                </ContentControl>
-                                            </StackPanel>
-
-
-                                        </Grid>
-                                    </Grid>
-
-                                </ui:ContentCard>
-                                <!--休息-->
-                                <ui:ContentCard Padding="30"  Margin="0" Background="#F9FDFA">
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="*"/>
-
-                                        </Grid.ColumnDefinitions>
-                                        <Grid Width="350" HorizontalAlignment="Left">
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="*"/>
-                                                <RowDefinition Height="230"/>
-                                            </Grid.RowDefinitions>
-                                            <!--休息-->
-                                            <StackPanel Grid.Row="0"  VerticalAlignment="Bottom" >
-                                                <StackPanel Orientation="Horizontal">
-                                                    <Image Source="/Resources/rest.png" Width="32" Height="32"/>
-                                                    <!--<ui:Icon Unicode="&#xF2FA;" FontSize="24" VerticalAlignment="Center" Foreground="#82D29A"/>-->
-                                                    <TextBlock Text="{DynamicResource Lang_Break}" FontSize="17" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="#82D29A"/>
-                                                </StackPanel>
-                                                <Grid Margin="0,20,0,0">
-                                                    <ui:CompareView DataA="{Binding Data.LastWeekRest}" DataB="{Binding Data.WeekRest}" PopupText="{DynamicResource Lang_StatisticsWeekMinutesTip}"/>
-                                                </Grid>
-                                            </StackPanel>
-                                            <chart:Chart Grid.Row="1" Data="{Binding Data.WeekRestData}" TickText="{DynamicResource Lang_StatisticsXminutes}" TickLabelWidth="70" ItemColor="#82D29A" Background="Transparent" AverageDivisor="{Binding Data.WeekTrueWorkDays}" IsAnimation="{Binding Data.IsAnimation}"/>
-
-                                        </Grid>
-                                        <Grid Grid.Column="1" Margin="0,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                            <StackPanel>
-                                                <Image MaxWidth="300" Source="{Binding Data.ResttimeImageSource}" />
-                                                <ContentControl>
-                                                    <ContentControl.ContentTemplate>
-                                                        <DataTemplate>
-                                                            <Border x:Name="RestLevelBorder" Width="auto" HorizontalAlignment="Center" 
-                                                       VerticalAlignment="Center"
-                                                        CornerRadius="5" DataContext="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType=Window, AncestorLevel=1}, Path=DataContext}">
-
-
-                                                                <StackPanel Orientation="Horizontal" Margin="10,5" VerticalAlignment="Center">
-
-                                                                    <ui:Icon x:Name="RestLevelIcon" Unicode="&#xE74B;" VerticalAlignment="Center" VerticalContentAlignment="Center" Foreground="{Binding ElementName=WeekRestLevelText,Path=Foreground}"/>
-                                                                    <TextBlock x:Name="WeekRestLevelText" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding Data.RestAnalysis}" TextWrapping="WrapWithOverflow" FontSize="14" Margin="5,0,0,0"/>
-                                                                    <TextBlock x:Name="WeekRestLevel" Visibility="Collapsed" Text="{Binding Data.WeekRestLevel}"/>
-                                                                </StackPanel>
-
-                                                            </Border>
-                                                            <DataTemplate.Triggers>
-                                                                <DataTrigger Binding="{Binding ElementName=WeekRestLevel,Path=Text}" Value="0">
-                                                                    <Setter TargetName="RestLevelBorder" Property="Background" Value="#7FE3E3E3"/>
-                                                                    <Setter TargetName="WeekRestLevelText" Property="Foreground" Value="#FF686868"/>
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding ElementName=WeekRestLevel,Path=Text}" Value="1">
-                                                                    <Setter TargetName="RestLevelBorder" Property="Background" Value="#7FFFD413"/>
-                                                                    <Setter TargetName="WeekRestLevelText" Property="Foreground" Value="#FFB99800"/>
-                                                                    <Setter TargetName="RestLevelIcon" Property="Unicode" Value="&#xE74A;"/>
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding ElementName=WeekRestLevel,Path=Text}" Value="2">
-                                                                    <Setter TargetName="RestLevelBorder" Property="Background" Value="#7FFF2E00"/>
-                                                                    <Setter TargetName="WeekRestLevelText" Property="Foreground" Value="#FF9C0000"/>
-                                                                    <Setter TargetName="RestLevelIcon" Property="Unicode" Value="&#xE8C9;"/>
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding ElementName=WeekRestLevel,Path=Text}" Value="3">
-                                                                    <Setter TargetName="RestLevelBorder" Property="Background" Value="#7F6FE455"/>
-                                                                    <Setter TargetName="WeekRestLevelText" Property="Foreground" Value="#FF167616"/>
-                                                                    <Setter TargetName="RestLevelIcon" Property="Unicode" Value="&#xE8C9;"/>
-                                                                </DataTrigger>
-                                                            </DataTemplate.Triggers>
-                                                        </DataTemplate>
-                                                    </ContentControl.ContentTemplate>
-                                                </ContentControl>
-
-                                            </StackPanel>
-                                        </Grid>
-                                    </Grid>
-                                </ui:ContentCard>
-                                <!--跳过-->
-                                <ui:ContentCard Padding="30"  Margin="0" Background="#ffe8e8">
-
-                                    <Grid >
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="*"/>
-
-                                        </Grid.ColumnDefinitions>
-
-                                        <Grid Width="350" HorizontalAlignment="Left" >
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="*"/>
-                                                <RowDefinition Height="230"/>
-                                            </Grid.RowDefinitions>
-                                            <!--跳过-->
-                                            <StackPanel Grid.Row="0"  VerticalAlignment="Bottom" >
-                                                <StackPanel Orientation="Horizontal">
-                                                    <Image Source="/Resources/break.png" Width="32" Height="32"/>
-
-                                                    <!--<ui:Icon Unicode="&#xEE6E;" FontSize="24" VerticalAlignment="Center" Foreground="#F94520"/>-->
-                                                    <TextBlock Text="{DynamicResource Lang_Skip}" FontSize="17" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="#F94520"/>
-                                                </StackPanel>
-                                                <Grid Margin="0,20,0,0">
-                                                    <ui:CompareView DataA="{Binding Data.LastWeekSkip}" DataB="{Binding Data.WeekSkip}" PopupText="{DynamicResource Lang_StatisticsWeekXTip}"/>
-                                                </Grid>
-                                            </StackPanel>
-                                            <chart:Chart Grid.Row="1" Data="{Binding Data.WeekSkipData}" TickText="{DynamicResource Lang_StatisticsX}" TickLabelWidth="70" ItemColor="#F94520" Background="Transparent" AverageDivisor="{Binding Data.WeekTrueWorkDays}" IsAnimation="{Binding Data.IsAnimation}"/>
-
-                                        </Grid>
-                                        <Grid Grid.Column="1" Margin="0,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                            <StackPanel>
-                                                <Image MaxWidth="300" Source="{Binding Data.SkipImageSource}" />
-                                                <ContentControl>
-                                                    <ContentControl.ContentTemplate>
-                                                        <DataTemplate>
-                                                            <Border x:Name="SkipLevelBorder" Width="auto" HorizontalAlignment="Center" 
-                                                       VerticalAlignment="Center"
-                                                        CornerRadius="5" DataContext="{Binding RelativeSource={RelativeSource FindAncestor, AncestorType=Window, AncestorLevel=1}, Path=DataContext}">
-
-
-                                                                <StackPanel Orientation="Horizontal" Margin="10,5" VerticalAlignment="Center">
-
-                                                                    <ui:Icon x:Name="SkipLevelIcon" Unicode="&#xE74B;" VerticalAlignment="Center" VerticalContentAlignment="Center" Foreground="{Binding ElementName=WeekSkipLevelText,Path=Foreground}"/>
-                                                                    <TextBlock x:Name="WeekSkipLevelText" HorizontalAlignment="Center" VerticalAlignment="Center" Text="{Binding Data.SkipAnalysis}" TextWrapping="WrapWithOverflow" FontSize="14" Margin="5,0,0,0"/>
-                                                                    <TextBlock x:Name="WeekSkipLevel" Visibility="Collapsed" Text="{Binding Data.WeekSkipLevel}"/>
-                                                                </StackPanel>
-
-                                                            </Border>
-                                                            <DataTemplate.Triggers>
-                                                                <DataTrigger Binding="{Binding ElementName=WeekSkipLevel,Path=Text}" Value="0">
-                                                                    <Setter TargetName="SkipLevelBorder" Property="Background" Value="#7FE3E3E3"/>
-                                                                    <Setter TargetName="WeekSkipLevelText" Property="Foreground" Value="#FF686868"/>
-                                                                </DataTrigger>
-
-                                                                <DataTrigger Binding="{Binding ElementName=WeekSkipLevel,Path=Text}" Value="1">
-                                                                    <Setter TargetName="SkipLevelBorder" Property="Background" Value="#7FFF2E00"/>
-                                                                    <Setter TargetName="WeekSkipLevelText" Property="Foreground" Value="#FF9C0000"/>
-                                                                    <Setter TargetName="SkipLevelIcon" Property="Unicode" Value="&#xE8C9;"/>
-                                                                </DataTrigger>
-                                                                <DataTrigger Binding="{Binding ElementName=WeekSkipLevel,Path=Text}" Value="2">
-                                                                    <Setter TargetName="SkipLevelBorder" Property="Background" Value="#7F6FE455"/>
-                                                                    <Setter TargetName="WeekSkipLevelText" Property="Foreground" Value="#FF167616"/>
-                                                                    <Setter TargetName="SkipLevelIcon" Property="Unicode" Value="&#xE8E1;"/>
-                                                                </DataTrigger>
-                                                            </DataTemplate.Triggers>
-                                                        </DataTemplate>
-                                                    </ContentControl.ContentTemplate>
-                                                </ContentControl>
-                                            </StackPanel>
-
-                                        </Grid>
-                                    </Grid>
-
-                                </ui:ContentCard>
-                            </StackPanel>
-                        </ScrollViewer>
+        <TextBlock Text="{DynamicResource Lang_Statistics}" FontSize="30" FontWeight="SemiBold" Margin="0,0,0,14"/>
+        <Border Grid.Row="1" Style="{StaticResource Card}" Margin="0,0,0,12"
+                Visibility="{Binding Data.IsShowOnboarding, Converter={StaticResource BooleanVisibility}}">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Style="{StaticResource Action}" Content="{DynamicResource Lang_StatisticsUnderstood}"
+                        Command="{Binding CloseOnboardingCommand}" Margin="12,0,0,0"/>
+                <TextBlock Text="{DynamicResource Lang_StatisticsRetentionHint}" TextWrapping="Wrap"
+                           VerticalAlignment="Center"/>
+            </DockPanel>
+        </Border>
+        <TabControl x:Name="StatisticsTabs" Grid.Row="2" ItemContainerStyle="{StaticResource StatsTab}">
+            <TabControl.Template>
+                <ControlTemplate TargetType="TabControl">
+                    <Grid>
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                        </Grid.RowDefinitions>
+                        <TabPanel IsItemsHost="True" Margin="0,0,0,12"/>
+                        <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Row="1" ContentSource="SelectedContent"/>
                     </Grid>
-                </Grid>
-
+                </ControlTemplate>
+            </TabControl.Template>
+            <TabItem Header="{DynamicResource Lang_Thisweek}">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,0,8,12">
+                        <UniformGrid Columns="3" Margin="0,0,-8,12">
+                            <Border Style="{StaticResource MetricCard}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Image DockPanel.Dock="Right" Width="30" Height="28" Margin="6,0,0,0" Source="{Binding Data.WorktimeImageSource}"/>
+                                        <TextBlock Style="{StaticResource MetricLabel}" Text="{DynamicResource Lang_StatsEyeTime}"/>
+                                    </DockPanel>
+                                    <TextBlock x:Name="WeekEyeTotal" Style="{StaticResource MetricValue}"
+                                               Text="{Binding Data.WeekWork, Converter={StaticResource Duration}, ConverterParameter=hours}"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource MetricCard}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Image DockPanel.Dock="Right" Width="30" Height="28" Margin="6,0,0,0" Source="{Binding Data.ResttimeImageSource}"/>
+                                        <TextBlock Style="{StaticResource MetricLabel}" Text="{DynamicResource Lang_StatsBreakTime}"/>
+                                    </DockPanel>
+                                    <TextBlock Style="{StaticResource MetricValue}"
+                                               Text="{Binding Data.WeekRest, Converter={StaticResource Duration}, ConverterParameter=minutes}"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource MetricCard}">
+                                <StackPanel>
+                                    <DockPanel>
+                                        <Image DockPanel.Dock="Right" Width="30" Height="28" Margin="6,0,0,0" Source="{Binding Data.SkipImageSource}"/>
+                                        <TextBlock Style="{StaticResource MetricLabel}" Text="{DynamicResource Lang_StatsSkipCount}"/>
+                                    </DockPanel>
+                                    <TextBlock Style="{StaticResource MetricValue}" Text="{Binding Data.WeekSkip}"/>
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <ComboBox x:Name="WeekMetric" DockPanel.Dock="Right" SelectedIndex="0" MinWidth="140"
+                                              AutomationProperties.Name="{DynamicResource Lang_StatsMetric}">
+                                        <ComboBoxItem Content="{DynamicResource Lang_StatsEyeTime}"/>
+                                        <ComboBoxItem Content="{DynamicResource Lang_StatsBreakTime}"/>
+                                        <ComboBoxItem Content="{DynamicResource Lang_StatsSkipCount}"/>
+                                    </ComboBox>
+                                    <TextBlock Text="{DynamicResource Lang_StatsTrend}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <ItemsControl x:Name="WeekTrend">
+                                    <ItemsControl.Style>
+                                        <Style TargetType="ItemsControl" BasedOn="{StaticResource TrendRows}">
+                                            <Setter Property="ItemsSource" Value="{Binding Data.WeekWorkData, Converter={StaticResource Rows}, ConverterParameter=hours}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedIndex, ElementName=WeekMetric}" Value="1">
+                                                    <Setter Property="ItemsSource" Value="{Binding Data.WeekRestData, Converter={StaticResource Rows}, ConverterParameter=minutes}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding SelectedIndex, ElementName=WeekMetric}" Value="2">
+                                                    <Setter Property="ItemsSource" Value="{Binding Data.WeekSkipData, Converter={StaticResource Rows}}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ItemsControl.Style>
+                                </ItemsControl>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
             </TabItem>
             <TabItem Header="{DynamicResource Lang_Monthlyview}">
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="25*"/>
-                        <ColumnDefinition Width="741*"/>
-                    </Grid.ColumnDefinitions>
-                    <!--<Grid.Background>
-                        <ImageBrush ImageSource="/ProjectEye;component/Resources/conference_presentation__monochromatic.png" Stretch="Uniform" Opacity=".02"/>
-                    </Grid.Background>-->
-                    <Grid.RowDefinitions>
-                        <RowDefinition Height="50"/>
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <Grid Grid.Row="0" VerticalAlignment="Center"  Grid.ColumnSpan="2" Margin="0,7">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*"/>
-                            <ColumnDefinition Width="*"/>
-                        </Grid.ColumnDefinitions>
-                        <!--<TextBlock Text="{DynamicResource Lang_Monthly}" FontSize="22" FontWeight="Bold" VerticalAlignment="Center"/>-->
-                        <date:DatePicker SelectedYear="{Binding Data.Year,Mode=TwoWay}" SelectedMonth="{Binding Data.Month,Mode=TwoWay}" Grid.Column="0" VerticalAlignment="Center" HorizontalAlignment="Left" />
-                        <ui:Project1UIButton 
-            Command="{Binding exportDataCommand}"
-            Content="{DynamicResource Lang_ExportMonthData}"
-                            Icon="Export"
-                            Padding="10,6"
-                            Grid.Column="1"
-                            Margin="0,0,10,0"
-                Width="auto"
-                            HorizontalAlignment="Right"
-                Height="auto"
-                Style="{DynamicResource basic}"/>
-                    </Grid>
-                    <ScrollViewer Grid.Row="1" Grid.ColumnSpan="2">
-                        <Grid Margin="18">
-                            <Grid.RowDefinitions>
-                                <RowDefinition Height="90"/>
-                                <RowDefinition Height="350"/>
-                                <RowDefinition Height="90"/>
-                                <RowDefinition Height="350"/>
-                                <RowDefinition Height="90"/>
-                                <RowDefinition Height="350"/>
-                                <RowDefinition Height="90"/>
-                                <RowDefinition Height="350"/>
-                            </Grid.RowDefinitions>
-                            <!--工作-->
-                            <StackPanel Grid.Row="0"  VerticalAlignment="Bottom" >
-                                <StackPanel Orientation="Horizontal" Margin="0,10,0,0">
-                                    <Image Source="/Resources/work.png" Width="32" Height="32"/>
-
-                                    <!--<ui:Icon Unicode="&#xE977;" FontSize="24" VerticalAlignment="Center" Foreground="{DynamicResource ThemeBrush}"/>-->
-                                    <TextBlock Text="{DynamicResource Lang_Work}" FontSize="17" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource ThemeBrush}"/>
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,0,8,12">
+                        <WrapPanel Margin="0,0,0,12">
+                            <date:DatePicker x:Name="StatisticsMonth" SelectedYear="{Binding Data.Year, Mode=TwoWay}"
+                                             SelectedMonth="{Binding Data.Month, Mode=TwoWay}" VerticalAlignment="Center" Margin="0,0,8,4"/>
+                            <Button x:Name="ExportStatistics" Style="{StaticResource Action}" Margin="0,0,8,4"
+                                    Content="{DynamicResource Lang_ExportMonthData}" Command="{Binding exportDataCommand}"/>
+                            <Button x:Name="ExportStatisticsImage" Style="{StaticResource Action}" Margin="0,0,0,4"
+                                    Content="{DynamicResource Lang_StatsExportImage}" Command="{Binding GenerateMonthlyDataImgCommand}"/>
+                        </WrapPanel>
+                        <UniformGrid Columns="4" Margin="0,0,-8,12">
+                            <Border Style="{StaticResource MetricCard}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource MetricLabel}" Text="{DynamicResource Lang_StatsEyeTime}"/>
+                                    <TextBlock Style="{StaticResource MetricValue}"
+                                               Text="{Binding Data.MonthWork, Converter={StaticResource Duration}, ConverterParameter=hours}"/>
                                 </StackPanel>
-                                <Grid Margin="0,10,0,0">
-                                    <ui:CompareView DataA="{Binding Data.LastMonthWork}" DataB="{Binding Data.MonthWork}" PopupText="{DynamicResource Lang_StatisticsMonthlyHoursTip}"/>
-                                </Grid>
-                            </StackPanel>
-                            <chart:Chart Grid.Row="1" Data="{Binding Data.MonthWorkData}" TickText="{DynamicResource Lang_StatisticsXhours}" TickLabelWidth="70" Margin="0,10,0,0" ItemColor="{DynamicResource ThemeBrush}" Background="Transparent" IsAnimation="{Binding Data.IsAnimation}">
-                                <chart:Chart.ContextMenu>
-                                    <ContextMenu StaysOpen="true">
-                                        <MenuItem Header="{DynamicResource Lang_StatisticsImage}" Command="{Binding GenerateMonthlyDataImgCommand}"/>
-                                    </ContextMenu>
-                                </chart:Chart.ContextMenu>
-                            </chart:Chart>
-
-                            <!--休息-->
-                            <StackPanel Grid.Row="2"  VerticalAlignment="Bottom" >
-                                <StackPanel Orientation="Horizontal">
-                                    <Image Source="/Resources/rest.png" Width="32" Height="32"/>
-
-                                    <!--<ui:Icon Unicode="&#xF2FA;" FontSize="24" VerticalAlignment="Center" Foreground="#1CE072"/>-->
-                                    <TextBlock Text="{DynamicResource Lang_Break}" FontSize="17" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="#1CE072"/>
+                            </Border>
+                            <Border Style="{StaticResource MetricCard}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource MetricLabel}" Text="{DynamicResource Lang_StatsBreakTime}"/>
+                                    <TextBlock Style="{StaticResource MetricValue}"
+                                               Text="{Binding Data.MonthRest, Converter={StaticResource Duration}, ConverterParameter=minutes}"/>
                                 </StackPanel>
-                                <Grid Margin="0,10,0,0">
-                                    <ui:CompareView DataA="{Binding Data.LastMonthRest}" DataB="{Binding Data.MonthRest}" PopupText="{DynamicResource Lang_StatisticsMonthlyMinutesTip}"/>
-                                </Grid>
-                            </StackPanel>
-                            <chart:Chart Grid.Row="3" Data="{Binding Data.MonthRestData}" TickText="{DynamicResource Lang_StatisticsXminutes}" TickLabelWidth="70" ItemColor="#1CE072"  Background="Transparent" IsAnimation="{Binding Data.IsAnimation}"/>
-                            <!--跳过-->
-                            <StackPanel Grid.Row="4"  VerticalAlignment="Bottom" >
-                                <StackPanel Orientation="Horizontal">
-                                    <Image Source="/Resources/break.png" Width="32" Height="32"/>
-
-                                    <!--<ui:Icon Unicode="&#xEE6E;" FontSize="24" VerticalAlignment="Center" Foreground="#F94520"/>-->
-                                    <TextBlock Text="{DynamicResource Lang_Skip}" FontSize="17" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="#F94520"/>
+                            </Border>
+                            <Border Style="{StaticResource MetricCard}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource MetricLabel}" Text="{DynamicResource Lang_StatsSkipCount}"/>
+                                    <TextBlock Style="{StaticResource MetricValue}" Text="{Binding Data.MonthSkip}"/>
                                 </StackPanel>
-                                <Grid Margin="0,10,0,0">
-                                    <ui:CompareView DataA="{Binding Data.LastMonthSkip}" DataB="{Binding Data.MonthSkip}" PopupText="{DynamicResource Lang_StatisticsMonthlyXTip}"/>
-                                </Grid>
-                            </StackPanel>
-                            <chart:Chart Grid.Row="5" Data="{Binding Data.MonthSkipData}" TickText="{DynamicResource Lang_StatisticsX}" TickLabelWidth="70" ItemColor="#F94520"  Background="Transparent" IsAnimation="{Binding Data.IsAnimation}"/>
-
-                            <!--番茄-->
-                            <StackPanel Grid.Row="6"  VerticalAlignment="Bottom" >
-                                <StackPanel Orientation="Horizontal">
-                                    <Image Source="/Resources/tomato.png" Width="32" Height="32"/>
-
-                                    <!--<Image Source="/ProjectEye;component/Resources/tomato.ico" Width="22"/>-->
-                                    <TextBlock Text="{DynamicResource Lang_Tomato}" FontSize="17" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="#f03a17"/>
+                            </Border>
+                            <Border Style="{StaticResource MetricCard}">
+                                <StackPanel>
+                                    <TextBlock Style="{StaticResource MetricLabel}" Text="{DynamicResource Lang_StatsRounds}"/>
+                                    <TextBlock Style="{StaticResource MetricValue}" Text="{Binding Data.MonthTomato}"/>
                                 </StackPanel>
-                                <Grid Margin="0,10,0,0">
-                                    <ui:CompareView DataA="{Binding Data.LastMonthTomato}" DataB="{Binding Data.MonthTomato}" PopupText="{DynamicResource Lang_StatisticsMonthlyNumberTip}"/>
-                                </Grid>
+                            </Border>
+                        </UniformGrid>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <DockPanel Margin="0,0,0,8">
+                                    <ComboBox x:Name="MonthMetric" DockPanel.Dock="Right" SelectedIndex="0" MinWidth="140"
+                                              AutomationProperties.Name="{DynamicResource Lang_StatsMetric}">
+                                        <ComboBoxItem Content="{DynamicResource Lang_StatsEyeTime}"/>
+                                        <ComboBoxItem Content="{DynamicResource Lang_StatsBreakTime}"/>
+                                        <ComboBoxItem Content="{DynamicResource Lang_StatsSkipCount}"/>
+                                        <ComboBoxItem Content="{DynamicResource Lang_StatsRounds}"/>
+                                    </ComboBox>
+                                    <TextBlock Text="{DynamicResource Lang_StatsTrend}" FontSize="17" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                </DockPanel>
+                                <ItemsControl x:Name="MonthTrend">
+                                    <ItemsControl.Style>
+                                        <Style TargetType="ItemsControl" BasedOn="{StaticResource TrendRows}">
+                                            <Setter Property="ItemsSource" Value="{Binding Data.MonthWorkData, Converter={StaticResource Rows}, ConverterParameter=hours}"/>
+                                            <Style.Triggers>
+                                                <DataTrigger Binding="{Binding SelectedIndex, ElementName=MonthMetric}" Value="1">
+                                                    <Setter Property="ItemsSource" Value="{Binding Data.MonthRestData, Converter={StaticResource Rows}, ConverterParameter=minutes}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding SelectedIndex, ElementName=MonthMetric}" Value="2">
+                                                    <Setter Property="ItemsSource" Value="{Binding Data.MonthSkipData, Converter={StaticResource Rows}}"/>
+                                                </DataTrigger>
+                                                <DataTrigger Binding="{Binding SelectedIndex, ElementName=MonthMetric}" Value="3">
+                                                    <Setter Property="ItemsSource" Value="{Binding Data.MonthTomatoData, Converter={StaticResource Rows}}"/>
+                                                </DataTrigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </ItemsControl.Style>
+                                </ItemsControl>
                             </StackPanel>
-                            <chart:Chart Grid.Row="7" Data="{Binding Data.MonthTomatoData}" TickText="{DynamicResource Lang_number}" TickLabelWidth="70" ItemColor="#f03a17"  Background="Transparent" IsAnimation="{Binding Data.IsAnimation}"/>
-                        </Grid>
-                    </ScrollViewer>
-
-                </Grid>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
             </TabItem>
             <TabItem Header="{DynamicResource Lang_TomatoTimer}">
-                <Grid>
-                    <Grid.RowDefinitions>
-                        <!--<RowDefinition Height="50"/>-->
-                        <RowDefinition Height="*"/>
-                    </Grid.RowDefinitions>
-                    <!--<TextBlock Text="本周数据分析" FontSize="22" FontWeight="Bold" VerticalAlignment="Center"/>-->
-                    <Grid Grid.Row="0">
-                        <ScrollViewer>
-                            <StackPanel >
-
-                                <!--获得番茄-->
-                                <Border Padding="16" CornerRadius="6" Margin="0,20,0,0">
-                                    <Border.Background>
-                                        <SolidColorBrush Color="#f03a17" Opacity=".05"/>
-                                    </Border.Background>
-                                    <Grid>
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="*"/>
-                                            <ColumnDefinition Width="*"/>
-
-                                        </Grid.ColumnDefinitions>
-                                        <Grid Width="350" HorizontalAlignment="Left">
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="*"/>
-                                                <RowDefinition Height="230"/>
-                                            </Grid.RowDefinitions>
-                                            <!--tomato-->
-                                            <StackPanel Grid.Row="0"  VerticalAlignment="Bottom" >
-                                                <StackPanel Orientation="Horizontal">
-                                                    <Image Source="/Resources/tomato.png" Width="32" Height="32"/>
-
-                                                    <!--<Image Source="/ProjectEye;component/Resources/tomato.ico" Width="22"/>-->
-                                                    <TextBlock Text="{DynamicResource Lang_Tomato}" FontSize="17" FontWeight="Bold" Margin="10,0,0,0" VerticalAlignment="Center" Foreground="#f03a17"/>
-                                                </StackPanel>
-                                                <Grid Margin="0,20,0,0">
-                                                    <ui:CompareView DataA="{Binding Data.TomatoLastWeekCount}" DataB="{Binding Data.TomatoWeekCount}" PopupText="{DynamicResource Lang_StatisticsWeekXTip}"/>
-                                                </Grid>
-                                            </StackPanel>
-                                            <chart:Chart Grid.Row="1" Data="{Binding Data.TomatoWeekData}" TickText=" {value}" TickLabelWidth="70" ItemColor="#f03a17" Background="Transparent" AverageDivisor="{Binding Data.WeekTrueWorkDays}" IsAnimation="{Binding Data.IsAnimation}"/>
-
-                                        </Grid>
-                                        <Grid Grid.Column="1" Margin="0,0,0,0" HorizontalAlignment="Center" VerticalAlignment="Center">
-                                            <StackPanel>
-                                                <Image Width="150" Height="150" Source="/ProjectEye;component/Resources/growth_monochromatic.png" />
-                                                <TextBlock Text="{DynamicResource Lang_Tomatodescription}" TextWrapping="WrapWithOverflow" Margin="0,20,0,0" FontSize="16"/>
-                                            </StackPanel>
-
-                                        </Grid>
-                                    </Grid>
-                                </Border>
-
-                                <TextBlock Text="{DynamicResource Lang_Tomatodescription2}" TextWrapping="Wrap" Margin="0,20,0,0" />
-                                <Button Style="{DynamicResource CustomButton}" Command="{Binding openURLCommand}" CommandParameter="https://zh.wikipedia.org/wiki/%E7%95%AA%E8%8C%84%E5%B7%A5%E4%BD%9C%E6%B3%95" HorizontalAlignment="Left">
-                                    
-                                            <StackPanel Orientation="Horizontal" Margin="0,0,0,0" Cursor="Hand">
-                                                <ui:Icon Unicode="&#xE72A;" Foreground="#4f6bed"/>
-                                                <TextBlock Text="{DynamicResource Lang_Learnmore}" Padding="10" Foreground="#4f6bed"/>
-                                            </StackPanel>
-                                     
-                                </Button>
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,0,8,12">
+                        <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock Style="{StaticResource MetricLabel}" Text="{DynamicResource Lang_StatsRounds}"/>
+                                <TextBlock x:Name="TomatoTotal" Style="{StaticResource MetricValue}" Text="{Binding Data.TomatoWeekCount}"/>
+                                <TextBlock Style="{StaticResource MetricLabel}" Margin="0,6,0,0" Text="{DynamicResource Lang_Tomatodescription}"/>
                             </StackPanel>
-                        </ScrollViewer>
-                    </Grid>
-                </Grid>
-
+                        </Border>
+                        <Border Style="{StaticResource Card}">
+                            <StackPanel>
+                                <TextBlock Text="{DynamicResource Lang_StatsTrend}" FontSize="17" FontWeight="SemiBold" Margin="0,0,0,8"/>
+                                <ItemsControl x:Name="TomatoTrend" Style="{StaticResource TrendRows}"
+                                              ItemsSource="{Binding Data.TomatoWeekData, Converter={StaticResource Rows}}"/>
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
             </TabItem>
         </TabControl>
     </Grid>
-</ui:Project1UIWindow>
+</Window>

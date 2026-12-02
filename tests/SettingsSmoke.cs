@@ -1,5 +1,4 @@
 using Project1.UI.Controls;
-using Project1.UI.Controls.ChartControl;
 using Project1.UI.Controls.Models;
 using ProjectEye;
 using ProjectEye.Core;
@@ -436,30 +435,13 @@ internal static class SettingsSmoke
             ((AnimationModel)animation.SelectedItem).AnimationType == Project1UIWindow.AnimationType.None && !tip.IsAnimation,
             "fullscreen offers one enabled selector and defaults to no animation");
 
-        var statistics = WindowManager.CreateWindowInScreen("StatisticWindow");
-        statistics.Show();
-        statistics.UpdateLayout();
-        var chartAnimation = (CheckBox)statistics.FindName("ChartAnimation");
-        var chart = Visuals<Chart>(statistics).First();
-        chartAnimation.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
-        await Settle();
-        Check(chart.IsAnimation && !tip.IsAnimation &&
-            Stored(configFile, "Style", "IsStatisticsAnimationEnabled") == "true",
-            "the statistics toggle saves by itself and does not enable fullscreen animation");
+        await VerifyStatisticsPresentation();
 
         animation.SetCurrentValue(Selector.SelectedItemProperty,
             model.Model.Animations.Single(item => item.AnimationType == Project1UIWindow.AnimationType.Opacity));
         await Settle();
-        Check(tip.IsAnimation && tip.WindowAnimationType == Project1UIWindow.AnimationType.Opacity && chart.IsAnimation,
-            "choosing a fullscreen transition enables it without changing the chart switch");
-
-        chartAnimation.SetCurrentValue(ToggleButton.IsCheckedProperty, false);
-        await Settle();
-        Check(!chart.IsAnimation && tip.IsAnimation &&
-            Stored(configFile, "Style", "IsStatisticsAnimationEnabled") == "false",
-            "turning off chart animations leaves the fullscreen transition enabled");
-        chartAnimation.SetCurrentValue(ToggleButton.IsCheckedProperty, true);
-        await Settle();
+        Check(tip.IsAnimation && tip.WindowAnimationType == Project1UIWindow.AnimationType.Opacity,
+            "choosing a fullscreen transition still enables it");
 
         tip.WShow();
         await Task.Delay(1250);
@@ -470,13 +452,10 @@ internal static class SettingsSmoke
 
         animation.SetCurrentValue(Selector.SelectedItemProperty, model.Model.Animations[0]);
         await Settle();
-        Check(!tip.IsAnimation && chart.IsAnimation &&
-            Stored(configFile, "Style", "IsStatisticsAnimationEnabled") == "true",
-            "choosing no fullscreen animation leaves chart animations enabled");
+        Check(!tip.IsAnimation, "choosing no fullscreen animation still disables the transition");
         tip.WShow();
         Check(tip.IsVisible && tip.Opacity > 0.95, "fullscreen shows immediately after switching off an animation");
         tip.WHide();
-        statistics.Close();
 
         tabs.SelectedIndex = 1;
         window.UpdateLayout();
@@ -545,6 +524,79 @@ internal static class SettingsSmoke
             "closing flushes a pending edit");
     }
 
+    private static async Task VerifyStatisticsPresentation()
+    {
+        var records = Service<StatisticService>();
+        records.Add(StatisticType.WorkingTime, 0.51);
+        records.Add(StatisticType.ResetTime, 20);
+        records.Add(StatisticType.SkipCount, 1);
+        records.Save();
+        var pending = typeof(StatisticService).GetProperty("HasPendingChanges", InstancePrivate);
+        for (int attempt = 0; attempt < 100 && (bool)pending.GetValue(records); attempt++)
+            await Task.Delay(30);
+        Check(!(bool)pending.GetValue(records), "sample statistics were saved");
+
+        var tray = Service<TrayService>();
+        for (int attempt = 0; attempt < 2; attempt++)
+            TrayCall(tray, "menuItem_Statistic_Click", null, EventArgs.Empty);
+        var windows = WindowManager.GetWindows("StatisticWindow");
+        Check(windows?.Length == 1 && windows[0] is StatisticWindow && windows[0].IsVisible,
+            "the tray opens and reuses the native statistics window");
+        var window = (StatisticWindow)windows[0];
+        try
+        {
+            window.Width = window.MinWidth;
+            window.UpdateLayout();
+            var model = (StatisticViewModel)window.DataContext;
+            var weekTotal = (TextBlock)window.FindName("WeekEyeTotal");
+            var weekTrend = (ItemsControl)window.FindName("WeekTrend");
+            Check(weekTotal.Text == "30 " + Application.Current.Resources["Lang_Minutes_n"] +
+                    " 36 " + Application.Current.Resources["Lang_Seconds_n"] &&
+                ((SolidColorBrush)window.Background).Color.ToString() ==
+                    (SystemParameters.HighContrast ? SystemColors.WindowColor.ToString() : "#FF262626"),
+                "the weekly overview shows readable units and the settings dark palette (" +
+                weekTotal.Text + ", " + ((SolidColorBrush)window.Background).Color + ")");
+            Check(window.FindName("ChartAnimation") == null &&
+                Visuals<ProgressBar>(weekTrend).Any(bar => bar.Value == 0.51 && bar.Maximum == 0.51),
+                "the weekly trend scales to short records and has no animation switch");
+
+            ((ComboBox)window.FindName("WeekMetric")).SelectedIndex = 1;
+            window.UpdateLayout();
+            Check(Visuals<TextBlock>(weekTrend).Any(text => text.Text == "20 " + Application.Current.Resources["Lang_Seconds_n"]),
+                "switching to break time shows exact readable values in the same trend");
+
+            var tabs = (TabControl)window.FindName("StatisticsTabs");
+            tabs.SelectedIndex = 1;
+            window.UpdateLayout();
+            var monthTrend = (ItemsControl)window.FindName("MonthTrend");
+            Check(monthTrend.HasItems && ((Button)window.FindName("ExportStatistics")).Command != null &&
+                ((Button)window.FindName("ExportStatisticsImage")).Command != null,
+                "the month tab keeps its trend and both export commands");
+            var original = new DateTime(model.Data.Year, model.Data.Month, 1);
+            var unused = original.AddYears(-1).AddMonths(original.Month == 12 ? -1 : 1);
+            model.Data.Year = unused.Year;
+            model.Data.Month = unused.Month;
+            window.UpdateLayout();
+            Check(!monthTrend.HasItems, "an unrecorded month shows the empty trend");
+
+            tabs.SelectedIndex = 2;
+            window.UpdateLayout();
+            Check(window.FindName("TomatoTotal") is TextBlock && window.FindName("TomatoTrend") is ItemsControl,
+                "the Pomodoro tab keeps totals and daily records");
+
+            var theme = Service<ThemeService>();
+            theme.SetTheme("Blue");
+            Check(((SolidColorBrush)window.Background).Color.ToString() ==
+                (SystemParameters.HighContrast ? SystemColors.WindowColor.ToString() : "#FFF9F9F9"),
+                "the open statistics window follows the settings light palette");
+            theme.SetTheme("Dark");
+        }
+        finally
+        {
+            window.Close();
+        }
+    }
+
     private static void VerifyAnimationMigration()
     {
         var resources = Service<SystemResourcesService>();
@@ -561,7 +613,7 @@ internal static class SettingsSmoke
             {
                 var legacy = XElement.Load(path);
                 var style = legacy.Element("Style");
-                style.Element("IsStatisticsAnimationEnabled")?.Remove();
+                style.SetElementValue("IsStatisticsAnimationEnabled", state.Enabled);
                 style.SetElementValue("IsAnimation", state.Enabled);
                 style.Element("TipWindowAnimation").SetElementValue("AnimationType", state.Animation);
                 style.Element("TipWindowAnimation").SetElementValue("ID", state.Animation == "None" ? 0 : 2);
@@ -569,17 +621,16 @@ internal static class SettingsSmoke
 
                 var migrated = new ConfigService(resources);
                 migrated.Init();
-                Check(migrated.options.Style.IsStatisticsAnimationEnabled == state.Enabled &&
-                    migrated.options.Style.TipWindowAnimation.AnimationType == state.Expected,
-                    "legacy animation settings keep their effective behavior: " + state.Enabled + "/" + state.Animation);
-                Check(migrated.Save() && XElement.Load(path).Element("Style").Element("IsAnimation") == null,
-                    "saving migrated settings removes the legacy animation switch");
+                Check(migrated.options.Style.TipWindowAnimation.AnimationType == state.Expected,
+                    "legacy fullscreen transition is preserved: " + state.Enabled + "/" + state.Animation);
+                Check(migrated.Save() && XElement.Load(path).Element("Style").Element("IsAnimation") == null &&
+                    XElement.Load(path).Element("Style").Element("IsStatisticsAnimationEnabled") == null,
+                    "saving migrated settings drops both removed animation switches");
 
                 var reloaded = new ConfigService(resources);
                 reloaded.Init();
-                Check(reloaded.options.Style.IsStatisticsAnimationEnabled == state.Enabled &&
-                    reloaded.options.Style.TipWindowAnimation.AnimationType == state.Expected,
-                    "the migrated chart and fullscreen settings survive reload");
+                Check(reloaded.options.Style.TipWindowAnimation.AnimationType == state.Expected,
+                    "the migrated fullscreen transition survives reload");
             }
         }
         finally

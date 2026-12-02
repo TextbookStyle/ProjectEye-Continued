@@ -114,7 +114,6 @@ namespace ProjectEye.Core.Service
             var style = options.Style;
             if (style.LegacyIsAnimation.HasValue)
             {
-                style.IsStatisticsAnimationEnabled = style.LegacyIsAnimation.Value;
                 if (!style.LegacyIsAnimation.Value)
                 {
                     style.TipWindowAnimation = systemResources.Animations[0];

@@ -360,8 +360,14 @@
     <sys:String x:Key="Lang_StatisticsRetention">보관 기간</sys:String>
     <sys:String x:Key="Lang_StatisticsRetentionHint">통계 데이터는 보관 기한 없이 이 PC에 저장됩니다.</sys:String>
     <sys:String x:Key="Lang_StatisticsCharts">통계 그래프</sys:String>
-    <sys:String x:Key="Lang_StatisticsChartAnimation">그래프 애니메이션</sys:String>
-    <sys:String x:Key="Lang_StatisticsChartsHint">그래프에서 일별·주별 기록을 볼 수 있습니다. 통계 페이지 상단에서 그래프 애니메이션을 켜거나 끌 수 있습니다.</sys:String>
+    <sys:String x:Key="Lang_StatsTrend">일별 추이</sys:String>
+    <sys:String x:Key="Lang_StatsMetric">지표 선택</sys:String>
+    <sys:String x:Key="Lang_StatsEmpty">이 기간에 기록된 활동이 없습니다.</sys:String>
+    <sys:String x:Key="Lang_StatsEyeTime">화면 사용 시간</sys:String>
+    <sys:String x:Key="Lang_StatsBreakTime">휴식 시간</sys:String>
+    <sys:String x:Key="Lang_StatsSkipCount">건너뛴 횟수</sys:String>
+    <sys:String x:Key="Lang_StatsRounds">완료한 라운드</sys:String>
+    <sys:String x:Key="Lang_StatsExportImage">화면 사용 시간 이미지 내보내기</sys:String>
     <sys:String x:Key="Lang_StatisticsAnalysisTitle">데이터 분석</sys:String>
     <sys:String x:Key="Lang_StatisticsAnalysisHint">Project Eye는 설정과 주간 화면 사용, 휴식, 건너뛰기 기록을 바탕으로 권장 사항을 제공합니다.</sys:String>
     <sys:String x:Key="Lang_StatisticsUnderstood">확인</sys:String>

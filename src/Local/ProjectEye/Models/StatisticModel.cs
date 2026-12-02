@@ -6,24 +6,6 @@ namespace ProjectEye.Models
 {
     public class StatisticModel : UINotifyPropertyChanged
     {
-        private bool IsAnimation_;
-        /// <summary>
-        /// 是否启用动画
-        /// </summary>
-        public bool IsAnimation
-        {
-            get
-            {
-                return IsAnimation_;
-            }
-            set
-            {
-                if (IsAnimation_ == value) return;
-                IsAnimation_ = value;
-                OnPropertyChanged(nameof(IsAnimation));
-            }
-        }
-
         private bool IsShowOnboarding_;
         /// <summary>
         /// 是否显示引导页
