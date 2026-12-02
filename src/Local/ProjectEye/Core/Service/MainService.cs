@@ -42,6 +42,7 @@ namespace ProjectEye.Core.Service
         private bool reminderActive;
         private bool restInProgress;
         private CompactTipWindow practiceReminder;
+        internal ReminderPracticeState PracticeState { get; private set; }
         private bool sessionLocked;
         private bool systemSleeping;
         private bool resumeLeaveDetection;
@@ -687,15 +688,31 @@ namespace ProjectEye.Core.Service
 
         internal bool TryShowPracticeReminder()
         {
-            if (IsSystemUnavailable || reminderActive) return false;
+            if (IsSystemUnavailable || reminderActive)
+            {
+                PracticeState = ReminderPracticeState.Unavailable;
+                return false;
+            }
             if (practiceReminder != null) return true;
 
-            practiceReminder = new CompactTipWindow();
-            practiceReminder.Closed += (sender, args) => practiceReminder = null;
-            practiceReminder.PreparePractice();
-            practiceReminder.Show();
-            practiceReminder.Position();
+            var window = new CompactTipWindow();
+            window.PreparePractice();
+            window.Closed += (sender, args) =>
+            {
+                practiceReminder = null;
+                PracticeState = window.PracticeState == ReminderPracticeState.Open
+                    ? ReminderPracticeState.Interrupted : window.PracticeState;
+            };
+            practiceReminder = window;
+            PracticeState = ReminderPracticeState.Open;
+            window.Show();
+            window.Position();
             return true;
+        }
+
+        internal void ResetPracticeReminder()
+        {
+            if (practiceReminder == null) PracticeState = ReminderPracticeState.Ready;
         }
 
         internal void FinishReminder()

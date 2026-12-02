@@ -394,12 +394,20 @@
     <sys:String x:Key="Lang_TrayOutcome_TimedOut">已显示提醒 · 等待超时后进入离开状态</sys:String>
     <sys:String x:Key="Lang_QuickStart">快速上手</sys:String>
     <sys:String x:Key="Lang_QuickStartWelcome">点击通知打开设置，确认计时并试用右下角小窗提醒。</sys:String>
-    <sys:String x:Key="Lang_QuickStartTimer">确认提醒正在计时</sys:String>
-    <sys:String x:Key="Lang_QuickStartFindCompact">前往小窗提醒开关</sys:String>
-    <sys:String x:Key="Lang_QuickStartPractice">试用小窗提醒</sys:String>
-    <sys:String x:Key="Lang_QuickStartHint">试提醒会立即出现在右下角。你可以开始 3 秒休息，也可以跳过，正式计时和统计不受影响。</sys:String>
-    <sys:String x:Key="Lang_QuickStartBusy">请先处理正在显示的休息提醒，再试用小窗提醒。</sys:String>
+    <sys:String x:Key="Lang_QuickStartTimer">当前提醒状态</sys:String>
+    <sys:String x:Key="Lang_QuickStartPractice">试一次小窗提醒</sys:String>
+    <sys:String x:Key="Lang_QuickStartHint">试提醒将在主屏右下角打开。可休息 3 秒或跳过，正式计时和统计照常。</sys:String>
+    <sys:String x:Key="Lang_QuickStartPracticeBegin">开始 3 秒试休</sys:String>
+    <sys:String x:Key="Lang_QuickStartOpen">试提醒已在主屏右下角打开。请选择开始试休或跳过。</sys:String>
+    <sys:String x:Key="Lang_QuickStartCompleted">试用完成。</sys:String>
+    <sys:String x:Key="Lang_QuickStartSkipped">已跳过试用休息。</sys:String>
+    <sys:String x:Key="Lang_QuickStartInterrupted">试提醒已中断，可以再试一次。</sys:String>
+    <sys:String x:Key="Lang_QuickStartExpired">试提醒因未操作而关闭，可以再试一次。</sys:String>
+    <sys:String x:Key="Lang_QuickStartUnavailable">暂时无法开始试用。请在电脑解锁并处理完当前休息提醒后重试。</sys:String>
+    <sys:String x:Key="Lang_QuickStartMode">正式提醒方式</sys:String>
+    <sys:String x:Key="Lang_QuickStartFullScreen">全屏</sys:String>
+    <sys:String x:Key="Lang_QuickStartCompact">右下角小窗</sys:String>
+    <sys:String x:Key="Lang_QuickStartFinish">完成</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticePrompt">这是一次试提醒。请开始 3 秒休息，或选择跳过。</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticeRest">试用休息中。倒计时结束后，小窗会自动关闭。</sys:String>
-    <sys:String x:Key="Lang_QuickStartPracticeDone">试用完成。你的正式提醒仍按原设置运行。</sys:String>
 </ResourceDictionary>

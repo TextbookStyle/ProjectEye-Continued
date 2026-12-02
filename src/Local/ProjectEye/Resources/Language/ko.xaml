@@ -393,12 +393,20 @@
     <sys:String x:Key="Lang_TrayOutcome_TimedOut">알림 표시됨 · 대기 시간이 지나 자리 비움으로 전환</sys:String>
     <sys:String x:Key="Lang_QuickStart">빠른 시작</sys:String>
     <sys:String x:Key="Lang_QuickStartWelcome">알림을 클릭해 설정을 열고 타이머를 확인하거나 오른쪽 아래 작은 창 알림을 체험해 보세요.</sys:String>
-    <sys:String x:Key="Lang_QuickStartTimer">알림 타이머 확인</sys:String>
-    <sys:String x:Key="Lang_QuickStartFindCompact">작은 창 알림 스위치로 이동</sys:String>
-    <sys:String x:Key="Lang_QuickStartPractice">작은 창 알림 체험</sys:String>
-    <sys:String x:Key="Lang_QuickStartHint">오른쪽 아래에 체험 알림이 바로 표시됩니다. 3초 동안 쉬거나 건너뛸 수 있습니다. 기존 타이머와 통계에는 영향이 없습니다.</sys:String>
-    <sys:String x:Key="Lang_QuickStartBusy">현재 휴식 알림을 처리한 뒤 작은 창 알림을 체험해 보세요.</sys:String>
+    <sys:String x:Key="Lang_QuickStartTimer">현재 알림 상태</sys:String>
+    <sys:String x:Key="Lang_QuickStartPractice">작은 창 알림 체험하기</sys:String>
+    <sys:String x:Key="Lang_QuickStartHint">주 디스플레이의 오른쪽 아래에 체험 알림이 표시됩니다. 3초 동안 쉬거나 건너뛸 수 있습니다. 일반 타이머와 통계는 그대로 유지됩니다.</sys:String>
+    <sys:String x:Key="Lang_QuickStartPracticeBegin">3초 휴식 시작</sys:String>
+    <sys:String x:Key="Lang_QuickStartOpen">주 디스플레이의 오른쪽 아래에 체험 알림이 열렸습니다. 휴식을 시작하거나 건너뛰세요.</sys:String>
+    <sys:String x:Key="Lang_QuickStartCompleted">체험을 완료했습니다.</sys:String>
+    <sys:String x:Key="Lang_QuickStartSkipped">체험 휴식을 건너뛰었습니다.</sys:String>
+    <sys:String x:Key="Lang_QuickStartInterrupted">체험이 중단되었습니다. 다시 시도할 수 있습니다.</sys:String>
+    <sys:String x:Key="Lang_QuickStartExpired">응답이 없어 체험 알림이 닫혔습니다. 다시 시도할 수 있습니다.</sys:String>
+    <sys:String x:Key="Lang_QuickStartUnavailable">지금은 체험할 수 없습니다. PC 잠금을 해제하고 표시 중인 휴식 알림을 처리한 후 다시 시도하세요.</sys:String>
+    <sys:String x:Key="Lang_QuickStartMode">일반 알림 표시 방식</sys:String>
+    <sys:String x:Key="Lang_QuickStartFullScreen">전체 화면</sys:String>
+    <sys:String x:Key="Lang_QuickStartCompact">오른쪽 아래 작은 창</sys:String>
+    <sys:String x:Key="Lang_QuickStartFinish">완료</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticePrompt">체험 알림입니다. 3초 동안 쉬거나 건너뛰세요.</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticeRest">체험 휴식 중입니다. 시간이 끝나면 창이 자동으로 닫힙니다.</sys:String>
-    <sys:String x:Key="Lang_QuickStartPracticeDone">체험이 끝났습니다. 일반 알림은 설정대로 작동합니다.</sys:String>
 </ResourceDictionary>

@@ -33,14 +33,10 @@ namespace ProjectEye.Core
             int page = request.Value<int>("Page");
             if (page < 0 || page >= PageTitles.Length) throw new ArgumentException("Unknown settings page.");
             string operation = request.Value<string>("Operation");
-            if (page == 0 && operation == "quickStartStatus")
+            if (page == 0 && (operation == "quickStartStatus" || operation == "quickStartTrial"))
             {
-                return new { QuickStartStatus = m.QuickStartStatus };
-            }
-
-            if (page == 0 && operation == "quickStartTrial")
-            {
-                return new { Notice = m.TryPracticeReminder() ? null : Text("QuickStartBusy") };
+                if (operation == "quickStartTrial") m.TryPracticeReminder();
+                return new { QuickStartProgress = QuickStartProgress() };
             }
 
             if (operation == "preview" && page == 2)
@@ -83,6 +79,10 @@ namespace ProjectEye.Core
             {
                 if (!m.SavePendingChanges()) error = m.SaveError;
             }
+            else if (page == 0 && operation == "quickStartFinish")
+            {
+                if (!m.CompleteQuickStart()) error = m.SaveError;
+            }
             else if (operation != "load" && !(page == 2 && operation == "refreshLayout"))
             {
                 throw new ArgumentException("Unknown settings operation.");
@@ -111,11 +111,14 @@ namespace ProjectEye.Core
                 {
                     Title = Text("QuickStart"),
                     TimerTitle = Text("QuickStartTimer"),
-                    Status = m.QuickStartStatus,
-                    FindCompact = Text("QuickStartFindCompact"),
                     Practice = Text("QuickStartPractice"),
                     Hint = Text("QuickStartHint"),
-                    Expanded = m.IsFirstRun
+                    ModeTitle = Text("QuickStartMode"),
+                    FullScreen = Text("QuickStartFullScreen"),
+                    Compact = Text("QuickStartCompact"),
+                    Finish = Text("QuickStartFinish"),
+                    Expanded = m.ShouldExpandQuickStart,
+                    Progress = QuickStartProgress()
                 } : null,
                 Play = Text("SettingsPlaySound"),
                 SoundPlaybackFailed = Text("SettingsSoundPlaybackFailed"),
@@ -130,6 +133,13 @@ namespace ProjectEye.Core
                 ShortcutPrompt = Text("Pleasepressakey")
             };
         }
+
+        private object QuickStartProgress() => new
+        {
+            Status = m.QuickStartStatus,
+            State = m.QuickStartPractice.ToString(),
+            Feedback = m.QuickStartFeedback
+        };
 
         private IEnumerable<Field> Build(int page)
         {

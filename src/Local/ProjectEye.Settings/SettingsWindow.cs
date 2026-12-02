@@ -36,8 +36,10 @@ public sealed partial class SettingsWindow : Window
     private Action<string>? updateReminderText;
     private readonly Button retry;
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer quickStartTimer;
-    private TextBlock? quickStartStatus;
+    private Expander? quickStartGuide;
+    private Action<QuickStartProgress>? updateQuickStart;
     private bool? quickStartExpanded;
+    private bool quickStartFinishing;
     private bool refreshingQuickStart;
     private readonly Dictionary<string, FrameworkElement> fieldControls = new();
     private TextBlock? nextDay;
@@ -148,9 +150,10 @@ public sealed partial class SettingsWindow : Window
             shellRoot.UpdateLayout();
             VerifyRowCenter(element);
 
-            if (page == 0 && control is ToggleSwitch toggle)
+            if (page == 0)
             {
                 await VerifyQuickStart();
+                var toggle = (ToggleSwitch)FindFieldControl("resume")!;
                 bool value = !toggle.IsOn;
                 toggle.IsOn = value;
                 await connection.DrainAsync();
@@ -188,25 +191,48 @@ public sealed partial class SettingsWindow : Window
 
     private async Task VerifyQuickStart()
     {
-        if (FindVisual(pageBody, "QuickStartGuide") is not Expander { IsExpanded: true } ||
+        if (FindVisual(pageBody, "QuickStartGuide") is not Expander { IsExpanded: true } guide ||
             FindVisual(pageBody, "QuickStartCurrentStatus") is not TextBlock { Text.Length: > 0 } ||
-            FindVisual(pageBody, "QuickStartFindCompactButton") is not Button findCompact ||
-            FindVisual(pageBody, "QuickStartPracticeButton") is not Button practice ||
-            FindFieldControl("compact") is not ToggleSwitch cornerSwitch)
-            throw new InvalidOperationException("The first-run guide did not show the current status and both actions.");
+            FindVisual(pageBody, "QuickStartPracticeButton") is not Button { Visibility: Visibility.Visible } practice ||
+            FindVisual(pageBody, "QuickStartMode") is not ComboBox mode)
+            throw new InvalidOperationException("The first-run guide did not start with the current status and a practice button.");
 
-        ((IInvokeProvider)new ButtonAutomationPeer(findCompact)).Invoke();
-        await Task.Delay(250);
-        var position = cornerSwitch.TransformToVisual(scroll).TransformPoint(new Point());
-        if (position.Y < 0 || position.Y + cornerSwitch.ActualHeight > scroll.ActualHeight + 2)
-            throw new InvalidOperationException("The first-run guide did not reveal the corner reminder switch.");
-
-        scroll.ChangeView(null, 0, null, disableAnimation: true);
-        shellRoot.UpdateLayout();
+        bool compact = snapshot.Fields.Single(field => field.Id == "compact").IsOn;
+        if (mode.SelectedIndex != (compact ? 1 : 0))
+            throw new InvalidOperationException("The guide did not use the configured reminder style.");
         ((IInvokeProvider)new ButtonAutomationPeer(practice)).Invoke();
-        await Task.Delay(250);
+
+        var timeout = System.Diagnostics.Stopwatch.StartNew();
+        while (timeout.Elapsed < TimeSpan.FromSeconds(12) && practice.Visibility == Visibility.Visible)
+            await Task.Delay(50);
+        while (timeout.Elapsed < TimeSpan.FromSeconds(12) &&
+            (mode.Parent as FrameworkElement)?.Visibility != Visibility.Visible)
+            await Task.Delay(50);
+        if ((mode.Parent as FrameworkElement)?.Visibility != Visibility.Visible)
+            throw new InvalidOperationException("The practice outcome did not advance the guide to the reminder style.");
+
+        mode.SelectedIndex = compact ? 0 : 1;
         await connection.DrainAsync();
-        if (status.IsOpen) throw new InvalidOperationException("The practice reminder could not be launched from the first-run guide.");
+        if ((await connection.SendAsync("load", 0)).Fields.Single(field => field.Id == "compact").IsOn == compact)
+            throw new InvalidOperationException("Choosing the reminder style in the guide did not update the host.");
+        if (FindFieldControl("compact") is not ToggleSwitch cornerSwitch || cornerSwitch.IsOn == compact)
+            throw new InvalidOperationException("The normal corner reminder switch did not reflect the guide's selection.");
+
+        guide = (Expander)FindVisual(pageBody, "QuickStartGuide")!;
+        var finish = (Button)FindVisual(pageBody, "QuickStartFinishButton")!;
+        ((IInvokeProvider)new ButtonAutomationPeer(finish)).Invoke();
+        timeout.Restart();
+        while (guide.IsExpanded && timeout.Elapsed < TimeSpan.FromSeconds(3)) await Task.Delay(50);
+        if (guide.IsExpanded || (await connection.SendAsync("load", 0)).QuickStart is not { Expanded: false })
+            throw new InvalidOperationException("Completing the guide did not collapse it and save its completion.");
+        guide.IsExpanded = true;
+        await connection.DrainAsync();
+        if (FindVisual(pageBody, "QuickStartPracticeButton") is not Button { Visibility: Visibility.Visible })
+            throw new InvalidOperationException("The completed guide could not be reopened for another practice.");
+        guide.IsExpanded = false;
+
+        ((ToggleSwitch)FindFieldControl("compact")!).IsOn = compact;
+        await connection.DrainAsync();
     }
 
     private async Task VerifyTimeInputs()
@@ -588,7 +614,11 @@ public sealed partial class SettingsWindow : Window
             if (operation == "layoutStatus") return response;
             if (selectedPage != page) return null;
             if (operation == "preview") return response;
-            if (operation == "quickStartStatus") return response;
+            if (response.QuickStartProgress is { } progress)
+            {
+                updateQuickStart?.Invoke(progress);
+                return response;
+            }
 
             bool refreshPreview = false;
             if (response.Pages.Length != 0)
@@ -600,6 +630,13 @@ public sealed partial class SettingsWindow : Window
                     !snapshot.Pages.SequenceEqual(response.Pages) || snapshot.Dark != response.Dark ||
                     !snapshot.Fields.Select(LayoutKey).SequenceEqual(response.Fields.Select(LayoutKey));
                 var oldPages = snapshot.Pages;
+                bool finishingGuide = !response.CanRetry && response.QuickStart is { Expanded: false } &&
+                    quickStartFinishing;
+                if (finishingGuide)
+                {
+                    quickStartFinishing = false;
+                    quickStartExpanded = false;
+                }
                 snapshot = response;
                 if (!oldPages.SequenceEqual(snapshot.Pages)) UpdateNavigation();
                 shellRoot.RequestedTheme = snapshot.Dark ? ElementTheme.Dark : ElementTheme.Light;
@@ -607,6 +644,8 @@ public sealed partial class SettingsWindow : Window
                 else
                 {
                     UpdateDependentControls();
+                    if (snapshot.QuickStart is { } guide) updateQuickStart?.Invoke(guide.Progress);
+                    if (finishingGuide && quickStartGuide != null) quickStartGuide.IsExpanded = false;
                     if (layoutChanged && updateReminderText != null)
                         updateReminderText(snapshot.Fields.Single(item => item.Id == "reminderText").StringValue);
                 }
@@ -675,6 +714,10 @@ public sealed partial class SettingsWindow : Window
 
     private void UpdateDependentControls()
     {
+        if (FindFieldControl("compact") is ToggleSwitch corner)
+        {
+            corner.IsOn = snapshot.Fields.Single(field => field.Id == "compact").IsOn;
+        }
         if (FindFieldControl("wait") is NumberBox wait)
         {
             wait.IsEnabled = snapshot.Fields.Single(field => field.Id == "wait").Enabled;
@@ -690,7 +733,8 @@ public sealed partial class SettingsWindow : Window
     {
         rebuilding = true;
         quickStartTimer.Stop();
-        quickStartStatus = null;
+        quickStartGuide = null;
+        updateQuickStart = null;
         updateReminderText = null;
         previewImage = null;
         nextDay = null;
@@ -703,7 +747,10 @@ public sealed partial class SettingsWindow : Window
             FontWeight = Microsoft.UI.Text.FontWeights.SemiBold, Margin = new Thickness(0, 0, 0, 12)
         });
         if (snapshot.QuickStart is { } guide)
-            pageBody.Children.Add(MakeQuickStart(guide));
+        {
+            quickStartGuide = MakeQuickStart(guide);
+            pageBody.Children.Add(quickStartGuide);
+        }
         foreach (var group in snapshot.Fields.GroupBy(field => field.Group))
         {
             pageBody.Children.Add(new TextBlock
@@ -742,30 +789,73 @@ public sealed partial class SettingsWindow : Window
             Text = guide.TimerTitle, FontWeight = Microsoft.UI.Text.FontWeights.SemiBold,
             TextWrapping = TextWrapping.Wrap
         });
-        var timerStatus = new TextBlock { Name = "QuickStartCurrentStatus", Text = guide.Status, TextWrapping = TextWrapping.Wrap };
+        var timerStatus = new TextBlock { Name = "QuickStartCurrentStatus", TextWrapping = TextWrapping.Wrap };
         AutomationProperties.SetAutomationId(timerStatus, "quickStartStatus");
-        quickStartStatus = timerStatus;
         content.Children.Add(timerStatus);
 
-        var findCompact = new Button { Name = "QuickStartFindCompactButton", Content = guide.FindCompact };
-        AutomationProperties.SetAutomationId(findCompact, "quickStartFindCompact");
-        findCompact.Click += (_, _) =>
+        var feedback = new TextBlock { TextWrapping = TextWrapping.Wrap };
+        AutomationProperties.SetLiveSetting(feedback, AutomationLiveSetting.Polite);
+        content.Children.Add(feedback);
+        var hint = new TextBlock
         {
-            if (FindFieldControl("compact") is not Control control) return;
-            control.StartBringIntoView(new BringIntoViewOptions { AnimationDesired = false, VerticalAlignmentRatio = 0.5 });
-            control.Focus(FocusState.Programmatic);
-        };
-        content.Children.Add(findCompact);
-
-        var practice = new Button { Name = "QuickStartPracticeButton", Content = guide.Practice };
-        AutomationProperties.SetAutomationId(practice, "quickStartPractice");
-        practice.Click += async (_, _) => await Request("quickStartTrial", 0);
-        content.Children.Add(new TextBlock
-        {
-            Text = guide.Hint, Margin = new Thickness(0, 4, 0, 0),
+            Text = guide.Hint,
             Style = (Style)Application.Current.Resources["SettingsHintStyle"]
-        });
+        };
+        content.Children.Add(hint);
+        var accent = (Style)Application.Current.Resources["AccentButtonStyle"];
+        var practice = new Button { Name = "QuickStartPracticeButton", Content = guide.Practice, Style = accent };
+        AutomationProperties.SetAutomationId(practice, "quickStartPractice");
+        practice.Click += async (_, _) =>
+        {
+            practice.IsEnabled = false;
+            await Request("quickStartTrial", 0);
+            practice.IsEnabled = true;
+        };
         content.Children.Add(practice);
+
+        var confirmation = new StackPanel { Spacing = 8 };
+        var mode = new ComboBox { Name = "QuickStartMode", Header = guide.ModeTitle, MinWidth = 200 };
+        mode.Items.Add(guide.FullScreen);
+        mode.Items.Add(guide.Compact);
+        AutomationProperties.SetAutomationId(mode, "quickStartMode");
+        mode.SelectionChanged += async (_, _) =>
+        {
+            var field = snapshot.Fields.Single(item => item.Id == "compact");
+            if (mode.SelectedIndex < 0 || field.IsOn == (mode.SelectedIndex == 1)) return;
+            mode.IsEnabled = false;
+            await Request("set", 0, field, mode.SelectedIndex == 1);
+            mode.IsEnabled = true;
+        };
+        confirmation.Children.Add(mode);
+        var finish = new Button { Name = "QuickStartFinishButton", Content = guide.Finish, Style = accent };
+        AutomationProperties.SetAutomationId(finish, "quickStartFinish");
+        finish.Click += async (_, _) =>
+        {
+            quickStartFinishing = true;
+            finish.IsEnabled = false;
+            await Request("quickStartFinish", 0);
+            finish.IsEnabled = true;
+        };
+        confirmation.Children.Add(finish);
+        content.Children.Add(confirmation);
+
+        void Update(QuickStartProgress progress)
+        {
+            timerStatus.Text = progress.Status;
+            if (feedback.Text != (progress.Feedback ?? ""))
+            {
+                feedback.Text = progress.Feedback ?? "";
+                FrameworkElementAutomationPeer.FromElement(feedback)?.RaiseAutomationEvent(AutomationEvents.LiveRegionChanged);
+            }
+            feedback.Visibility = progress.Feedback == null ? Visibility.Collapsed : Visibility.Visible;
+            bool canFinish = progress.State is "Completed" or "Skipped";
+            practice.Visibility = hint.Visibility = progress.State == "Open" || canFinish
+                ? Visibility.Collapsed : Visibility.Visible;
+            confirmation.Visibility = canFinish ? Visibility.Visible : Visibility.Collapsed;
+            mode.SelectedIndex = snapshot.Fields.Single(item => item.Id == "compact").IsOn ? 1 : 0;
+        }
+        updateQuickStart = Update;
+        Update(guide.Progress);
 
         var expander = new Expander
         {
@@ -790,12 +880,11 @@ public sealed partial class SettingsWindow : Window
 
     private async Task RefreshQuickStartStatus()
     {
-        if (selectedPage != 0 || refreshingQuickStart || quickStartStatus is not { } label) return;
+        if (selectedPage != 0 || refreshingQuickStart || quickStartGuide is not { IsExpanded: true }) return;
         refreshingQuickStart = true;
         try
         {
-            var response = await Request("quickStartStatus", 0);
-            if (response?.QuickStartStatus is { } statusText) label.Text = statusText;
+            await Request("quickStartStatus", 0);
         }
         finally
         {
@@ -940,7 +1029,11 @@ public sealed partial class SettingsWindow : Window
         {
             case "toggle":
                 var toggle = new ToggleSwitch { IsOn = field.IsOn, OnContent = "", OffContent = "", MinWidth = 0 };
-                toggle.Toggled += async (_, _) => await Set(toggle.IsOn);
+                toggle.Toggled += async (_, _) =>
+                {
+                    if (field.Id != "compact" || snapshot.Fields.Single(item => item.Id == "compact").IsOn != toggle.IsOn)
+                        await Set(toggle.IsOn);
+                };
                 return toggle;
             case "number":
                 return NumberControl(field, Set);

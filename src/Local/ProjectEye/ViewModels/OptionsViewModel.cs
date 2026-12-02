@@ -1,6 +1,7 @@
 ﻿using ProjectEye.Core;
 using ProjectEye.Core.Service;
 using ProjectEye.Models;
+using ProjectEye.Views;
 using System;
 using System.Diagnostics;
 using System.IO;
@@ -197,9 +198,24 @@ namespace ProjectEye.ViewModels
             openWindowCommand = new Command(new Action<object>(openWindowCommand_action));
         }
 
-        public bool IsFirstRun => config.IsFirstRun;
-        public string QuickStartStatus => trayService.GetCurrentReminderText();
+        public bool ShouldExpandQuickStart => !config.PreviousOptions.General.QuickStartCompleted;
+        internal string QuickStartStatus => trayService.GetCurrentReminderText();
+        internal ReminderPracticeState QuickStartPractice => mainService.PracticeState;
+        internal string QuickStartFeedback => QuickStartPractice == ReminderPracticeState.Ready
+            ? null : (string)Application.Current.Resources["Lang_QuickStart" + QuickStartPractice];
         internal bool TryPracticeReminder() => mainService.TryShowPracticeReminder();
+
+        internal bool CompleteQuickStart()
+        {
+            if (ShouldExpandQuickStart)
+            {
+                Model.Data.General.QuickStartCompleted = true;
+                QueueSettingsChange();
+            }
+            if (!SavePendingChanges()) return false;
+            mainService.ResetPracticeReminder();
+            return true;
+        }
 
         /// <summary>
         /// 打开窗口命令
@@ -411,6 +427,8 @@ namespace ProjectEye.ViewModels
             }
             settingsDirty = false;
 
+            if (!previous.General.QuickStartCompleted && current.General.QuickStartCompleted)
+                mainService.ResetPracticeReminder();
             if (previous.General.WarnTime != current.General.WarnTime) mainService.SetWarnTime(current.General.WarnTime);
             theme.SetTheme(current.Style.Theme.ThemeName);
             if (previous.Style.DataWindowWorkTimeImagePath != current.Style.DataWindowWorkTimeImagePath ||

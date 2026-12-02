@@ -75,7 +75,7 @@ internal static class SettingsSmoke
             Check(child != null, "the tray launches the packaged WinUI settings process");
             var completion = (Task<int>)host.GetType().GetProperty("SmokeCompletion", InstancePrivate).GetValue(host);
             var practice = await WaitForPracticeReminder(completion);
-            Check(practice != null, "the WinUI first-run guide finds the corner switch and launches the real practice window");
+            Check(practice != null, "the WinUI first-run guide directly launches the real practice window");
             var practiceClosed = new TaskCompletionSource<TimeSpan>();
             practice.Closed += (sender, args) => practiceClosed.TrySetResult(onboardingTime.Elapsed);
             ((Project1UIButton)practice.FindName("RestButton")).Command.Execute(null);
@@ -87,6 +87,8 @@ internal static class SettingsSmoke
             bool finished = await Task.WhenAny(completion, Task.Delay(18000)) == completion;
             Check(finished && await completion == 0,
                 "WinUI opens all six pages and saves changes through the running host");
+            Check(Stored(config, "General", "QuickStartCompleted") == "true",
+                "WinUI saves guide completion in the original configuration");
             Check(Stored(config, "Behavior", "ResumeTimerAfterUnlock") == "true",
                 "the WinUI switch writes through to the original config.xml");
             var configuration = Service<ConfigService>();
@@ -118,11 +120,10 @@ internal static class SettingsSmoke
         var main = Service<MainService>();
         var tray = Service<TrayService>();
         var configPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Data", "config.xml");
-        var firstRun = typeof(ConfigService).GetProperty("IsFirstRun", InstancePrivate);
         var returning = new ConfigService(Service<SystemResourcesService>());
         returning.Init();
-        Check((bool)firstRun.GetValue(config) && !(bool)firstRun.GetValue(returning),
-            "the welcome guide expands for a fresh configuration and not for an existing install");
+        Check(returning.options.General.QuickStartCompleted,
+            "the guide completion is preserved when reloading the config");
 
         main.Start();
         string state = (string)TrayCall(tray, "GetCurrentReminderText");
@@ -148,7 +149,7 @@ internal static class SettingsSmoke
             "the practice window starts a three-second break through the normal compact surface");
         await Task.Delay(3400);
         Check(((TextBlock)practice.FindName("ReminderMessage")).Text ==
-            (string)Application.Current.Resources["Lang_QuickStartPracticeDone"],
+            (string)Application.Current.Resources["Lang_QuickStartCompleted"],
             "the practice break completes with explicit feedback");
         await Task.Delay(2200);
         Check(!practice.IsVisible && elapsed.Elapsed < TimeSpan.FromMinutes(2),
@@ -162,12 +163,17 @@ internal static class SettingsSmoke
         practice = Application.Current.Windows.OfType<CompactTipWindow>().Single(window => window.IsVisible);
         ((Project1UIButton)practice.FindName("SkipButton")).Command.Execute(null);
         Check(((TextBlock)practice.FindName("ReminderMessage")).Text ==
-            (string)Application.Current.Resources["Lang_QuickStartPracticeDone"] &&
+            (string)Application.Current.Resources["Lang_QuickStartSkipped"] &&
             ReminderOutcomeOf(main) == outcome && data.SkipCount == skips,
             "skipping the practice completes it without recording a real skip");
+        await Task.Delay(2300);
+        var practiceState = typeof(MainService).GetProperty("PracticeState", InstancePrivate);
+        Check(practiceState.GetValue(main).ToString() == "Skipped", "the guide receives the skipped practice outcome");
+        Check((bool)show.Invoke(main, null), "the practice can be reopened after skipping");
+        practice = Application.Current.Windows.OfType<CompactTipWindow>().Single(window => window.IsVisible);
         SessionChange(main, SessionSwitchReason.SessionLock);
-        Check(!practice.IsVisible && !(bool)show.Invoke(main, null),
-            "locking closes a practice reminder and prevents it from reopening");
+        Check(!practice.IsVisible && practiceState.GetValue(main).ToString() == "Interrupted" &&
+            !(bool)show.Invoke(main, null), "locking interrupts the active practice and prevents it from reopening");
         SessionChange(main, SessionSwitchReason.SessionUnlock);
     }
 

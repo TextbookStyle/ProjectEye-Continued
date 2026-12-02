@@ -6,6 +6,7 @@ using System;
 using System.IO;
 using System.ComponentModel;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
@@ -18,6 +19,7 @@ namespace ProjectEye.Views
     public partial class OptionsWindow : Project1UIWindow
     {
         private readonly DispatcherTimer quickStartTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        private bool quickStartFinishing;
 
         public OptionsWindow()
         {
@@ -32,25 +34,48 @@ namespace ProjectEye.Views
 
         private void RefreshQuickStart()
         {
-            if (QuickStartGuide?.IsVisible == true && QuickStartGuide.IsExpanded && QuickStartState != null &&
+            if (QuickStartGuide?.IsVisible == true && QuickStartGuide.IsExpanded && QuickStartMode != null &&
                 DataContext is OptionsViewModel model)
             {
+                if (quickStartFinishing && !model.HasSaveError)
+                {
+                    quickStartFinishing = false;
+                    QuickStartGuide.IsExpanded = false;
+                    return;
+                }
                 QuickStartState.Text = model.QuickStartStatus;
+                var state = model.QuickStartPractice;
+                var feedback = model.QuickStartFeedback;
+                QuickStartFeedback.Text = feedback;
+                QuickStartFeedback.Visibility = feedback == null ? Visibility.Collapsed : Visibility.Visible;
+                bool canFinish = state == ReminderPracticeState.Completed || state == ReminderPracticeState.Skipped;
+                QuickStartPractice.Visibility = QuickStartHint.Visibility = state == ReminderPracticeState.Open || canFinish
+                    ? Visibility.Collapsed : Visibility.Visible;
+                QuickStartConfirmation.Visibility = canFinish ? Visibility.Visible : Visibility.Collapsed;
+                QuickStartMode.SelectedIndex = model.Model.UseCompactReminder ? 1 : 0;
                 quickStartTimer.Start();
             }
             else quickStartTimer.Stop();
         }
 
-        private void QuickStartFindCompact_Click(object sender, RoutedEventArgs e)
-        {
-            CompactReminderToggle.BringIntoView();
-            CompactReminderToggle.Focus();
-        }
-
         private void QuickStartPractice_Click(object sender, RoutedEventArgs e)
         {
-            if (DataContext is OptionsViewModel model && !model.TryPracticeReminder())
-                MessageBox.Show(this, (string)FindResource("Lang_QuickStartBusy"), "Project Eye");
+            if (DataContext is OptionsViewModel model) model.TryPracticeReminder();
+            RefreshQuickStart();
+        }
+
+        private void QuickStartMode_Changed(object sender, SelectionChangedEventArgs e)
+        {
+            if (DataContext is OptionsViewModel model && QuickStartMode.SelectedIndex >= 0 &&
+                model.Model.UseCompactReminder != (QuickStartMode.SelectedIndex == 1))
+                model.Model.UseCompactReminder = QuickStartMode.SelectedIndex == 1;
+        }
+
+        private void QuickStartFinish_Click(object sender, RoutedEventArgs e)
+        {
+            if (!(DataContext is OptionsViewModel model)) return;
+            quickStartFinishing = !model.CompleteQuickStart();
+            if (!quickStartFinishing) QuickStartGuide.IsExpanded = false;
         }
 
         private void ChooseSound_Click(object sender, RoutedEventArgs e)

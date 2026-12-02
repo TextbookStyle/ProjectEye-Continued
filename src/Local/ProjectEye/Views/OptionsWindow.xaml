@@ -502,16 +502,25 @@
                 <StackPanel Margin="24,20,24,8" MaxWidth="920">
                     <TextBlock Style="{StaticResource PageTitle}" Text="{DynamicResource Lang_SettingsBreaks}"/>
                     <Expander x:Name="QuickStartGuide" Header="{DynamicResource Lang_QuickStart}"
-                              IsExpanded="{Binding IsFirstRun, Mode=OneTime}" IsVisibleChanged="QuickStartVisibility_Changed"
+                              IsExpanded="{Binding ShouldExpandQuickStart, Mode=OneTime}" IsVisibleChanged="QuickStartVisibility_Changed"
                               Expanded="QuickStartExpansion_Changed" Collapsed="QuickStartExpansion_Changed">
                         <StackPanel Margin="8" HorizontalAlignment="Left">
                             <TextBlock FontWeight="SemiBold" Text="{DynamicResource Lang_QuickStartTimer}"/>
-                            <TextBlock x:Name="QuickStartState" TextWrapping="Wrap" Text="{Binding QuickStartStatus, Mode=OneTime}"/>
-                            <Button Margin="0,8,0,8" HorizontalAlignment="Left" Click="QuickStartFindCompact_Click"
-                                    Content="{DynamicResource Lang_QuickStartFindCompact}"/>
-                            <TextBlock TextWrapping="Wrap" Text="{DynamicResource Lang_QuickStartHint}"/>
-                            <Button Margin="0,8,0,0" HorizontalAlignment="Left" Click="QuickStartPractice_Click"
+                            <TextBlock x:Name="QuickStartState" TextWrapping="Wrap"/>
+                            <TextBlock x:Name="QuickStartFeedback" Margin="0,8,0,0" TextWrapping="Wrap" Visibility="Collapsed"/>
+                            <TextBlock x:Name="QuickStartHint" Margin="0,8,0,0" TextWrapping="Wrap" Text="{DynamicResource Lang_QuickStartHint}"/>
+                            <Button x:Name="QuickStartPractice" Margin="0,8,0,0" HorizontalAlignment="Left" Click="QuickStartPractice_Click"
                                     Content="{DynamicResource Lang_QuickStartPractice}"/>
+                            <StackPanel x:Name="QuickStartConfirmation" Margin="0,8,0,0" Visibility="Collapsed">
+                                <TextBlock FontWeight="SemiBold" Text="{DynamicResource Lang_QuickStartMode}" TextWrapping="Wrap"/>
+                                <ComboBox x:Name="QuickStartMode" Margin="0,4,0,0" HorizontalAlignment="Left" MinWidth="200"
+                                          AutomationProperties.Name="{DynamicResource Lang_QuickStartMode}" SelectionChanged="QuickStartMode_Changed">
+                                    <ComboBoxItem Content="{DynamicResource Lang_QuickStartFullScreen}"/>
+                                    <ComboBoxItem Content="{DynamicResource Lang_QuickStartCompact}"/>
+                                </ComboBox>
+                                <Button Margin="0,8,0,0" HorizontalAlignment="Left" Click="QuickStartFinish_Click"
+                                        Content="{DynamicResource Lang_QuickStartFinish}"/>
+                            </StackPanel>
                         </StackPanel>
                     </Expander>
                     <TextBlock Style="{StaticResource SectionTitle}" Text="{DynamicResource Lang_SettingsTiming}"/>
@@ -610,7 +619,7 @@
                     <Border Style="{StaticResource Card}">
                         <StackPanel>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsCompactReminder}" Tag="{DynamicResource Lang_SettingsCompactReminderHint}">
-                                <CheckBox x:Name="CompactReminderToggle" Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_SettingsCompactReminder}"
+                                <CheckBox Style="{StaticResource SettingsToggle}" AutomationProperties.Name="{DynamicResource Lang_SettingsCompactReminder}"
                                           IsChecked="{Binding Model.UseCompactReminder, Mode=TwoWay, NotifyOnSourceUpdated=True}"/>
                             </HeaderedContentControl>
                             <HeaderedContentControl Style="{StaticResource SettingsRow}" Header="{DynamicResource Lang_SettingsAskBeforeBreak}" Tag="{DynamicResource Lang_SettingsAskHint}">

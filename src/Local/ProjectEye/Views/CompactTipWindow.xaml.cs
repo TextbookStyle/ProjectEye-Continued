@@ -7,9 +7,15 @@ using System.Windows.Threading;
 
 namespace ProjectEye.Views
 {
+    internal enum ReminderPracticeState
+    {
+        Ready, Open, Completed, Skipped, Interrupted, Expired, Unavailable
+    }
+
     public partial class CompactTipWindow : Window
     {
         private bool positionPending;
+        internal ReminderPracticeState PracticeState { get; private set; }
 
         public CompactTipWindow()
         {
@@ -19,33 +25,42 @@ namespace ProjectEye.Views
 
         internal void PreparePractice()
         {
+            PracticeState = ReminderPracticeState.Open;
+            ShowActivated = true;
+            Loaded += (sender, args) => RestButton.Focus();
             SetResourceReference(TitleProperty, "Lang_QuickStartPractice");
             ReminderTitle.SetResourceReference(TextBlock.TextProperty, "Lang_QuickStartPractice");
             ReminderMessage.SetResourceReference(TextBlock.TextProperty, "Lang_QuickStartPracticePrompt");
+            RestButton.SetResourceReference(ContentControl.ContentProperty, "Lang_QuickStartPracticeBegin");
             WaitingLabel.Visibility = Visibility.Collapsed;
             CountdownLabel.Visibility = Visibility.Collapsed;
             ChoiceButtons.Visibility = Visibility.Visible;
 
             int remaining = 0;
             var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(45) };
-            Action complete = () =>
+            Action<ReminderPracticeState> complete = result =>
             {
+                PracticeState = result;
                 timer.Stop();
                 ChoiceButtons.Visibility = Visibility.Collapsed;
                 CountdownLabel.Visibility = Visibility.Collapsed;
-                ReminderMessage.SetResourceReference(TextBlock.TextProperty, "Lang_QuickStartPracticeDone");
+                ReminderMessage.SetResourceReference(TextBlock.TextProperty, "Lang_QuickStart" + result);
                 timer.Interval = TimeSpan.FromSeconds(2);
                 timer.Start();
             };
 
             timer.Tick += (sender, args) =>
             {
-                if (remaining == 0) Close();
-                else if (--remaining == 0) complete();
+                if (remaining == 0)
+                {
+                    if (PracticeState == ReminderPracticeState.Open) PracticeState = ReminderPracticeState.Expired;
+                    Close();
+                }
+                else if (--remaining == 0) complete(ReminderPracticeState.Completed);
                 else CountdownNumber.Text = remaining.ToString();
             };
             Closed += (sender, args) => timer.Stop();
-            SkipButton.Command = new Command(_ => complete());
+            SkipButton.Command = new Command(_ => complete(ReminderPracticeState.Skipped));
             RestButton.Command = new Command(_ =>
             {
                 timer.Stop();

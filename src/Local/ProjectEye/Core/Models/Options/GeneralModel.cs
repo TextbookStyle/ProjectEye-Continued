@@ -8,6 +8,8 @@ namespace ProjectEye.Core.Models.Options
     [XmlRootAttribute("General")]
     public class GeneralModel
     {
+        public bool QuickStartCompleted { get; set; }
+
         /// <summary>
         /// 开机启动
         /// </summary>
