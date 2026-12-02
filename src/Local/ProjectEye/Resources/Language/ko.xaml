@@ -418,4 +418,16 @@
     <sys:String x:Key="Lang_QuickStartCompact">오른쪽 아래 작은 창</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticePrompt">체험 알림입니다. 3초 동안 쉬거나 건너뛰세요.</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticeRest">체험 휴식 중입니다. 시간이 끝나면 창이 자동으로 닫힙니다.</sys:String>
+    <sys:String x:Key="Lang_StatsWeek">주간 보기</sys:String>
+    <sys:String x:Key="Lang_StatsMonth">월간 보기</sys:String>
+    <sys:String x:Key="Lang_StatsPrevious">이전 기간</sys:String>
+    <sys:String x:Key="Lang_StatsNext">다음 기간</sys:String>
+    <sys:String x:Key="Lang_StatsCurrent">현재 기간</sys:String>
+    <sys:String x:Key="Lang_StatsLongest">최장 연속 화면 사용 시간</sys:String>
+    <sys:String x:Key="Lang_StatsAverage">휴식 전 평균 사용 시간</sys:String>
+    <sys:String x:Key="Lang_StatsTimingHint">앱의 타이머로 추정한 값입니다. 최장 시간은 날짜별로 계산하고, 평균은 완료한 휴식 직전의 연속 사용 시간으로 계산합니다. 두 항목은 이 버전부터 기록됩니다.</sys:String>
+    <sys:String x:Key="Lang_StatsBreakInsight">이 기간에 {0}번의 휴식을 마쳤습니다. 잠깐씩 화면에서 눈을 떼는 시간을 만들어 보세요.</sys:String>
+    <sys:String x:Key="Lang_StatsRestSuggestion">다음 휴식에는 잠시 화면에서 눈을 떼고 먼 곳을 바라보세요.</sys:String>
+    <sys:String x:Key="Lang_StatsRecordingOff">기록이 꺼져 있습니다. 이전 기록은 볼 수 있으며 ‘일반’에서 기록을 다시 켤 수 있습니다.</sys:String>
+    <sys:String x:Key="Lang_StatsHighest">일일 최댓값</sys:String>
 </ResourceDictionary>

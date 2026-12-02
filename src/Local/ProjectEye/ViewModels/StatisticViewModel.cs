@@ -4,6 +4,7 @@ using Project1.UI.Cores;
 using ProjectEye.Core;
 using ProjectEye.Core.Service;
 using ProjectEye.Models;
+using ProjectEye.Views;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -61,13 +62,13 @@ namespace ProjectEye.ViewModels
             Data.PropertyChanged += Data_PropertyChanged;
 
             MigrateCheck();
-            RefreshLanguage();
+            RefreshData();
             LoadImages();
         }
 
 
 
-        internal void RefreshLanguage()
+        internal void RefreshData()
         {
             HandleMonthData();
             HandleWeekData();
@@ -145,7 +146,10 @@ namespace ProjectEye.ViewModels
             Data.LastMonthTomato = lastTomatoData.Count > 0 ? lastTomatoData.Sum(m => m.TomatoCount) : 0;
 
             //计算本月的数据
-            var monthData = statistic.GetData(Data.Year, Data.Month);
+            var monthStart = new DateTime(Data.Year, Data.Month, 1);
+            var monthData = statistic.ReadDashboard(monthStart, monthStart.AddMonths(1));
+            Data.MonthTiming = FormatEyeTiming(monthData);
+            Data.OnPropertyChanged(nameof(Data.MonthTiming));
             Data.MonthWork = NumberFromat(monthData.Count > 0 ? monthData.Sum(m => m.WorkingTime) : 0);
             Data.MonthRest = NumberFromat(monthData.Count > 0 ? monthData.Sum(m => m.ResetTime) : 0);
             Data.MonthSkip = monthData.Count > 0 ? monthData.Sum(m => m.SkipCount) : 0;
@@ -252,7 +256,9 @@ namespace ProjectEye.ViewModels
                 weekStartDate = DateTime.Now.Date.AddDays(-weekNum);
                 weekEndDate = weekStartDate.Date.AddDays(6);
             }
-            var WeekData = statistic.GetData(weekStartDate, weekEndDate);
+            var WeekData = statistic.ReadDashboard(weekStartDate, weekEndDate.AddDays(1));
+            Data.WeekTiming = FormatEyeTiming(WeekData);
+            Data.OnPropertyChanged(nameof(Data.WeekTiming));
             Data.WeekWork = NumberFromat(WeekData.Count > 0 ? WeekData.Sum(m => m.WorkingTime) : 0);
             Data.WeekRest = NumberFromat(WeekData.Count > 0 ? WeekData.Sum(m => m.ResetTime) : 0);
             Data.WeekSkip = WeekData.Count > 0 ? WeekData.Sum(m => m.SkipCount) : 0;
@@ -316,6 +322,16 @@ namespace ProjectEye.ViewModels
             Data.WeekSkipData = WeekSkipData;
             Data.WeekWorkData = WeekWorkData;
             Data.TomatoWeekData = tomatoData;
+        }
+
+        private static string FormatEyeTiming(List<Core.Models.Statistic.StatisticModel> rows)
+        {
+            var longest = rows.Select(row => row.LongestSessionSeconds).DefaultIfEmpty().Max();
+            long count = rows.Sum(row => (long)row.CompletedIntervals);
+            double average = count > 0 ? (double)rows.Sum(row => (long)row.CompletedIntervalSeconds) / count : 0;
+            string Format(double seconds) => seconds > 0 ? StatisticsDurationConverter.FormatDuration(seconds / 60, "minutes") : "—";
+            return SettingsWindowSession.Text("StatsLongest") + " " + Format(longest) + "  ·  " +
+                SettingsWindowSession.Text("StatsAverage") + " " + Format(average);
         }
 
         private void OnGenerateMonthlyDataImgCommand(object obj)

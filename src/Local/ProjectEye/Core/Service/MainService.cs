@@ -41,6 +41,7 @@ namespace ProjectEye.Core.Service
         private int waitingSeconds;
         private bool reminderActive;
         private bool restInProgress;
+        private bool tomatoRestInProgress;
         private CompactTipWindow practiceReminder;
         internal ReminderPracticeState PracticeState { get; private set; }
         private bool sessionLocked;
@@ -243,15 +244,28 @@ namespace ProjectEye.Core.Service
                 System.Windows.Markup.XmlLanguage.GetLanguage(culture);
             systemResources.Init();
             OnLoadedLanguage?.Invoke(this, 0);
-            foreach (var window in WindowManager.GetWindows("StatisticWindow") ?? Enumerable.Empty<Window>())
-            {
-                (window.DataContext as StatisticViewModel)?.RefreshLanguage();
-            }
         }
 
         private void Config_Changed(object sender, EventArgs e)
         {
             var oldOptions = sender as OptionsModel;
+            if (oldOptions.General.Data != config.options.General.Data)
+            {
+                if (config.options.General.Data)
+                {
+                    if (IsSystemUnavailable)
+                        resumeStatistics = resumeLeaveDetection;
+                    else if (leave_timer.IsEnabled)
+                        StartStatistics();
+                }
+                else
+                {
+                    statistic.EndEyeSession();
+                    statistic.Save();
+                    useeye_timer.Stop();
+                    resumeStatistics = false;
+                }
+            }
             if (!ReferenceEquals(workSchedule, config.options.Behavior.WorkSchedule))
             {
                 workSchedule = config.options.Behavior.WorkSchedule;
@@ -500,6 +514,7 @@ namespace ProjectEye.Core.Service
             {
                 //更新用眼时长
                 statistic.StatisticUseEyeData();
+                statistic.CheckpointEyeSession();
                 //数据持久化
                 statistic.Save();
             }
@@ -607,7 +622,7 @@ namespace ProjectEye.Core.Service
                 workTimerStopwatch.Reset();
                 return false;
             }
-            DoStop();
+            DoStop(stopTracking: false);
             DoStart();
             return true;
         }
@@ -657,10 +672,12 @@ namespace ProjectEye.Core.Service
                 statistic.ResetStatisticTime();
                 useeye_timer.Start();
             }
+            if (useeye_timer.IsEnabled && !restInProgress && !tomatoRestInProgress) statistic.BeginEyeSession();
         }
 
         private void DoStop(bool stopTracking = true)
         {
+            if (stopTracking || restInProgress) statistic.EndEyeSession();
             StatisticData();
             work_timer.Stop();
             workTimerStopwatch.Stop();
@@ -683,7 +700,26 @@ namespace ProjectEye.Core.Service
         {
             if (!CanHandleReminder()) return false;
             restInProgress = true;
+            statistic.EndEyeSession(beginningRest: true);
+            statistic.Save();
             return true;
+        }
+
+        internal void BeginTomatoRest()
+        {
+            tomatoRestInProgress = true;
+            statistic.EndEyeSession(beginningRest: true);
+            statistic.Save();
+        }
+
+        internal void EndTomatoRest(bool completed)
+        {
+            if (!tomatoRestInProgress) return;
+            tomatoRestInProgress = false;
+            if (completed) statistic.CompleteEyeRest();
+            else statistic.EndEyeSession();
+            if (useeye_timer.IsEnabled && !IsSystemUnavailable) StartStatistics();
+            statistic.Save();
         }
 
         internal bool TryShowPracticeReminder()
@@ -715,20 +751,28 @@ namespace ProjectEye.Core.Service
             if (practiceReminder == null) PracticeState = ReminderPracticeState.Ready;
         }
 
-        internal void FinishReminder()
+        internal void FinishReminder(bool completedRest = false)
         {
             if (!reminderActive) return;
+            if (completedRest) statistic.CompleteEyeRest();
             DismissReminder(false);
+            if (useeye_timer.IsEnabled) StartStatistics();
             ReStart();
         }
 
         private void DismissReminder(bool immediately)
         {
             if (!reminderActive) return;
+            bool wasResting = restInProgress;
             reminderActive = false;
             restInProgress = false;
             StopBusyListener();
             HideReminder?.Invoke(immediately);
+            if (immediately && wasResting && useeye_timer.IsEnabled && !IsSystemUnavailable)
+            {
+                statistic.EndEyeSession();
+                StartStatistics();
+            }
         }
 
         private void timer_Tick(object sender, EventArgs e)

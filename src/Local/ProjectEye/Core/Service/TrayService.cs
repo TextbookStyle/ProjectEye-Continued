@@ -37,7 +37,6 @@ namespace ProjectEye.Core.Service
         private MenuItem lastReminderStatus;
         private readonly DispatcherTimer reminderStatusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         private MenuItem menuItem_NoReset;
-        private MenuItem menuItem_Statistic;
         private MenuItem menuItem_Options;
         private MenuItem menuItem_Quit;
 
@@ -264,19 +263,9 @@ namespace ProjectEye.Core.Service
         {
             OnNoResetAction(sender, 1);
         }
-        private void menuItem_Statistic_Click(object sender, EventArgs e)
-        {
-            var window = WindowManager.GetWindows("StatisticWindow")?.FirstOrDefault()
-                ?? WindowManager.CreateWindowInScreen("StatisticWindow");
-            if (window.WindowState == WindowState.Minimized) window.WindowState = WindowState.Normal;
-            window.Show();
-            window.Activate();
-        }
-
         private void config_Changed(object sender, EventArgs e)
         {
             menuItem_NoReset.IsChecked = config.options.General.Noreset;
-            menuItem_Statistic.Visibility = config.options.General.Data ? Visibility.Visible : Visibility.Collapsed;
 
 
             var oldOptions = sender as OptionsModel;
@@ -386,8 +375,6 @@ namespace ProjectEye.Core.Service
                 Style = (Style)trayMenuStyles["TrayPreviousStatusItem"], IsEnabled = false
             };
             var diagnosticItem = CreateTrayItem("Lang_TrayCopyDiagnostic", CopyReminderDiagnostic, "\uE8C8");
-            menuItem_Statistic = CreateTrayItem("Lang_Statistics", menuItem_Statistic_Click, "\uE9D9");
-            menuItem_Statistic.Visibility = config.options.General.Data ? Visibility.Visible : Visibility.Collapsed;
             menuItem_Options = CreateTrayItem("Lang_Settings", menuItem_Options_Click, "\uE713");
             menuItem_NoReset = CreateTrayItem("Lang_Suspendnow", null, "\uE823");
             menuItem_NoReset.Visibility = config.options.General.IsTomatoMode ? Visibility.Collapsed : Visibility.Visible;
@@ -413,7 +400,6 @@ namespace ProjectEye.Core.Service
             contextMenu.Items.Add(lastReminderStatus);
             contextMenu.Items.Add(diagnosticItem);
             contextMenu.Items.Add(new Separator { Style = (Style)trayMenuStyles["TrayMenuDivider"] });
-            contextMenu.Items.Add(menuItem_Statistic);
             contextMenu.Items.Add(menuItem_Options);
             contextMenu.Items.Add(menuItem_NoReset);
             contextMenu.Items.Add(new Separator { Style = (Style)trayMenuStyles["TrayMenuDivider"] });

@@ -25,7 +25,8 @@ namespace ProjectEye.Settings;
 
 public sealed partial class SettingsWindow : Window
 {
-    private static readonly string[] Icons = ["\uE823", "\uE916", "\uE790", "\uE765", "\uE713", "\uE946"];
+    private const int StatisticsPage = 5;
+    private static readonly string[] Icons = ["\uE823", "\uE916", "\uE790", "\uE765", "\uE713", "\uE9D9", "\uE946"];
     private readonly SettingsConnection connection;
     private readonly bool smokeTest;
     private readonly Dictionary<TextBox, Func<Task>> editorCommits = new();
@@ -141,7 +142,7 @@ public sealed partial class SettingsWindow : Window
     private async Task VerifySettingsWindow()
     {
         await VerifyShellBackgrounds();
-        string[] controls = ["resume", "interactive", "animation", "startShortcut", "language", "version"];
+        string[] controls = ["resume", "interactive", "animation", "startShortcut", "language", "", "version"];
         for (int page = 0; page < controls.Length; page++)
         {
             selectedPage = page;
@@ -149,6 +150,11 @@ public sealed partial class SettingsWindow : Window
             if (await Request("load", page) is not { Error: null })
                 throw new InvalidOperationException($"Could not load WinUI settings page {page}.");
 
+            if (page == StatisticsPage)
+            {
+                await VerifyStatisticsPage();
+                continue;
+            }
             var control = FindFieldControl(controls[page]);
             if (control is not FrameworkElement element || element.XamlRoot == null)
                 throw new InvalidOperationException($"The WinUI settings control {controls[page]} was not mounted.");
@@ -721,7 +727,7 @@ public sealed partial class SettingsWindow : Window
             {
                 bool samePage = snapshot.Page == response.Page;
                 bool layoutChanged = page == 2 && snapshot.LayoutRevision != response.LayoutRevision;
-                bool rebuild = operation == "load" || !samePage || field?.Kind is "audio" or "image" or "hotkey" ||
+                bool rebuild = operation is "load" or "statisticsPeriod" || !samePage || field?.Kind is "audio" or "image" or "hotkey" ||
                     field?.Id is "display" or "previewTheme" ||
                     !snapshot.Pages.SequenceEqual(response.Pages) || snapshot.Dark != response.Dark ||
                     !snapshot.Fields.Select(LayoutKey).SequenceEqual(response.Fields.Select(LayoutKey));
@@ -836,6 +842,7 @@ public sealed partial class SettingsWindow : Window
             welcome.Click += async (_, _) => await ShowWelcome(guide, firstLaunch: false);
             pageBody.Children.Add(welcome);
         }
+        if (snapshot.Statistics is { } statistics) RenderStatistics(statistics);
         foreach (var group in snapshot.Fields.GroupBy(field => field.Group))
         {
             pageBody.Children.Add(new TextBlock

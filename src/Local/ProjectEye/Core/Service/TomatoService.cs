@@ -165,6 +165,7 @@ namespace ProjectEye.Core.Service
 
 
             //进入休息时间
+            main.BeginTomatoRest();
             refreshTick = 1;
             phaseDuration = restTimer.Interval;
             restTimer.Start();
@@ -188,7 +189,7 @@ namespace ProjectEye.Core.Service
         private void RestTimer_Tick(object sender, EventArgs e)
         {
             //休息已完成
-            RestDone();
+            EndRest(completed: true);
         }
         private void Tray_MouseMoveTrayIcon(object sender, System.Windows.Forms.MouseEventArgs e)
         {
@@ -321,6 +322,7 @@ namespace ProjectEye.Core.Service
             DismissToasts();
             workTimer.Stop();
             restTimer.Stop();
+            main.EndTomatoRest(completed: false);
             icorefreshTimer.Stop();
             config.SaveOldOptions();
             config.options.General.IsTomatoMode = false;
@@ -330,7 +332,9 @@ namespace ProjectEye.Core.Service
         #endregion
 
         #region 休息结束
-        public void RestDone()
+        public void RestDone() => EndRest(completed: false);
+
+        private void EndRest(bool completed)
         {
             if (restTimer.IsEnabled)
             {
@@ -338,6 +342,7 @@ namespace ProjectEye.Core.Service
                 //停止休息计时
                 restTimer.Stop();
                 timerWatcher.Stop();
+                main.EndTomatoRest(completed);
                 if (workCount == 4)
                 {
                     //重置工作计次

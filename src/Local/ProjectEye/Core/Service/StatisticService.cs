@@ -61,6 +61,11 @@ namespace ProjectEye.Core.Service
         /// 工作时间测量器
         /// </summary>
         private readonly Stopwatch workWatcher = new Stopwatch();
+        private readonly Stopwatch sessionWatcher = new Stopwatch();
+        private DateTime sessionStart;
+        private DateTime lastSessionDay;
+        private int intervalBeforeRest;
+        private DateTime intervalDate;
 
         private double cacheWorkTotalMinutes;
 
@@ -71,8 +76,12 @@ namespace ProjectEye.Core.Service
             public int SkipCount;
             public int TomatoCount;
             public int TomatoRestarts;
+            public int LongestSessionSeconds;
+            public int CompletedIntervalSeconds;
+            public int CompletedIntervals;
 
-            public bool HasEyeData => WorkingTime != 0 || ResetTime != 0 || SkipCount != 0;
+            public bool HasEyeData => WorkingTime != 0 || ResetTime != 0 || SkipCount != 0 ||
+                LongestSessionSeconds != 0 || CompletedIntervals != 0;
             public bool HasTomatoData => TomatoCount != 0 || TomatoRestarts != 0;
         }
 
@@ -279,6 +288,9 @@ namespace ProjectEye.Core.Service
                         item.WorkingTime += changes.WorkingTime;
                         item.ResetTime = Math.Round(item.ResetTime + changes.ResetTime, 2);
                         item.SkipCount += changes.SkipCount;
+                        item.LongestSessionSeconds = Math.Max(item.LongestSessionSeconds, changes.LongestSessionSeconds);
+                        item.CompletedIntervalSeconds += changes.CompletedIntervalSeconds;
+                        item.CompletedIntervals += changes.CompletedIntervals;
                         if (date == today)
                         {
                             saved = item;
@@ -310,6 +322,10 @@ namespace ProjectEye.Core.Service
                     remaining.SkipCount -= savedChanges.SkipCount;
                     remaining.TomatoCount -= savedChanges.TomatoCount;
                     remaining.TomatoRestarts -= savedChanges.TomatoRestarts;
+                    if (remaining.LongestSessionSeconds <= savedChanges.LongestSessionSeconds)
+                        remaining.LongestSessionSeconds = 0;
+                    remaining.CompletedIntervalSeconds -= savedChanges.CompletedIntervalSeconds;
+                    remaining.CompletedIntervals -= savedChanges.CompletedIntervals;
                     if (remaining.HasEyeData || remaining.HasTomatoData)
                     {
                         pending[entry.Key] = remaining;
@@ -379,6 +395,56 @@ namespace ProjectEye.Core.Service
         {
             workWatcher.Restart();
         }
+
+        internal void BeginEyeSession()
+        {
+            if (sessionWatcher.IsRunning) return;
+            sessionStart = DateTime.Now;
+            lastSessionDay = sessionStart.Date;
+            sessionWatcher.Restart();
+        }
+
+        internal void CheckpointEyeSession()
+        {
+            if (!sessionWatcher.IsRunning) return;
+            var end = sessionStart + sessionWatcher.Elapsed;
+            lock (statisticLocker)
+            {
+                // Credit the longest continuous span separately to each local calendar day.
+                for (var date = lastSessionDay; date <= end.Date; date = date.AddDays(1))
+                {
+                    var start = date > sessionStart ? date : sessionStart;
+                    var stop = date == end.Date ? end : date.AddDays(1);
+                    int seconds = (int)(stop - start).TotalSeconds;
+                    if (seconds == 0) continue;
+                    pending.TryGetValue(date, out var changes);
+                    changes.LongestSessionSeconds = Math.Max(changes.LongestSessionSeconds, seconds);
+                    pending[date] = changes;
+                }
+                lastSessionDay = end.Date;
+            }
+        }
+
+        internal void EndEyeSession(bool beginningRest = false)
+        {
+            CheckpointEyeSession();
+            intervalBeforeRest = beginningRest ? (int)sessionWatcher.Elapsed.TotalSeconds : 0;
+            intervalDate = DateTime.Today;
+            sessionWatcher.Reset();
+        }
+
+        internal void CompleteEyeRest()
+        {
+            if (intervalBeforeRest == 0) return;
+            lock (statisticLocker)
+            {
+                pending.TryGetValue(intervalDate, out var changes);
+                changes.CompletedIntervalSeconds += intervalBeforeRest;
+                changes.CompletedIntervals++;
+                pending[intervalDate] = changes;
+                intervalBeforeRest = 0;
+            }
+        }
         #endregion
 
         #region 获取今日数据
@@ -395,11 +461,33 @@ namespace ProjectEye.Core.Service
                     Date = date,
                     WorkingTime = (saved?.WorkingTime ?? 0) + changes.WorkingTime,
                     ResetTime = Math.Round((saved?.ResetTime ?? 0) + changes.ResetTime, 2),
-                    SkipCount = (saved?.SkipCount ?? 0) + changes.SkipCount
+                    SkipCount = (saved?.SkipCount ?? 0) + changes.SkipCount,
+                    LongestSessionSeconds = Math.Max(saved?.LongestSessionSeconds ?? 0, changes.LongestSessionSeconds),
+                    CompletedIntervalSeconds = (saved?.CompletedIntervalSeconds ?? 0) + changes.CompletedIntervalSeconds,
+                    CompletedIntervals = (saved?.CompletedIntervals ?? 0) + changes.CompletedIntervals
                 };
             }
         }
         #endregion
+
+        internal List<StatisticModel> ReadDashboard(DateTime start, DateTime end)
+        {
+            CheckpointEyeSession();
+            var rows = StatisticContext.ReadRows(db =>
+                db.Statistics.Where(row => row.Date >= start && row.Date < end).ToList());
+            lock (statisticLocker)
+            {
+                // Today's cached row and pending counters are updated together by the writer.
+                var today = DateTime.Today;
+                if (today >= start && today < end)
+                {
+                    if (savedToday == null && !pending.ContainsKey(today)) return rows;
+                    rows.RemoveAll(row => row.Date == today);
+                    rows.Add(GetTodayData());
+                }
+            }
+            return rows;
+        }
 
         #region 获取某月的数据
         /// <summary>

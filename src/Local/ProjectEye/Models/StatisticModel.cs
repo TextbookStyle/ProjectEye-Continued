@@ -6,6 +6,9 @@ namespace ProjectEye.Models
 {
     public class StatisticModel : UINotifyPropertyChanged
     {
+        public string WeekTiming { get; set; }
+        public string MonthTiming { get; set; }
+
         private bool IsShowOnboarding_;
         /// <summary>
         /// 是否显示引导页

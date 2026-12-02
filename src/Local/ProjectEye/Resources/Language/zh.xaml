@@ -419,4 +419,16 @@
     <sys:String x:Key="Lang_QuickStartCompact">右下角小窗</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticePrompt">这是一次试提醒。请开始 3 秒休息，或选择跳过。</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticeRest">试用休息中。倒计时结束后，小窗会自动关闭。</sys:String>
+    <sys:String x:Key="Lang_StatsWeek">周视图</sys:String>
+    <sys:String x:Key="Lang_StatsMonth">月视图</sys:String>
+    <sys:String x:Key="Lang_StatsPrevious">上一周期</sys:String>
+    <sys:String x:Key="Lang_StatsNext">下一周期</sys:String>
+    <sys:String x:Key="Lang_StatsCurrent">回到当前</sys:String>
+    <sys:String x:Key="Lang_StatsLongest">最长连续用眼</sys:String>
+    <sys:String x:Key="Lang_StatsAverage">平均休息间隔</sys:String>
+    <sys:String x:Key="Lang_StatsTimingHint">按应用计时估算。最长时长按自然日统计，平均间隔取每次完成休息前的连续用眼时长。新版开始记录这两项数据。</sys:String>
+    <sys:String x:Key="Lang_StatsBreakInsight">此时段完成了 {0} 次休息。给眼睛留出几次短暂的离屏时间，慢慢养成习惯。</sys:String>
+    <sys:String x:Key="Lang_StatsRestSuggestion">休息时，试试望向远处，让眼睛离开屏幕片刻。</sys:String>
+    <sys:String x:Key="Lang_StatsRecordingOff">数据记录已关闭。历史记录仍可查看，可在「常规」中重新开启。</sys:String>
+    <sys:String x:Key="Lang_StatsHighest">单日最高</sys:String>
 </ResourceDictionary>

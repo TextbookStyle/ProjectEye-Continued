@@ -23,5 +23,9 @@ namespace ProjectEye.Core.Models.Statistic
         /// 跳过次数
         /// </summary>
         public int SkipCount { get; set; } = 0;
+
+        public int LongestSessionSeconds { get; set; }
+        public int CompletedIntervalSeconds { get; set; }
+        public int CompletedIntervals { get; set; }
     }
 }

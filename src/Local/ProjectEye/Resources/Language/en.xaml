@@ -413,4 +413,16 @@
     <sys:String x:Key="Lang_QuickStartCompact">Lower-right corner</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticePrompt">This is a practice reminder. Take a 3-second break or skip it.</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticeRest">Practice break in progress. The window closes after the countdown.</sys:String>
+    <sys:String x:Key="Lang_StatsWeek">Week</sys:String>
+    <sys:String x:Key="Lang_StatsMonth">Month</sys:String>
+    <sys:String x:Key="Lang_StatsPrevious">Previous period</sys:String>
+    <sys:String x:Key="Lang_StatsNext">Next period</sys:String>
+    <sys:String x:Key="Lang_StatsCurrent">Current period</sys:String>
+    <sys:String x:Key="Lang_StatsLongest">Longest screen session</sys:String>
+    <sys:String x:Key="Lang_StatsAverage">Average time before a break</sys:String>
+    <sys:String x:Key="Lang_StatsTimingHint">These estimates use the app’s timers. The longest session is measured within a calendar day. The average uses sessions that ended in a completed break. Both measurements start with this version.</sys:String>
+    <sys:String x:Key="Lang_StatsBreakInsight">You completed {0} breaks in this period. A few short moments away from the screen can help build a routine.</sys:String>
+    <sys:String x:Key="Lang_StatsRestSuggestion">During your next break, try looking at something in the distance for a moment.</sys:String>
+    <sys:String x:Key="Lang_StatsRecordingOff">Recording is off. You can still view past records and turn recording back on in General.</sys:String>
+    <sys:String x:Key="Lang_StatsHighest">Daily high</sys:String>
 </ResourceDictionary>

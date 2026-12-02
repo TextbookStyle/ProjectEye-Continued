@@ -59,6 +59,7 @@ internal sealed class SettingsSnapshot
     public int Page { get; set; }
     public string[] Pages { get; set; } = [];
     public SettingField[] Fields { get; set; } = [];
+    public StatisticsSnapshot? Statistics { get; set; }
     public string? Error { get; set; }
     public string? Notice { get; set; }
     public bool CanRetry { get; set; }
@@ -80,6 +81,13 @@ internal sealed class SettingsSnapshot
     public string NextDay { get; set; } = "";
     public string ShortcutPrompt { get; set; } = "";
 }
+
+internal sealed record StatisticsSnapshot(bool Month, string Title, bool CanNext, bool CanPrevious, int Offset,
+    string[] Weekdays, StatisticsDay[] Days, string[] Metrics, string[] Totals, string Longest, string Average,
+    string Insight, bool Recording, Dictionary<string, string> Labels);
+
+internal sealed record StatisticsDay(string Date, string Label, string Detail, bool Today, bool Future,
+    double[] Values, string[] Amounts, string Longest, string Average);
 
 internal sealed record WelcomeInfo(string Title, string Heading, string Purpose, string Example, string SettingsHint,
     string PreviewTitle, string Practice, string FullScreen, string Compact, string OpenSettings, string Skip,

@@ -418,4 +418,16 @@
     <sys:String x:Key="Lang_QuickStartCompact">右下の小窓</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticePrompt">試用通知です。3 秒休憩するか、スキップしてください。</sys:String>
     <sys:String x:Key="Lang_QuickStartPracticeRest">お試し休憩中です。カウントダウンが終わると小窓が閉じます。</sys:String>
+    <sys:String x:Key="Lang_StatsWeek">週表示</sys:String>
+    <sys:String x:Key="Lang_StatsMonth">月表示</sys:String>
+    <sys:String x:Key="Lang_StatsPrevious">前の期間</sys:String>
+    <sys:String x:Key="Lang_StatsNext">次の期間</sys:String>
+    <sys:String x:Key="Lang_StatsCurrent">現在の期間</sys:String>
+    <sys:String x:Key="Lang_StatsLongest">最長の連続画面利用時間</sys:String>
+    <sys:String x:Key="Lang_StatsAverage">休憩までの平均時間</sys:String>
+    <sys:String x:Key="Lang_StatsTimingHint">アプリのタイマーによる推定値です。最長時間は日ごとに集計し、平均は完了した休憩の直前の連続利用時間から算出します。どちらも今回のバージョンから記録します。</sys:String>
+    <sys:String x:Key="Lang_StatsBreakInsight">この期間に {0} 回の休憩を取りました。短くても、画面から離れる時間を少しずつ習慣にしていきましょう。</sys:String>
+    <sys:String x:Key="Lang_StatsRestSuggestion">次の休憩では、画面から目を離して少し遠くを見てみましょう。</sys:String>
+    <sys:String x:Key="Lang_StatsRecordingOff">記録はオフです。過去の記録は確認でき、「一般」から記録を再開できます。</sys:String>
+    <sys:String x:Key="Lang_StatsHighest">1日の最大値</sys:String>
 </ResourceDictionary>

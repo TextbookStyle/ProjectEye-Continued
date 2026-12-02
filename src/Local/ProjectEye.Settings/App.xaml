@@ -61,6 +61,10 @@
                     </Setter.Value>
                 </Setter>
             </Style>
+            <Style x:Key="StatisticsBarStyle" TargetType="Border">
+                <Setter Property="CornerRadius" Value="2,2,0,0" />
+                <Setter Property="Background" Value="{ThemeResource AccentFillColorDefaultBrush}" />
+            </Style>
             <Style x:Key="SettingsSpinButtonStyle" TargetType="RepeatButton">
                 <Setter Property="Width" Value="22" />
                 <Setter Property="MinHeight" Value="0" />

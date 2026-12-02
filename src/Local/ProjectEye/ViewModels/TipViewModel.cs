@@ -265,7 +265,7 @@ namespace ProjectEye.ViewModels
             {
                 statistic.Add(StatisticType.ResetTime, timed);
             }
-            main.FinishReminder();
+            main.FinishReminder(completedRest: true);
         }
 
         private void Init()

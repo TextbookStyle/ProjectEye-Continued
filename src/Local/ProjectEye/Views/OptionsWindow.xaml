@@ -982,6 +982,9 @@
             </ScrollViewer>
         </TabItem>
 
+        <TabItem Header="{DynamicResource Lang_Statistics}" Tag="&#xE9D9;">
+            <views:StatisticsView x:Name="ClassicStatistics"/>
+        </TabItem>
         <TabItem Header="{DynamicResource Lang_SettingsAbout}" Tag="&#xE946;">
             <ScrollViewer Style="{StaticResource PageScroll}">
                 <StackPanel Margin="24,20,24,8" MaxWidth="920">

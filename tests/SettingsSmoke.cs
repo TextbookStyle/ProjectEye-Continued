@@ -435,7 +435,7 @@ internal static class SettingsSmoke
             ((AnimationModel)animation.SelectedItem).AnimationType == Project1UIWindow.AnimationType.None && !tip.IsAnimation,
             "fullscreen offers one enabled selector and defaults to no animation");
 
-        await VerifyStatisticsPresentation();
+        await VerifyStatisticsPresentation(window);
 
         animation.SetCurrentValue(Selector.SelectedItemProperty,
             model.Model.Animations.Single(item => item.AnimationType == Project1UIWindow.AnimationType.Opacity));
@@ -502,7 +502,7 @@ internal static class SettingsSmoke
         model.ReminderPreview.SelectedThemeName = "Blue";
         Check(model.ReminderPreview.Text == text, "switching languages preserves the displayed custom reminder text");
 
-        tabs.SelectedIndex = 5;
+        tabs.SelectedIndex = 6;
         window.UpdateLayout();
         var urls = Visuals<Project1UIButton>(window)
             .Where(button => button.Command == model.openurlCommand)
@@ -524,7 +524,7 @@ internal static class SettingsSmoke
             "closing flushes a pending edit");
     }
 
-    private static async Task VerifyStatisticsPresentation()
+    private static async Task VerifyStatisticsPresentation(Window settings)
     {
         var records = Service<StatisticService>();
         records.Add(StatisticType.WorkingTime, 0.51);
@@ -536,16 +536,17 @@ internal static class SettingsSmoke
             await Task.Delay(30);
         Check(!(bool)pending.GetValue(records), "sample statistics were saved");
 
-        var tray = Service<TrayService>();
-        for (int attempt = 0; attempt < 2; attempt++)
-            TrayCall(tray, "menuItem_Statistic_Click", null, EventArgs.Empty);
-        var windows = WindowManager.GetWindows("StatisticWindow");
-        Check(windows?.Length == 1 && windows[0] is StatisticWindow && windows[0].IsVisible,
-            "the tray opens and reuses the native statistics window");
-        var window = (StatisticWindow)windows[0];
+        var sections = (TabControl)settings.FindName("Sections");
+        int previous = sections.SelectedIndex;
+        double width = settings.Width;
+        sections.SelectedIndex = 5;
+        settings.UpdateLayout();
+        var window = (StatisticsView)settings.FindName("ClassicStatistics");
+        Check(window.IsVisible && ((TabItem)sections.Items[5]).Header.Equals(Application.Current.Resources["Lang_Statistics"]),
+            "the settings sidebar opens statistics just above About");
         try
         {
-            window.Width = window.MinWidth;
+            settings.Width = settings.MinWidth;
             window.UpdateLayout();
             var model = (StatisticViewModel)window.DataContext;
             var weekTotal = (TextBlock)window.FindName("WeekEyeTotal");
@@ -588,13 +589,46 @@ internal static class SettingsSmoke
             theme.SetTheme("Blue");
             Check(((SolidColorBrush)window.Background).Color.ToString() ==
                 (SystemParameters.HighContrast ? SystemColors.WindowColor.ToString() : "#FFF9F9F9"),
-                "the open statistics window follows the settings light palette");
+                "the embedded statistics view follows the settings light palette");
             theme.SetTheme("Dark");
         }
         finally
         {
-            window.Close();
+            sections.SelectedIndex = previous;
+            settings.Width = width;
+            settings.UpdateLayout();
         }
+
+        object Session(string method, params object[] arguments) =>
+            records.GetType().GetMethod(method, InstancePrivate).Invoke(records, arguments);
+        var before = records.GetTodayData();
+        Session("EndEyeSession", false);
+        Session("BeginEyeSession");
+        await Task.Delay(1100);
+        Session("EndEyeSession", true);
+        var waiting = records.GetTodayData();
+        Check(waiting.LongestSessionSeconds >= 1 && waiting.CompletedIntervals == before.CompletedIntervals,
+            "a recorded session contributes to longest time before the break completes");
+        Session("CompleteEyeRest");
+        Session("CompleteEyeRest");
+        var completed = records.GetTodayData();
+        Check(completed.CompletedIntervals == before.CompletedIntervals + 1 &&
+            completed.CompletedIntervalSeconds > before.CompletedIntervalSeconds, "a completed break adds exactly one interval sample");
+        Session("BeginEyeSession");
+        await Task.Delay(1100);
+        Session("EndEyeSession", true);
+        Session("EndEyeSession", false);
+        Session("CompleteEyeRest");
+        Check(records.GetTodayData().CompletedIntervals == completed.CompletedIntervals,
+            "an interrupted break does not affect the average interval");
+        records.Save();
+        for (int attempt = 0; attempt < 100 && (bool)pending.GetValue(records); attempt++)
+            await Task.Delay(30);
+        var stored = records.GetData(allowUnavailable: false).Single(row => row.Date == DateTime.Today);
+        Check(stored.CompletedIntervals == completed.CompletedIntervals &&
+            stored.CompletedIntervalSeconds == completed.CompletedIntervalSeconds &&
+            stored.LongestSessionSeconds >= completed.LongestSessionSeconds, "timing samples survive a SQLite round trip");
+        Session("BeginEyeSession");
     }
 
     private static void VerifyAnimationMigration()
@@ -1008,6 +1042,32 @@ internal static class SettingsSmoke
         Check(!tomatoWork.IsEnabled, "suspend stops Pomodoro phase timing");
         PowerChange(main, PowerModes.Resume);
         Check(tomatoWork.IsEnabled && !main.IsWorkTimerRun(), "wake resumes the Pomodoro phase only");
+
+        bool recording = config.options.General.Data;
+        try
+        {
+            config.SaveOldOptions();
+            config.options.General.Data = true;
+            config.OnChanged();
+            main.Start();
+            var records = Service<StatisticService>();
+            var watcher = (Stopwatch)typeof(StatisticService).GetField("sessionWatcher", InstancePrivate).GetValue(records);
+            Check(watcher.IsRunning, "screen session is measured during Pomodoro work");
+            var samples = records.GetTodayData().CompletedIntervals;
+            await Task.Delay(1100);
+            typeof(TomatoService).GetMethod("WorkTimer_Tick", InstancePrivate).Invoke(tomato, new object[] { null, EventArgs.Empty });
+            Check(!watcher.IsRunning && records.GetTodayData().CompletedIntervals == samples,
+                "Pomodoro rest pauses the continuous session before adding an average sample");
+            typeof(TomatoService).GetMethod("RestTimer_Tick", InstancePrivate).Invoke(tomato, new object[] { null, EventArgs.Empty });
+            Check(watcher.IsRunning && records.GetTodayData().CompletedIntervals == samples + 1,
+                "completing Pomodoro rest adds an interval and starts a new session");
+        }
+        finally
+        {
+            config.SaveOldOptions();
+            config.options.General.Data = recording;
+            config.OnChanged();
+        }
     }
 
     private static void SessionChange(MainService main, SessionSwitchReason reason) =>

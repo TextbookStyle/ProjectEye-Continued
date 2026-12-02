@@ -7,21 +7,31 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Data;
+using ProjectEye.ViewModels;
 using System.Windows.Media;
 
 namespace ProjectEye.Views
 {
-    public partial class StatisticWindow : Window
+    public partial class StatisticsView : UserControl
     {
-        public StatisticWindow()
+        public StatisticsView()
         {
             InitializeComponent();
             ApplyPalette();
             var theme = (ThemeService)WindowManager.serviceCollection.GetInstance(typeof(ThemeService).FullName);
-            theme.OnChangedTheme += ThemeChanged;
-            SystemParameters.StaticPropertyChanged += AccessibilityChanged;
-            Closed += (sender, args) =>
+            Loaded += (sender, args) =>
+            {
+                ApplyPalette();
+                var statistics = (StatisticViewModel)WindowManager.GetCreateViewModel("StatisticWindow");
+                statistics.RefreshData();
+                statistics.LoadImages();
+                DataContext = statistics;
+                theme.OnChangedTheme += ThemeChanged;
+                SystemParameters.StaticPropertyChanged += AccessibilityChanged;
+            };
+            Unloaded += (sender, args) =>
             {
                 theme.OnChangedTheme -= ThemeChanged;
                 SystemParameters.StaticPropertyChanged -= AccessibilityChanged;

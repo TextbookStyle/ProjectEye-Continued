@@ -440,20 +440,6 @@ namespace ProjectEye.ViewModels
                 mainService.ResetPracticeReminder();
             if (previous.General.WarnTime != current.General.WarnTime) mainService.SetWarnTime(current.General.WarnTime);
             theme.SetTheme(current.Style.Theme.ThemeName);
-            if (previous.Style.DataWindowWorkTimeImagePath != current.Style.DataWindowWorkTimeImagePath ||
-                previous.Style.DataWindowRestTimeImagePath != current.Style.DataWindowRestTimeImagePath ||
-                previous.Style.DataWindowSkipImagePath != current.Style.DataWindowSkipImagePath)
-            {
-                var statistics = WindowManager.GetWindows("StatisticWindow");
-                if (statistics != null)
-                {
-                    foreach (var window in statistics)
-                    {
-                        (window.DataContext as StatisticViewModel)?.LoadImages();
-                    }
-                }
-            }
-
             if (previous.Style.Language?.Value != current.Style.Language?.Value)
             {
                 Model.RefreshChoices(systemResources);
