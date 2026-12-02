@@ -2,6 +2,8 @@
 using System;
 using System.Drawing;
 using System.Linq;
+using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Resources;
@@ -26,6 +28,9 @@ namespace ProjectEye.Core.Service
         private readonly SettingsWindowHost settingsWindow = new SettingsWindowHost();
         //托盘菜单项
         private ContextMenu contextMenu;
+        private MenuItem currentReminderStatus;
+        private MenuItem lastReminderStatus;
+        private readonly DispatcherTimer reminderStatusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
         private MenuItem menuItem_NoReset;
         private MenuItem menuItem_Sound;
         private MenuItem menuItem_Statistic;
@@ -37,7 +42,8 @@ namespace ProjectEye.Core.Service
         private MenuItem menuItem_NoReset_Forver;
         private MenuItem menuItem_NoReset_Off;
 
-        private DispatcherTimer noresetTimer;
+        private readonly DispatcherTimer noresetTimer = new DispatcherTimer();
+        private DateTime? reminderPauseUntil;
 
         private string lastIcon = string.Empty;
 
@@ -64,6 +70,10 @@ namespace ProjectEye.Core.Service
             this.theme = theme;
             this.config.Changed += new EventHandler(config_Changed);
             this.theme.OnChangedTheme += Theme_OnChangedTheme;
+            app.Deactivated += (sender, args) =>
+            {
+                if (contextMenu != null) contextMenu.IsOpen = false;
+            };
             app.Exit += new ExitEventHandler(app_Exit);
             app.Exit += (sender, args) => settingsWindow.Dispose();
             mainService.OnLeaveEvent += MainService_OnLeaveEvent;
@@ -73,6 +83,8 @@ namespace ProjectEye.Core.Service
             backgroundWorker.OnCompleted += BackgroundWorker_OnCompleted;
 
             notifyIcon = new System.Windows.Forms.NotifyIcon();
+            reminderStatusTimer.Tick += (sender, args) => RefreshReminderStatus();
+            noresetTimer.Tick += (sender, args) => SetNoReset(-1);
         }
 
         private void MainService_OnLoadedLanguage(object service, int msg)
@@ -131,48 +143,85 @@ namespace ProjectEye.Core.Service
             notifyIcon.MouseClick += notifyIcon_MouseClick;
             notifyIcon.MouseDoubleClick += NotifyIcon_MouseDoubleClick;
 
-            noresetTimer = new DispatcherTimer();
-
         }
         #endregion
 
         #region Events
         private void NotifyIcon_MouseMove(object sender, System.Windows.Forms.MouseEventArgs e)
         {
-            if (mainService.IsWorkTimerRun() && !backgroundWorker.IsBusy)
+            if (!backgroundWorker.IsBusy)
             {
-                double restCT = mainService.GetRestCountdownMinutes();
-                string restStr = Math.Round(restCT, 1) + $"{Application.Current.Resources["Lang_Minutes_n"]}";
-                if (restCT < 1)
-                {
-                    restStr = Math.Round((restCT * 60), 0).ToString() + $"{Application.Current.Resources["Lang_Seconds_n"]}";
-                }
-                if (restCT > 60)
-                {
-                    restCT = Math.Round(restCT / 60, 1);
-
-                    restStr = $"{restCT.ToString()}{Application.Current.Resources["Lang_Hours_n"]}";
-                    if (restCT.ToString().IndexOf(".") != -1)
-                    {
-                        restStr = $"{restCT.ToString().Split('.')[0]}{Application.Current.Resources["Lang_Hours_n"]} {restCT.ToString().Split('.')[1]}{Application.Current.Resources["Lang_Minutes_n"]}";
-                    }
-                }
-
-                SetText($"Project Eye\r\n{Application.Current.Resources["Lang_Thenextbreak"]}: " + restStr);
-            }
-            else if (config.options.General.Noreset)
-            {
-                SetText($"Project Eye: {Application.Current.Resources["Lang_Reminderisoff"]}");
-            }
-            else if (!config.options.General.IsTomatoMode && mainService.IsOutsideWorkSchedule && !backgroundWorker.IsBusy)
-            {
-                SetText($"Project Eye: {Application.Current.Resources["Lang_WorkScheduleOutside"]}");
-            }
-            else if (!backgroundWorker.IsBusy)
-            {
-                SetText("Project Eye");
+                SetText("Project Eye\r\n" + FormatReminderState(DateTime.Now, includeTime: false));
             }
             MouseMoveTrayIcon?.Invoke(sender, e);
+        }
+
+        private static string TrayText(string key) => (string)Application.Current.Resources["Lang_Tray" + key];
+
+        private string FormatReminderState(DateTime now, bool includeTime)
+        {
+            var state = mainService.GetReminderState(now);
+            string label = TrayText("State_" + state);
+            if (state == ReminderState.Counting)
+            {
+                var remaining = TimeSpan.FromMinutes(mainService.GetRestCountdownMinutes());
+                var deadline = now.Add(remaining);
+                if (!mainService.IsDeadlineInActiveWorkWindow(deadline))
+                    return string.Format(TrayText("NoReminderBeforeEnd"), label);
+                int seconds = (int)Math.Ceiling(remaining.TotalSeconds);
+                var resources = Application.Current.Resources;
+                string duration = seconds < 60 ? $"{seconds} {resources["Lang_Seconds_n"]}" :
+                    $"{seconds / 60} {resources["Lang_Minutes_n"]}";
+                label = string.Format(TrayText("Countdown"), label, duration);
+                if (includeTime) label += " · " + deadline.ToString(deadline.Date == now.Date ? "t" : "g");
+            }
+            else if (includeTime && state == ReminderState.OutsideHours)
+            {
+                var nextStart = mainService.GetNextWorkScheduleStart(now);
+                if (nextStart.HasValue) label = string.Format(TrayText("NextWorkHours"), label, nextStart.Value.ToString("g"));
+            }
+            else if (includeTime && state == ReminderState.Paused && reminderPauseUntil.HasValue)
+            {
+                label = string.Format(TrayText("ResumeAt"), label, reminderPauseUntil.Value.ToString("g"));
+            }
+            return label;
+        }
+
+        private string FormatLastReminder()
+        {
+            var outcome = mainService.LastReminderOutcome;
+            string label = TrayText("Outcome_" + outcome);
+            return outcome == ReminderOutcome.None ? label : label + " · " + mainService.LastReminderDecisionAt.ToString("G");
+        }
+
+        private void RefreshReminderStatus()
+        {
+            currentReminderStatus.Header = string.Format(TrayText("Current"), FormatReminderState(DateTime.Now, includeTime: true));
+            lastReminderStatus.Header = string.Format(TrayText("Last"), FormatLastReminder());
+        }
+
+        private string BuildReminderDiagnostic()
+        {
+            var now = DateTime.Now;
+            var assembly = typeof(TrayService).Assembly;
+            var version = (AssemblyInformationalVersionAttribute)Attribute.GetCustomAttribute(
+                assembly, typeof(AssemblyInformationalVersionAttribute));
+            string current = string.Format(TrayText("Current"), FormatReminderState(now, includeTime: true));
+            string last = string.Format(TrayText("Last"), FormatLastReminder());
+            return $"Project Eye {version?.InformationalVersion ?? assembly.GetName().Version.ToString()} · {now:yyyy-MM-dd HH:mm:ss zzz}" +
+                Environment.NewLine + current + Environment.NewLine + last;
+        }
+
+        private void CopyReminderDiagnostic(object sender, RoutedEventArgs e)
+        {
+            try
+            {
+                Clipboard.SetText(BuildReminderDiagnostic());
+            }
+            catch (ExternalException)
+            {
+                BalloonTipIcon("Project Eye", TrayText("CopyFailed"));
+            }
         }
 
         //有后台工作任务在运行时
@@ -291,6 +340,7 @@ namespace ProjectEye.Core.Service
 
         private void app_Exit(object sender, ExitEventArgs e)
         {
+            reminderStatusTimer.Stop();
             Remove();
         }
 
@@ -310,11 +360,18 @@ namespace ProjectEye.Core.Service
         #region Function
         private void CreateTrayMenu()
         {
+            if (contextMenu != null) contextMenu.IsOpen = false;
             contextMenu = new ContextMenu();
-            App.Current.Deactivated += (e, c) =>
+            contextMenu.Opened += (sender, args) =>
             {
-                contextMenu.IsOpen = false;
+                RefreshReminderStatus();
+                reminderStatusTimer.Start();
             };
+            contextMenu.Closed += (sender, args) => reminderStatusTimer.Stop();
+            currentReminderStatus = new MenuItem { IsEnabled = false };
+            lastReminderStatus = new MenuItem { IsEnabled = false };
+            var diagnosticItem = new MenuItem { Header = TrayText("CopyDiagnostic") };
+            diagnosticItem.Click += CopyReminderDiagnostic;
             //托盘菜单项
             menuItem_Statistic = new MenuItem();
             //menuItem_Statistic.Header = "查看数据统计";
@@ -359,6 +416,10 @@ namespace ProjectEye.Core.Service
             menuItem_Quit.Click += menuItem_Exit_Click;
 
             //添加托盘菜单项
+            contextMenu.Items.Add(currentReminderStatus);
+            contextMenu.Items.Add(lastReminderStatus);
+            contextMenu.Items.Add(diagnosticItem);
+            contextMenu.Items.Add(new Separator());
             contextMenu.Items.Add(menuItem_Statistic);
             contextMenu.Items.Add(menuItem_Options);
             contextMenu.Items.Add(new Separator());
@@ -403,12 +464,14 @@ namespace ProjectEye.Core.Service
             menuItem_NoReset_Off.IsChecked = false;
             menuItem_NoReset.IsChecked = true;
             noresetTimer.Stop();
+            reminderPauseUntil = null;
             UpdateIcon("dizzy");
             if (hour == -1)
             {
                 //关闭
                 config.options.General.Noreset = false;
                 menuItem_NoReset.IsChecked = false;
+                menuItem_NoReset_Off.IsChecked = true;
                 mainService.Start();
                 UpdateIcon("sunglasses");
 
@@ -426,12 +489,7 @@ namespace ProjectEye.Core.Service
                 mainService.Pause(false);
 
                 noresetTimer.Interval = new TimeSpan(hour, 0, 0);
-                noresetTimer.Tick += (e, c) =>
-                {
-                    SetNoReset(-1);
-                    menuItem_NoReset_Off.IsChecked = true;
-                    noresetTimer.Stop();
-                };
+                reminderPauseUntil = DateTime.Now.Add(noresetTimer.Interval);
                 noresetTimer.Start();
             }
         }

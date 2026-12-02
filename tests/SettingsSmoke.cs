@@ -27,6 +27,7 @@ using System.Xml.Linq;
 internal static class SettingsSmoke
 {
     private static int result = 1;
+    private const BindingFlags InstancePrivate = BindingFlags.Instance | BindingFlags.NonPublic;
 
     [STAThread]
     private static int Main(string[] args)
@@ -58,7 +59,6 @@ internal static class SettingsSmoke
 
     private static async Task VerifyWinUiSettings()
     {
-        const BindingFlags InstancePrivate = BindingFlags.Instance | BindingFlags.NonPublic;
         var tray = Service<TrayService>();
         Service<MainService>().Pause();
         var host = (IDisposable)tray.GetType().GetField("settingsWindow", InstancePrivate).GetValue(tray);
@@ -362,6 +362,11 @@ internal static class SettingsSmoke
             Check(baselineKeys.SetEquals(dictionary.Keys.Cast<object>()) &&
                 Equals(((TabItem)tabs.Items[2]).Header, locale.Display),
                 "language resources cover and update the interface: " + locale.Id);
+            var tray = Service<TrayService>();
+            Check(((string)TrayCall(tray, "BuildReminderDiagnostic")).Contains(
+                string.Format((string)dictionary["Lang_TrayCurrent"], "")) &&
+                ((string)TrayCall(tray, "FormatLastReminder")) == (string)dictionary["Lang_TrayOutcome_None"],
+                "tray status uses the selected language and initializes without a decision: " + locale.Id);
             Check(model.ReminderPreview.Text == (string)dictionary["Lang_DefaultBreakMessage"] &&
                 model.Model.PreAlertSubtitle == (string)dictionary["Lang_DefaultPreAlertSubtitle"] &&
                 File.ReadAllText(path).Contains(text), "shipped reminder text is localized and custom text is preserved: " + locale.Id);
@@ -502,6 +507,11 @@ internal static class SettingsSmoke
             ActiveStart(schedule, friday.AddDays(1).AddHours(2)) == null &&
             ActiveStart(schedule, friday.AddDays(1).AddHours(22)) == null,
             "overnight windows include the start, exclude the end, and use the start day");
+        Check(NextStart(schedule, friday.AddHours(21)) == friday.AddHours(22) &&
+            NextStart(schedule, friday.AddHours(22)) == friday.AddDays(7).AddHours(22) &&
+            NextStart(schedule, friday.AddDays(1).AddHours(1)) == friday.AddDays(7).AddHours(22) &&
+            NextStart(new WorkSchedule(), friday) == null,
+            "next work-hour start observes enabled days across midnight and a full week");
         schedule.StartMinute = 9 * 60;
         schedule.EndMinute = 18 * 60;
         Check(ActiveStart(schedule, friday.AddHours(9)) == friday.AddHours(9) &&
@@ -525,6 +535,11 @@ internal static class SettingsSmoke
         SetSchedule(config, outside);
         FireWorkTimer(main);
         Check(!main.IsWorkTimerRun() && !tip.IsAwaitingChoice, "outside work hours neither a timer nor a new reminder can start");
+        var tray = Service<TrayService>();
+        var now = DateTime.Now;
+        Check(ReminderStateOf(main) == "OutsideHours" &&
+            ((string)TrayCall(tray, "FormatReminderState", now, true)).Contains(NextStart(outside, now).Value.ToString("g")),
+            "outside work hours the tray reports when the next window opens");
 
         SessionChange(main, SessionSwitchReason.SessionLock);
         SetSchedule(config, inside);
@@ -532,6 +547,16 @@ internal static class SettingsSmoke
         SessionChange(main, SessionSwitchReason.SessionUnlock);
         Check(main.IsWorkTimerRun() && main.GetRestCountdownMinutes() > 0.99,
             "unlock within a new work window starts a full interval even with resume enabled");
+
+        main.SetWarnTime(3);
+        SetSchedule(config, RelativeSchedule(-20, 1));
+        Check(ReminderStateOf(main) == "Counting" &&
+            Equals(TrayCall(tray, "FormatReminderState", DateTime.Now, true),
+                string.Format((string)Application.Current.Resources["Lang_TrayNoReminderBeforeEnd"],
+                    Application.Current.Resources["Lang_TrayState_Counting"])),
+            "a countdown crossing the work-hours boundary does not promise a reminder");
+        main.SetWarnTime(1);
+        SetSchedule(config, inside);
 
         FireWorkTimer(main);
         Check(tip.IsAwaitingChoice, "automatic reminders can appear within work hours");
@@ -581,6 +606,20 @@ internal static class SettingsSmoke
         (DateTime?)typeof(WorkSchedule).GetMethod("GetActiveStart", BindingFlags.Instance | BindingFlags.NonPublic)
             .Invoke(schedule, new object[] { timestamp });
 
+    private static DateTime? NextStart(WorkSchedule schedule, DateTime timestamp) =>
+        (DateTime?)typeof(WorkSchedule).GetMethod("GetNextStart", InstancePrivate)
+            .Invoke(schedule, new object[] { timestamp });
+
+    private static string ReminderStateOf(MainService main) =>
+        typeof(MainService).GetMethod("GetReminderState", InstancePrivate)
+            .Invoke(main, new object[] { DateTime.Now }).ToString();
+
+    private static string ReminderOutcomeOf(MainService main) =>
+        typeof(MainService).GetProperty("LastReminderOutcome", InstancePrivate).GetValue(main).ToString();
+
+    private static object TrayCall(TrayService tray, string method, params object[] args) =>
+        typeof(TrayService).GetMethod(method, InstancePrivate).Invoke(tray, args);
+
     private static async Task VerifyReminderFeatures()
     {
         var main = Service<MainService>();
@@ -598,10 +637,12 @@ internal static class SettingsSmoke
         await Task.Run(() => SessionChange(main, SessionSwitchReason.SessionLock));
         double beforeUnlock = main.GetRestCountdownMinutes();
         PowerChange(main, PowerModes.Suspend);
+        Check(ReminderStateOf(main) == "Sleeping", "sleeping takes precedence over a locked session");
         PowerChange(main, PowerModes.Resume);
         await Task.Delay(300);
         Check(!main.IsWorkTimerRun() && main.GetRestCountdownMinutes() == beforeUnlock,
             "wake keeps the timer stopped while the session is locked");
+        Check(ReminderStateOf(main) == "Locked", "waking while locked leaves the lock explanation visible");
         SessionChange(main, SessionSwitchReason.SessionUnlock);
         Check(main.IsWorkTimerRun() && Math.Abs(main.GetRestCountdownMinutes() - beforeUnlock) < 0.005,
             "unlock resumes with the previous remaining time");
@@ -611,16 +652,62 @@ internal static class SettingsSmoke
         PowerChange(main, PowerModes.Resume);
         Check(main.IsWorkTimerRun() && main.GetRestCountdownMinutes() > 0.998,
             "restart policy restores the full interval on wake");
-        config.options.General.Noreset = true;
-        main.Pause(false);
+        var tray = Service<TrayService>();
+        var pauseRequestedAt = DateTime.Now;
+        TrayCall(tray, "SetNoReset", 1);
+        var pauseUntil = (DateTime)typeof(TrayService).GetField("reminderPauseUntil", InstancePrivate).GetValue(tray);
+        Check(pauseUntil >= pauseRequestedAt.AddHours(1) && pauseUntil <= DateTime.Now.AddHours(1),
+            "the timed pause records its resume estimate");
+        Check(ReminderStateOf(main) == "Paused" &&
+            ((string)TrayCall(tray, "FormatReminderState", DateTime.Now, true)).Contains(pauseUntil.ToString("g")),
+            "the tray gives the expected resume time for a timed pause");
         SessionChange(main, SessionSwitchReason.SessionLock);
         SessionChange(main, SessionSwitchReason.SessionUnlock);
         Check(!main.IsWorkTimerRun(), "unlock preserves the manual reminder pause");
-        config.options.General.Noreset = false;
+        TrayCall(tray, "SetNoReset", -1);
 
         var fullWindows = WindowManager.GetWindows("TipWindow");
         var tip = (TipViewModel)fullWindows[0].DataContext;
         main.Start();
+        using (var process = Process.GetCurrentProcess())
+        {
+            behavior.BreakProgressList.Add(process.ProcessName);
+            behavior.IsBreakProgressList = true;
+            var suppressionReason = typeof(MainService).GetMethod("GetSuppressionReason", InstancePrivate);
+            behavior.IsFullScreenBreak = true;
+            Check(suppressionReason.Invoke(main, new object[] { true }).ToString() == "Fullscreen" &&
+                suppressionReason.Invoke(main, new object[] { false }).ToString() == "ConfiguredProgram",
+                "a fullscreen foreground takes precedence over a listed process when both rules are enabled");
+            behavior.IsFullScreenBreak = false;
+            Check(suppressionReason.Invoke(main, new object[] { true }).ToString() == "ConfiguredProgram",
+                "a fullscreen foreground is ignored when its suppression rule is off");
+            FireWorkTimer(main);
+            Check(ReminderStateOf(main) == "Counting" && ReminderOutcomeOf(main) == "ConfiguredProgram" &&
+                !tip.IsAwaitingChoice && main.GetRestCountdownMinutes() > 0.98,
+                "a configured running program skips the reminder, records the reason and starts a new interval");
+            TrayCall(tray, "RefreshReminderStatus");
+            var menu = (ContextMenu)typeof(TrayService).GetField("contextMenu", InstancePrivate).GetValue(tray);
+            var diagnostic = (string)TrayCall(tray, "BuildReminderDiagnostic");
+            var last = (string)((MenuItem)menu.Items[1]).Header;
+            Check(((string)((MenuItem)menu.Items[0]).Header).Contains(
+                (string)Application.Current.Resources["Lang_TrayState_Counting"]) &&
+                last.Contains((string)Application.Current.Resources["Lang_TrayOutcome_ConfiguredProgram"]) &&
+                diagnostic.Contains(typeof(App).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>().InformationalVersion) &&
+                diagnostic.Contains(last) && !diagnostic.Contains(process.ProcessName),
+                "tray shows current and prior results separately and diagnostic omits the program name");
+
+            config.options.Style.IsPreAlert = true;
+            main.SetPreAlertAction(PreAlertAction.Break);
+            FireWorkTimer(main);
+            Check(ReminderStateOf(main) == "Counting" && ReminderOutcomeOf(main) == "PreAlertSkip" &&
+                !tip.IsAwaitingChoice && !(bool)typeof(MainService).GetProperty("HasPreAlertDecision", InstancePrivate).GetValue(main),
+                "choosing skip at the advance notice wins over program suppression and resets for the next cycle");
+            config.options.Style.IsPreAlert = false;
+            behavior.BreakProgressList.Remove(process.ProcessName);
+            behavior.IsBreakProgressList = false;
+        }
+
+        Service<KeyboardShortcutsService>().SetBindings("F10", tip.resetCommand, "F11", tip.busyCommand);
         FireWorkTimer(main);
         await Task.Delay(200);
         var compact = Application.Current.Windows.OfType<CompactTipWindow>().Single();
@@ -635,8 +722,12 @@ internal static class SettingsSmoke
             "corner reminder fits the lower right of the primary work area (" + corner + ")");
         Check(tip.IsAwaitingChoice && tip.WaitingSeconds == null && !main.IsWorkTimerRun(),
             "unlimited wait keeps the selection available without a countdown");
-        tip.busyCommand.Execute(null);
+        Check(ReminderStateOf(main) == "Waiting" && ReminderOutcomeOf(main) == "Shown",
+            "showing the reminder separates waiting for a choice from the displayed outcome");
+        SendReminderKey(compact, Key.F11);
         Check(!compact.IsVisible && main.IsWorkTimerRun(), "skip dismisses the corner reminder and starts a fresh work interval");
+        Check(ReminderOutcomeOf(main) == "ManualSkip" && ReminderStateOf(main) == "Counting",
+            "the skip shortcut records a manual skip while the next interval counts down");
 
         behavior.ReminderWaitSeconds = 4;
         FireWorkTimer(main);
@@ -662,6 +753,8 @@ internal static class SettingsSmoke
         await Task.Delay(1100);
         Check(!tip.IsAwaitingChoice && tip.CountDownVisibility == Visibility.Visible && tip.WaitingSeconds == null,
             "the configured timeout starts the break and clears the waiting countdown");
+        Check(ReminderStateOf(main) == "Resting" && ReminderOutcomeOf(main) == "Shown",
+            "starting a break changes the current state and preserves the last shown outcome");
         await Task.Delay(2200);
         Check(fullWindows.All(window => !window.IsVisible) && main.IsWorkTimerRun(),
             "a completed break hides the fullscreen windows and resumes eye-use timing");
@@ -669,7 +762,7 @@ internal static class SettingsSmoke
         behavior.UseCompactReminder = true;
         behavior.IsHandleTimeoutRest = true;
         FireWorkTimer(main);
-        tip.resetCommand.Execute(null);
+        SendReminderKey(compact, Key.F10);
         Check(tip.CountDownVisibility == Visibility.Visible && compact.IsVisible,
             "the corner reminder supports starting a break directly");
         PowerChange(main, PowerModes.Suspend);
@@ -684,9 +777,13 @@ internal static class SettingsSmoke
         Check(!compact.IsVisible && !main.IsWorkTimerRun() && tip.WaitingSeconds == null,
             "the existing timeout alternative dismisses the reminder and enters the away state (" +
             compact.IsVisible + ", " + main.IsWorkTimerRun() + ", " + tip.WaitingSeconds + ")");
+        Check(ReminderStateOf(main) == "Away" && ReminderOutcomeOf(main) == "TimedOut",
+            "a waiting timeout reports the transition to away detection");
         SessionChange(main, SessionSwitchReason.SessionLock);
         SessionChange(main, SessionSwitchReason.SessionUnlock);
         Check(!main.IsWorkTimerRun(), "unlock preserves the away state");
+        SetSchedule(config, RelativeSchedule(60, 120));
+        Check(ReminderStateOf(main) == "Away", "a schedule change does not claim the timer will resume while the user is away");
 
         config.SaveOldOptions();
         config.options.General.IsTomatoMode = true;
@@ -699,6 +796,8 @@ internal static class SettingsSmoke
         Check(tomatoWork.IsEnabled && !main.IsWorkTimerRun(), "starting Pomodoro stops eye-use reminders");
         SetSchedule(config, RelativeSchedule(60, 120));
         Check(tomatoWork.IsEnabled && !main.IsWorkTimerRun(), "work hours do not stop a running Pomodoro");
+        Check(ReminderStateOf(main) == "Pomodoro" && ReminderOutcomeOf(main) == "TimedOut",
+            "Pomodoro takes precedence over work hours and retains the prior reminder outcome");
         PowerChange(main, PowerModes.Suspend);
         Check(!tomatoWork.IsEnabled, "suspend stops Pomodoro phase timing");
         PowerChange(main, PowerModes.Resume);
@@ -712,6 +811,12 @@ internal static class SettingsSmoke
         CallMain(main, "OnPowerModeChanged", new PowerModeChangedEventArgs(mode));
 
     private static void FireWorkTimer(MainService main) => CallMain(main, "timer_Tick", EventArgs.Empty);
+
+    private static void SendReminderKey(Window window, Key key)
+    {
+        window.RaiseEvent(new KeyEventArgs(Keyboard.PrimaryDevice, PresentationSource.FromVisual(window),
+            Environment.TickCount, key) { RoutedEvent = Keyboard.PreviewKeyDownEvent });
+    }
 
     private static void CallMain(MainService main, string name, EventArgs args) =>
         typeof(MainService).GetMethod(name, BindingFlags.Instance | BindingFlags.NonPublic)

@@ -103,6 +103,7 @@ namespace ProjectEye.ViewModels
             else
             {
                 //进入离开状态
+                main.RecordReminderOutcome(ReminderOutcome.TimedOut);
                 main.OnLeave();
             }
         }
@@ -295,6 +296,7 @@ namespace ProjectEye.ViewModels
             }
             SetAwaitingChoice(false);
             keyboardShortcuts.StopListening();
+            main.RecordReminderOutcome(ReminderOutcome.ManualSkip);
             main.FinishReminder();
             if (config.options.General.Data)
             {

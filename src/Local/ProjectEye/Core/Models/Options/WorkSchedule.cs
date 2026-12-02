@@ -51,8 +51,23 @@ namespace ProjectEye.Core.Models.Options
                 }
             }
 
-            var dayFlag = (WorkDays)(1 << (int)day.DayOfWeek);
-            return (Days & dayFlag) != WorkDays.None && localTime >= start && localTime < end ? (DateTime?)start : null;
+            return Includes(day.DayOfWeek) && localTime >= start && localTime < end ? (DateTime?)start : null;
         }
+
+        internal DateTime? GetNextStart(DateTime localTime)
+        {
+            if (!Enabled || !IsValid) return null;
+
+            DateTime candidate = localTime.Date.AddMinutes(StartMinute);
+            if (candidate <= localTime) candidate = candidate.AddDays(1);
+            for (int offset = 0; offset < 7; offset++)
+            {
+                DateTime start = candidate.AddDays(offset);
+                if (Includes(start.DayOfWeek)) return start;
+            }
+            return null;
+        }
+
+        private bool Includes(DayOfWeek day) => (Days & (WorkDays)(1 << (int)day)) != WorkDays.None;
     }
 }

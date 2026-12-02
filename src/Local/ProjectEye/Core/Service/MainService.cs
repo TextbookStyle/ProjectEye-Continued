@@ -10,6 +10,16 @@ using System.Windows.Threading;
 
 namespace ProjectEye.Core.Service
 {
+    internal enum ReminderState
+    {
+        Stopped, Counting, Paused, Locked, Sleeping, Away, OutsideHours, Pomodoro, Waiting, Resting
+    }
+
+    internal enum ReminderOutcome
+    {
+        None, Shown, Fullscreen, ConfiguredProgram, PreAlertSkip, ManualSkip, TimedOut
+    }
+
     /// <summary>
     /// Main Service
     /// </summary>
@@ -36,7 +46,8 @@ namespace ProjectEye.Core.Service
         private bool resumeReturnDetection;
         private bool resumeStatistics;
 
-        internal bool IsOutsideWorkSchedule => workSchedule?.GetActiveStart(DateTime.Now) == null;
+        internal ReminderOutcome LastReminderOutcome { get; private set; }
+        internal DateTime LastReminderDecisionAt { get; private set; }
         internal bool IsSystemUnavailable => sessionLocked || systemSleeping;
         internal event Action<bool> SystemAvailabilityChanged;
         internal event Action ShowReminder;
@@ -438,11 +449,37 @@ namespace ProjectEye.Core.Service
                 activeWorkWindow == workSchedule.GetActiveStart(DateTime.Now);
         }
 
+        internal ReminderState GetReminderState(DateTime now)
+        {
+            if (systemSleeping) return ReminderState.Sleeping;
+            if (sessionLocked) return ReminderState.Locked;
+            if (config.options.General.IsTomatoMode) return ReminderState.Pomodoro;
+            if (config.options.General.Noreset) return ReminderState.Paused;
+            if (restInProgress) return ReminderState.Resting;
+            if (reminderActive) return ReminderState.Waiting;
+            if (back_timer?.IsEnabled == true) return ReminderState.Away;
+            if (workSchedule == null) return ReminderState.Stopped;
+            var currentWindow = workSchedule.GetActiveStart(now);
+            if (!currentWindow.HasValue) return ReminderState.OutsideHours;
+            return work_timer?.IsEnabled == true && CanRunWorkTimer && activeWorkWindow == currentWindow
+                ? ReminderState.Counting : ReminderState.Stopped;
+        }
+
+        internal DateTime? GetNextWorkScheduleStart(DateTime now) => workSchedule?.GetNextStart(now);
+
+        internal void RecordReminderOutcome(ReminderOutcome outcome)
+        {
+            LastReminderOutcome = outcome;
+            LastReminderDecisionAt = DateTime.Now;
+        }
+
         internal bool CanShowPreAlert()
         {
-            return IsWorkTimerRun() &&
-                activeWorkWindow == workSchedule.GetActiveStart(DateTime.Now.AddMinutes(GetRestCountdownMinutes()));
+            return IsWorkTimerRun() && IsDeadlineInActiveWorkWindow(DateTime.Now.AddMinutes(GetRestCountdownMinutes()));
         }
+
+        internal bool IsDeadlineInActiveWorkWindow(DateTime deadline) =>
+            activeWorkWindow == workSchedule.GetActiveStart(deadline);
         #endregion
 
         #region 到达统计时间
@@ -668,8 +705,11 @@ namespace ProjectEye.Core.Service
             workTimerStopwatch.Stop();
 
             if (IsSystemUnavailable || !CanRunWorkTimer) return;
-            if ((config.options.Style.IsPreAlert && preAlertAction == PreAlertAction.Break) || IsBreakReset())
+            var outcome = config.options.Style.IsPreAlert && preAlertAction == PreAlertAction.Break
+                ? ReminderOutcome.PreAlertSkip : GetSuppressionReason();
+            if (outcome != ReminderOutcome.None)
             {
+                RecordReminderOutcome(outcome);
                 statistic.Add(StatisticType.SkipCount, 1);
                 StartWorkTimer(false);
                 OnReStartTimer?.Invoke(this, 0);
@@ -677,6 +717,7 @@ namespace ProjectEye.Core.Service
             }
 
             reminderActive = true;
+            RecordReminderOutcome(ReminderOutcome.Shown);
             waitingSeconds = config.options.Behavior.ReminderWaitSeconds;
             WaitingTimeChanged?.Invoke(waitingSeconds > 0 ? (int?)waitingSeconds : null);
             ShowReminder?.Invoke();
@@ -759,46 +800,36 @@ namespace ProjectEye.Core.Service
         /// 是否跳过本次休息
         /// </summary>
         /// <returns>true跳过，false不跳过</returns>
-        public bool IsBreakReset()
+        public bool IsBreakReset() => config.options.General.Noreset || GetSuppressionReason() != ReminderOutcome.None;
+
+        private ReminderOutcome GetSuppressionReason(bool? foregroundIsFullscreen = null)
         {
-            if (!config.options.General.Noreset)
+            theme.HandleDarkMode();
+
+            if (config.options.Behavior.IsFullScreenBreak &&
+                (foregroundIsFullscreen ?? Win32APIHelper.GetFocusWindowInfo().IsFullScreen))
             {
-                //深色主题切换判断
-                theme.HandleDarkMode();
-
-                //0.全屏跳过判断
-                if (config.options.Behavior.IsFullScreenBreak)
-                {
-                    var info = Win32APIHelper.GetFocusWindowInfo();
-                    if (info.IsFullScreen)
-                    {
-                        return true;
-                    }
-                }
-
-                //1.进程跳过判断
-                if (config.options.Behavior.IsBreakProgressList)
-                {
-                    Process[] processes = Process.GetProcesses();
-                    foreach (Process process in processes)
-                    {
-                        try
-                        {
-                            if (config.options.Behavior.BreakProgressList.Contains(process.ProcessName))
-                            {
-                                return true;
-                            }
-                        }
-                        catch
-                        {
-                        }
-                    }
-                }
-
-                return false;
+                return ReminderOutcome.Fullscreen;
             }
 
-            return true;
+            if (config.options.Behavior.IsBreakProgressList)
+            {
+                foreach (Process process in Process.GetProcesses())
+                {
+                    try
+                    {
+                        if (config.options.Behavior.BreakProgressList.Contains(process.ProcessName))
+                        {
+                            return ReminderOutcome.ConfiguredProgram;
+                        }
+                    }
+                    catch
+                    {
+                    }
+                }
+            }
+
+            return ReminderOutcome.None;
         }
         #endregion
 
